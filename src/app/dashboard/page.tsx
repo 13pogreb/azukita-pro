@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
-import { uploadImage } from '@/lib/uploadImage'
+import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
+import AvatarCropper from '@/components/AvatarCropper'
 
 interface RequestItem {
   id: string
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
 
   const [profile, setProfile] = useState({
@@ -385,18 +387,41 @@ export default function DashboardPage() {
   }
 
   // Загрузка аватарки
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Шаг 1: выбрали файл — открываем окно, где можно выбрать расположение фото в кружке
+  const handleAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target
     try {
-      if (!e.target.files || e.target.files.length === 0) return
+      if (!input.files || input.files.length === 0) return
       setUploading(true)
-      const file = e.target.files[0]
+      // Фото с iPhone (HEIC) сначала переводим в JPEG, иначе браузер не сможет его показать
+      const file = await toBrowserFriendly(input.files[0])
+      setCropSrc(URL.createObjectURL(file))
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Ошибка открытия фото'
+      alert('Ошибка загрузки фото: ' + msg)
+    } finally {
+      setUploading(false)
+      input.value = '' // чтобы можно было снова выбрать тот же файл
+    }
+  }
+
+  const closeCropper = () => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc)
+    setCropSrc(null)
+  }
+
+  // Шаг 2: пользователь выбрал расположение — загружаем обрезанное фото и сразу сохраняем в профиль
+  const handleAvatarCropped = async (croppedFile: File) => {
+    try {
+      setUploading(true)
       if (!userId) throw new Error('Пользователь не авторизован')
       // Каждый пользователь грузит в свою папку, имя файла всегда уникальное
-      const publicUrl = await uploadImage(supabase, 'avatars', file, userId)
+      const publicUrl = await uploadImage(supabase, 'avatars', croppedFile, userId)
 
       // Сохраняем аватарку в профиль сразу, без кнопки «Сохранить»
       await persistProfileFields({ avatar_url: publicUrl })
       setProfile((prev) => ({ ...prev, avatar_url: publicUrl }))
+      closeCropper()
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото'
       alert('Ошибка загрузки фото: ' + msg)
@@ -479,6 +504,9 @@ export default function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
+      {cropSrc && (
+        <AvatarCropper imageSrc={cropSrc} onCancel={closeCropper} onConfirm={handleAvatarCropped} />
+      )}
       <div className="max-w-4xl mx-auto space-y-12">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-6 gap-4 flex-wrap">
           <div>
@@ -542,7 +570,7 @@ export default function DashboardPage() {
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleAvatarUpload}
+                      onChange={handleAvatarSelect}
                       className="hidden"
                     />
                   </label>
