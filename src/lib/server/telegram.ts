@@ -42,18 +42,15 @@ export async function botUsername() {
   return cachedBotUsername
 }
 
-// Регистрирует адрес вебхука у Telegram, если он ещё не указан (только на основном сайте).
+// Регистрирует адрес вебхука у Telegram (только на основном сайте).
 export async function ensureWebhook(origin: string) {
   if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') return
   if (!origin.startsWith('https://')) return
-  const url = `${origin}/api/telegram/webhook`
-  const info = await telegramApi<{ url: string }>('getWebhookInfo')
-  if (info.url === url) return
+  // Ставим каждый раз: это дёшево и заодно обновляет секрет, если токен бота перевыпустили
   await telegramApi('setWebhook', {
-    url,
+    url: `${origin}/api/telegram/webhook`,
     secret_token: webhookSecret(),
     allowed_updates: ['message'],
-    drop_pending_updates: true,
   })
 }
 
