@@ -165,42 +165,77 @@ export default function DashboardPage() {
     fetchProfileAndRequests()
   }, [])
 
-  // Загрузка сообщений при открытии чата и подписка Realtime
+  // Загрузка сообщений при открытии чата: подписка Realtime + запасной опрос раз в 4 секунды
   useEffect(() => {
     if (!activeChatRequest) return
+    const requestId = activeChatRequest.id
+    let cancelled = false
+
+    // Объединяет сообщения с сервера с уже показанными: без дублей,
+    // временные (ещё не подтверждённые) сообщения заменяются настоящими.
+    const mergeMessages = (incoming: ChatMessage[]) => {
+      setMessages((prev) => {
+        const byId = new Map<string, ChatMessage>()
+        prev.forEach((m) => byId.set(m.id, m))
+        incoming.forEach((m) => {
+          if (m.request_id !== requestId) return
+          byId.set(m.id, m)
+          const temp = [...byId.values()].find(
+            (t) => t.id.startsWith('temp-') && t.sender_id === m.sender_id && t.body === m.body
+          )
+          if (temp) byId.delete(temp.id)
+        })
+        return [...byId.values()]
+          .filter((m) => m.request_id === requestId)
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      })
+    }
 
     const fetchMessages = async () => {
       const { data } = await supabase
         .from('messages')
         .select('*')
-        .eq('request_id', activeChatRequest.id)
+        .eq('request_id', requestId)
         .order('created_at', { ascending: true })
 
-      if (data) setMessages(data as ChatMessage[])
+      if (!cancelled && data) mergeMessages(data as ChatMessage[])
     }
 
     fetchMessages()
 
     const channel = supabase
-      .channel(`chat_${activeChatRequest.id}`)
+      .channel(`chat_${requestId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `request_id=eq.${activeChatRequest.id}`,
+          filter: `request_id=eq.${requestId}`,
         },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new as ChatMessage])
+          mergeMessages([payload.new as ChatMessage])
         }
       )
       .subscribe()
 
+    // Запасной вариант, если Realtime недоступен: тихо подтягиваем новые сообщения
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchMessages()
+    }, 4000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchMessages()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+
     return () => {
+      cancelled = true
+      clearInterval(poll)
+      document.removeEventListener('visibilitychange', onVisible)
       supabase.removeChannel(channel)
     }
-  }, [activeChatRequest])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChatRequest?.id])
 
   // Автопрокрутка чата вниз
   useEffect(() => {
@@ -351,18 +386,32 @@ export default function DashboardPage() {
 
     setMessages((prev) => [...prev, tempMessage])
 
-    const { error } = await supabase.from('messages').insert([
-      {
-        request_id: activeChatRequest.id,
-        sender_id: userId,
-        receiver_id: receiverId,
-        body: contentText,
-      },
-    ])
+    const { data: saved, error } = await supabase
+      .from('messages')
+      .insert([
+        {
+          request_id: activeChatRequest.id,
+          sender_id: userId,
+          receiver_id: receiverId,
+          body: contentText,
+        },
+      ])
+      .select()
+      .single()
 
     if (error) {
       alert('Ошибка отправки сообщения: ' + error.message)
       setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id))
+      return
+    }
+
+    // Заменяем временное сообщение настоящим (если Realtime ещё не успел это сделать)
+    if (saved) {
+      const real = saved as ChatMessage
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempMessage.id)
+        return withoutTemp.some((m) => m.id === real.id) ? withoutTemp : [...withoutTemp, real]
+      })
     }
   }
 
