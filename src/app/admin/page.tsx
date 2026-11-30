@@ -1,8 +1,9 @@
-﻿'use client'
+'use client'
 
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
+import { uploadImage } from '@/lib/uploadImage'
 
 interface AdminProfile {
   id: string
@@ -42,30 +43,6 @@ function getErrorMessage(error: unknown): string {
     return String((error as { message: unknown }).message)
   }
   return String(error)
-}
-
-function resolveImageMimeType(file: File, ext: string): string {
-  if (file.type && file.type !== 'application/octet-stream') {
-    return file.type
-  }
-
-  switch (ext) {
-    case 'jpg':
-    case 'jpeg':
-      return 'image/jpeg'
-    case 'png':
-      return 'image/png'
-    case 'webp':
-      return 'image/webp'
-    case 'gif':
-      return 'image/gif'
-    case 'avif':
-      return 'image/avif'
-    case 'svg':
-      return 'image/svg+xml'
-    default:
-      return 'image/jpeg'
-  }
 }
 
 export default function AdminPage() {
@@ -178,30 +155,8 @@ export default function AdminPage() {
     }
   }
 
-  // Загрузка картинки акции в бакет portfolio (папка promos) и получение публичного URL
-  const uploadPromoImage = async (file: File): Promise<string> => {
-    const rawExt = file.name.split('.').pop()?.toLowerCase()
-    const ext = rawExt && rawExt !== file.name.toLowerCase() ? rawExt : 'jpg'
-    const contentType = resolveImageMimeType(file, ext)
-    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-    const filePath = `promos/${safeName}`
-
-    const { error: uploadError } = await supabase.storage
-      .from('portfolio')
-      .upload(filePath, file, { contentType, upsert: false })
-
-    if (uploadError) throw uploadError
-
-    const { data: urlData } = supabase.storage
-      .from('portfolio')
-      .getPublicUrl(filePath)
-
-    if (!urlData?.publicUrl) {
-      throw new Error('Не удалось получить публичную ссылку на загруженный файл')
-    }
-
-    return urlData.publicUrl
-  }
+  // Загрузка картинки акции в отдельный бакет promos (не пересекается с аватарами и портфолио)
+  const uploadPromoImage = (file: File): Promise<string> => uploadImage(supabase, 'promos', file)
 
   // Создание новой акции в таблице promos
   const handleCreatePromo = async (e: React.FormEvent) => {

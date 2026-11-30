@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
+import { uploadImage } from '@/lib/uploadImage'
 
 interface RequestItem {
   id: string
@@ -375,19 +376,9 @@ export default function DashboardPage() {
       if (!e.target.files || e.target.files.length === 0) return
       setUploading(true)
       const file = e.target.files[0]
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
-      const filePath = `avatar-${fileName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file)
-
-      if (uploadError) throw uploadError
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from('avatars').getPublicUrl(filePath)
+      if (!userId) throw new Error('Пользователь не авторизован')
+      // Каждый пользователь грузит в свою папку, имя файла всегда уникальное
+      const publicUrl = await uploadImage(supabase, 'avatars', file, userId)
 
       setProfile((prev) => ({ ...prev, avatar_url: publicUrl }))
     } catch (error: unknown) {
@@ -404,19 +395,8 @@ export default function DashboardPage() {
       if (!e.target.files || e.target.files.length === 0) return
       setUploading(true)
       const file = e.target.files[0]
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
-      const filePath = `portfolio-${fileName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('portfolio')
-        .upload(filePath, file)
-
-      if (uploadError) throw uploadError
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from('portfolio').getPublicUrl(filePath)
+      if (!userId) throw new Error('Пользователь не авторизован')
+      const publicUrl = await uploadImage(supabase, 'portfolio', file, userId)
 
       setProfile((prev) => ({
         ...prev,
