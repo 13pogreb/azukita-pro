@@ -35,7 +35,7 @@ function isHeic(file: File): boolean {
 }
 
 // Фото с iPhone (HEIC/HEIF) браузеры не показывают, поэтому перед загрузкой переводим их в JPEG
-async function toBrowserFriendly(file: File): Promise<File> {
+export async function toBrowserFriendly(file: File): Promise<File> {
   if (!isHeic(file)) return file
   const { default: heic2any } = await import('heic2any')
   const result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 })
