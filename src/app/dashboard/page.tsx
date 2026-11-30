@@ -92,6 +92,14 @@ export default function DashboardPage() {
   const [reviewComment, setReviewComment] = useState('')
   const [submittingReview, setSubmittingReview] = useState(false)
 
+  // Уведомления в Telegram
+  const [telegram, setTelegram] = useState<{ available: boolean; linked: boolean }>({
+    available: false,
+    linked: false,
+  })
+  const [telegramBusy, setTelegramBusy] = useState(false)
+  const [telegramWaiting, setTelegramWaiting] = useState(false)
+
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -236,6 +244,72 @@ export default function DashboardPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChatRequest?.id])
+
+  // Статус Telegram-уведомлений
+  const loadTelegramStatus = async () => {
+    try {
+      const res = await fetch('/api/telegram/link', { cache: 'no-store' })
+      if (!res.ok) return null
+      const data = (await res.json()) as { available: boolean; linked: boolean }
+      setTelegram(data)
+      return data
+    } catch {
+      return null
+    }
+  }
+
+  useEffect(() => {
+    fetch('/api/telegram/link', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setTelegram(data)
+      })
+      .catch(() => {})
+  }, [])
+
+  // Пока человек подключает бота в Telegram, проверяем, не появилась ли привязка
+  useEffect(() => {
+    if (!telegramWaiting) return
+    let tries = 0
+    const timer = setInterval(async () => {
+      tries += 1
+      const data = await loadTelegramStatus()
+      if (data?.linked || tries > 60) {
+        setTelegramWaiting(false)
+      }
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [telegramWaiting])
+
+  const handleConnectTelegram = async () => {
+    // Окно открываем сразу (по клику), иначе браузер может его заблокировать
+    const win = window.open('', '_blank')
+    setTelegramBusy(true)
+    try {
+      const res = await fetch('/api/telegram/link', { method: 'POST' })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.url) throw new Error()
+      if (win) win.location.href = data.url
+      else window.location.href = data.url
+      setTelegramWaiting(true)
+    } catch {
+      win?.close()
+      alert('Не получилось создать ссылку для Telegram. Попробуйте ещё раз.')
+    } finally {
+      setTelegramBusy(false)
+    }
+  }
+
+  const handleDisconnectTelegram = async () => {
+    if (!window.confirm('Отключить уведомления в Telegram?')) return
+    setTelegramBusy(true)
+    try {
+      await fetch('/api/telegram/link', { method: 'DELETE' })
+      await loadTelegramStatus()
+    } finally {
+      setTelegramBusy(false)
+    }
+  }
 
   // Автопрокрутка чата вниз
   useEffect(() => {
@@ -408,6 +482,13 @@ export default function DashboardPage() {
     // Заменяем временное сообщение настоящим (если Realtime ещё не успел это сделать)
     if (saved) {
       const real = saved as ChatMessage
+      // Уведомляем получателя в Telegram (только факт сообщения, без текста)
+      fetch('/api/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messageId: real.id }),
+        keepalive: true,
+      }).catch(() => {})
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempMessage.id)
         return withoutTemp.some((m) => m.id === real.id) ? withoutTemp : [...withoutTemp, real]
@@ -586,6 +667,43 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Уведомления о новых сообщениях в Telegram */}
+        {telegram.available && (
+          <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 md:p-8 backdrop-blur-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
+                Уведомления в Telegram
+              </h2>
+              <p className="text-sm text-zinc-400">
+                {telegram.linked
+                  ? 'Подключено. Когда вам напишут на сайте, придёт уведомление в Telegram. Текст сообщения не пересылается.'
+                  : telegramWaiting
+                    ? 'Нажмите «Старт» в открывшемся чате с ботом. Эта страница сама увидит подключение.'
+                    : 'Получайте уведомление в Telegram, когда вам приходит новое сообщение на сайте.'}
+              </p>
+            </div>
+            {telegram.linked ? (
+              <button
+                type="button"
+                onClick={handleDisconnectTelegram}
+                disabled={telegramBusy}
+                className="shrink-0 px-5 py-2.5 bg-zinc-900 border border-zinc-700 hover:border-zinc-500 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition disabled:opacity-50"
+              >
+                Отключить
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConnectTelegram}
+                disabled={telegramBusy}
+                className="shrink-0 px-5 py-2.5 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 rounded-full text-xs uppercase tracking-wider text-sky-300 transition disabled:opacity-50"
+              >
+                {telegramBusy ? 'Секунду…' : 'Подключить Telegram'}
+              </button>
+            )}
+          </section>
+        )}
 
         {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
         {profile.role === 'specialist' && (

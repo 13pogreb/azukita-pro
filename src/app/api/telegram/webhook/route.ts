@@ -1,0 +1,84 @@
+import { timingSafeEqual } from 'crypto'
+import type { NextRequest } from 'next/server'
+import { adminDb, telegramApi, telegramConfigured, webhookSecret } from '@/lib/server/telegram'
+
+const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
+
+function sameSecret(given: string | null) {
+  const expected = Buffer.from(webhookSecret())
+  const got = Buffer.from(given || '')
+  return got.length === expected.length && timingSafeEqual(got, expected)
+}
+
+async function reply(chatId: number, text: string) {
+  try {
+    await telegramApi('sendMessage', { chat_id: chatId, text })
+  } catch (e) {
+    console.error('telegram reply', e)
+  }
+}
+
+// Сюда Telegram присылает сообщения, которые люди пишут боту
+export async function POST(request: NextRequest) {
+  if (!telegramConfigured()) return new Response('not configured', { status: 503 })
+  if (!sameSecret(request.headers.get('x-telegram-bot-api-secret-token'))) {
+    return new Response('forbidden', { status: 403 })
+  }
+
+  const update = await request.json().catch(() => null)
+  const message = update?.message
+  const chatId: number | undefined = message?.chat?.id
+  const text: string = (message?.text || '').trim()
+  if (!chatId || message?.chat?.type !== 'private') return Response.json({ ok: true })
+
+  const db = adminDb()
+
+  if (text.startsWith('/start')) {
+    const token = text.split(/\s+/)[1]
+    if (!token) {
+      await reply(
+        chatId,
+        'Здравствуйте! Чтобы получать уведомления о новых сообщениях, откройте личный кабинет на сайте AZUKITA PRO и нажмите «Подключить Telegram».'
+      )
+      return Response.json({ ok: true })
+    }
+
+    const { data: row } = await db
+      .from('telegram_link_tokens')
+      .select('user_id, created_at')
+      .eq('token', token)
+      .maybeSingle()
+
+    if (!row || Date.now() - new Date(row.created_at).getTime() > TOKEN_TTL_MS) {
+      await reply(chatId, 'Ссылка устарела. Нажмите «Подключить Telegram» в личном кабинете на сайте ещё раз.')
+      return Response.json({ ok: true })
+    }
+
+    // Один Telegram — один аккаунт на сайте: убираем старые привязки этого чата
+    await db.from('telegram_links').delete().eq('chat_id', chatId)
+    const { error } = await db
+      .from('telegram_links')
+      .upsert({ user_id: row.user_id, chat_id: chatId, last_notified_at: null }, { onConflict: 'user_id' })
+    await db.from('telegram_link_tokens').delete().eq('user_id', row.user_id)
+
+    if (error) {
+      console.error('telegram link save', error)
+      await reply(chatId, 'Не получилось подключить уведомления. Попробуйте ещё раз чуть позже.')
+    } else {
+      await reply(
+        chatId,
+        '✅ Готово! Теперь сюда будут приходить уведомления, когда вам напишут на сайте AZUKITA PRO. Сам текст сообщений мы не пересылаем.\n\nЧтобы отключить уведомления, отправьте /stop.'
+      )
+    }
+    return Response.json({ ok: true })
+  }
+
+  if (text.startsWith('/stop')) {
+    await db.from('telegram_links').delete().eq('chat_id', chatId)
+    await reply(chatId, 'Уведомления отключены. Включить их снова можно в личном кабинете на сайте.')
+    return Response.json({ ok: true })
+  }
+
+  await reply(chatId, 'Этот бот только присылает уведомления о новых сообщениях на сайте AZUKITA PRO. Отвечать можно в личном кабинете на сайте.')
+  return Response.json({ ok: true })
+}
