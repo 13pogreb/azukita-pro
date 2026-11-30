@@ -28,6 +28,22 @@ function resolveImageMimeType(file: File, ext: string): string {
   }
 }
 
+function isHeic(file: File): boolean {
+  const type = file.type.toLowerCase()
+  if (type === 'image/heic' || type === 'image/heif') return true
+  return /\.(heic|heif)$/i.test(file.name)
+}
+
+// Фото с iPhone (HEIC/HEIF) браузеры не показывают, поэтому перед загрузкой переводим их в JPEG
+async function toBrowserFriendly(file: File): Promise<File> {
+  if (!isHeic(file)) return file
+  const { default: heic2any } = await import('heic2any')
+  const result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 })
+  const blob = Array.isArray(result) ? result[0] : result
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo'
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
+}
+
 function uniqueId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
@@ -41,9 +57,10 @@ function uniqueId(): string {
 export async function uploadImage(
   supabase: SupabaseClient,
   bucket: ImageBucket,
-  file: File,
+  originalFile: File,
   folder?: string
 ): Promise<string> {
+  const file = await toBrowserFriendly(originalFile)
   const ext = resolveExtension(file)
   const fileName = `${uniqueId()}.${ext}`
   const filePath = folder ? `${folder}/${fileName}` : fileName
