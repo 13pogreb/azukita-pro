@@ -370,6 +370,20 @@ export default function DashboardPage() {
     window.location.href = '/auth'
   }
 
+  // Сразу записывает поля профиля в базу и проверяет, что строка действительно обновилась
+  const persistProfileFields = async (fields: Record<string, unknown>) => {
+    if (!userId) throw new Error('Пользователь не авторизован')
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(fields)
+      .eq('id', userId)
+      .select('id')
+    if (error) throw error
+    if (!data || data.length === 0) {
+      throw new Error('Профиль не обновился в базе (нет прав на изменение профиля)')
+    }
+  }
+
   // Загрузка аватарки
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -380,6 +394,8 @@ export default function DashboardPage() {
       // Каждый пользователь грузит в свою папку, имя файла всегда уникальное
       const publicUrl = await uploadImage(supabase, 'avatars', file, userId)
 
+      // Сохраняем аватарку в профиль сразу, без кнопки «Сохранить»
+      await persistProfileFields({ avatar_url: publicUrl })
       setProfile((prev) => ({ ...prev, avatar_url: publicUrl }))
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото'
@@ -398,10 +414,9 @@ export default function DashboardPage() {
       if (!userId) throw new Error('Пользователь не авторизован')
       const publicUrl = await uploadImage(supabase, 'portfolio', file, userId)
 
-      setProfile((prev) => ({
-        ...prev,
-        portfolio_images: [...prev.portfolio_images, publicUrl],
-      }))
+      const nextImages = [...profile.portfolio_images, publicUrl]
+      await persistProfileFields({ portfolio_images: nextImages })
+      setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото в портфолио'
       alert('Ошибка загрузки фото в портфолио: ' + msg)
@@ -410,11 +425,15 @@ export default function DashboardPage() {
     }
   }
 
-  const removePortfolioImage = (indexToRemove: number) => {
-    setProfile((prev) => ({
-      ...prev,
-      portfolio_images: prev.portfolio_images.filter((_, index) => index !== indexToRemove),
-    }))
+  const removePortfolioImage = async (indexToRemove: number) => {
+    const nextImages = profile.portfolio_images.filter((_, index) => index !== indexToRemove)
+    try {
+      await persistProfileFields({ portfolio_images: nextImages })
+      setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Ошибка удаления фото'
+      alert('Ошибка удаления фото: ' + msg)
+    }
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -426,7 +445,7 @@ export default function DashboardPage() {
     } = await supabase.auth.getUser()
     if (!user) return
 
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from('profiles')
       .update({
         full_name: profile.full_name,
@@ -437,10 +456,13 @@ export default function DashboardPage() {
         portfolio_images: profile.portfolio_images,
       })
       .eq('id', user.id)
+      .select('id')
 
     setSaving(false)
 
-    if (error) {
+    if (!error && (!updated || updated.length === 0)) {
+      alert('Ошибка при сохранении: профиль не обновился в базе (нет прав на изменение профиля)')
+    } else if (error) {
       alert('Ошибка при сохранении: ' + error.message)
     } else {
       alert('Анкета успешно сохранена!')
