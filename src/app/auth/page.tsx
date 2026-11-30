@@ -60,26 +60,27 @@ export default function AuthPage() {
           }
         }
 
+        // Роль и инвайт-код проверяет сама база при создании аккаунта
+        // (триггер check_signup_invite), профиль тоже создаёт база.
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: {
+            data: {
+              role,
+              invite_code: role === 'specialist' ? inviteCode.trim() : '',
+            },
+          },
         })
 
-        if (authError) throw authError
+        if (authError) {
+          if (role === 'specialist' && /database error/i.test(authError.message)) {
+            throw new Error('Неверный инвайт-код для специалиста')
+          }
+          throw authError
+        }
 
         if (authData.user) {
-          const { error: profileError } = await supabase.from('profiles').insert([
-            {
-              id: authData.user.id,
-              email: email.trim(),
-              role,
-              is_active: true,
-              is_verified: role === 'client',
-            },
-          ])
-
-          if (profileError) throw new Error('Ошибка при сохранении профиля')
-
           setInviteCode('')
           setMessage('Регистрация успешна! Теперь вы можете войти.')
           setIsLogin(true)
