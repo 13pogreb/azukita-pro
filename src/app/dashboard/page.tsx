@@ -1,0 +1,1028 @@
+'use client'
+
+import Link from 'next/link'
+import { createBrowserClient } from '@supabase/ssr'
+import { useEffect, useState, useRef } from 'react'
+
+interface RequestItem {
+  id: string
+  specialist_id: string
+  client_id: string | null
+  service_id: string | null
+  client_name: string
+  client_phone: string
+  event_date: string
+  city: string | null
+  budget: string | null
+  offered_price: string | null
+  message: string | null
+  status: string
+  created_at: string
+}
+
+interface ServiceItem {
+  id: string
+  specialist_id: string
+  title: string
+  category: string
+  city: string | null
+  price_label: string | null
+  description: string | null
+  is_active: boolean
+}
+
+interface ChatMessage {
+  id: string
+  request_id: string
+  sender_id: string
+  receiver_id: string | null
+  body: string
+  created_at: string
+}
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  new: 'Новый',
+  review: 'На рассмотрении',
+  accepted: 'Принят',
+  awaiting_payment: 'Ожидает оплаты',
+  paid: 'Оплачен',
+  completed: 'Выполнен',
+  cancelled: 'Отменён',
+}
+
+export default function DashboardPage() {
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
+
+  const [profile, setProfile] = useState({
+    full_name: '',
+    category: 'Ведущий',
+    price: '',
+    description: '',
+    avatar_url: '',
+    portfolio_images: [] as string[],
+    role: 'client',
+  })
+
+  // Пакеты / услуги специалиста
+  const [services, setServices] = useState<ServiceItem[]>([])
+  const [newService, setNewService] = useState({
+    title: '',
+    city: 'Costa Blanca',
+    price_label: '',
+    description: '',
+  })
+  const [creatingService, setCreatingService] = useState(false)
+
+  // Состояния для заявок, статусов, отзывов и чата
+  const [requests, setRequests] = useState<RequestItem[]>([])
+  const [offeredPrices, setOfferedPrices] = useState<Record<string, string>>({})
+  const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [newMessage, setNewMessage] = useState('')
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  const [reviewForRequestId, setReviewForRequestId] = useState<string | null>(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
+
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
+  useEffect(() => {
+    const fetchProfileAndRequests = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) {
+        window.location.href = '/auth'
+        return
+      }
+      setUserId(user.id)
+
+      // Загрузка профиля и роли
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+
+      let currentRole = 'client'
+      if (profileData) {
+        currentRole = profileData.role || 'client'
+        setProfile({
+          full_name: profileData.full_name || '',
+          category: profileData.category || 'Ведущий',
+          price: profileData.price || '',
+          description: profileData.description || '',
+          avatar_url: profileData.avatar_url || '',
+          portfolio_images: profileData.portfolio_images || [],
+          role: currentRole,
+        })
+      }
+
+      if (currentRole === 'specialist') {
+        const { data: servicesData } = await supabase
+          .from('services')
+          .select('*')
+          .eq('specialist_id', user.id)
+          .order('created_at', { ascending: false })
+        setServices(servicesData || [])
+
+        const res = await supabase
+          .from('requests')
+          .select('*')
+          .eq('specialist_id', user.id)
+          .order('created_at', { ascending: false })
+        const list = (res.data || []) as RequestItem[]
+        setRequests(list)
+
+        const priceMap: Record<string, string> = {}
+        list.forEach((item) => {
+          priceMap[item.id] = item.offered_price || item.budget || ''
+        })
+        setOfferedPrices(priceMap)
+      } else {
+        const res = await supabase
+          .from('requests')
+          .select('*')
+          .eq('client_id', user.id)
+          .order('created_at', { ascending: false })
+        setRequests((res.data || []) as RequestItem[])
+      }
+
+      setLoading(false)
+    }
+
+    fetchProfileAndRequests()
+  }, [])
+
+  // Загрузка сообщений при открытии чата и подписка Realtime
+  useEffect(() => {
+    if (!activeChatRequest) return
+
+    const fetchMessages = async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('request_id', activeChatRequest.id)
+        .order('created_at', { ascending: true })
+
+      if (data) setMessages(data as ChatMessage[])
+    }
+
+    fetchMessages()
+
+    const channel = supabase
+      .channel(`chat_${activeChatRequest.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `request_id=eq.${activeChatRequest.id}`,
+        },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new as ChatMessage])
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [activeChatRequest])
+
+  // Автопрокрутка чата вниз
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  const handleCreateService = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!userId || !newService.title.trim()) return
+
+    setCreatingService(true)
+    try {
+      const { data, error } = await supabase
+        .from('services')
+        .insert([
+          {
+            specialist_id: userId,
+            title: newService.title.trim(),
+            category: profile.category || 'Ведущий',
+            city: newService.city.trim() || 'Costa Blanca',
+            price_label: newService.price_label.trim() || 'По запросу',
+            description: newService.description.trim() || null,
+            is_active: true,
+          },
+        ])
+        .select()
+        .single()
+
+      if (error) throw error
+
+      if (data) {
+        setServices((prev) => [data as ServiceItem, ...prev])
+        setNewService({
+          title: '',
+          city: 'Costa Blanca',
+          price_label: '',
+          description: '',
+        })
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Ошибка создания пакета'
+      alert(msg)
+    } finally {
+      setCreatingService(false)
+    }
+  }
+
+  const handleToggleServiceActive = async (service: ServiceItem) => {
+    const nextActive = !service.is_active
+    const { error } = await supabase
+      .from('services')
+      .update({ is_active: nextActive })
+      .eq('id', service.id)
+
+    if (!error) {
+      setServices((prev) =>
+        prev.map((s) => (s.id === service.id ? { ...s, is_active: nextActive } : s))
+      )
+    }
+  }
+
+  const handleDeleteService = async (serviceId: string) => {
+    if (!window.confirm('Удалить этот пакет услуг?')) return
+    const { error } = await supabase.from('services').delete().eq('id', serviceId)
+    if (!error) {
+      setServices((prev) => prev.filter((s) => s.id !== serviceId))
+    }
+  }
+
+  const handleUpdateRequestStatus = async (requestId: string, nextStatus: string) => {
+    const customPrice = offeredPrices[requestId]?.trim() || null
+    const { error } = await supabase
+      .from('requests')
+      .update({
+        status: nextStatus,
+        offered_price: customPrice,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', requestId)
+
+    if (error) {
+      alert('Ошибка обновления статуса: ' + error.message)
+      return
+    }
+
+    setRequests((prev) =>
+      prev.map((r) =>
+        r.id === requestId ? { ...r, status: nextStatus, offered_price: customPrice } : r
+      )
+    )
+  }
+
+  const handleSubmitReview = async (e: React.FormEvent, reqItem: RequestItem) => {
+    e.preventDefault()
+    if (!userId) return
+
+    setSubmittingReview(true)
+    try {
+      const authorName =
+        profile.full_name?.trim() || reqItem.client_name?.trim() || 'Клиент AZUKITA'
+
+      const { error } = await supabase.from('reviews').insert([
+        {
+          request_id: reqItem.id,
+          specialist_id: reqItem.specialist_id,
+          client_id: userId,
+          author_name: authorName,
+          rating: reviewRating,
+          comment: reviewComment.trim() || null,
+        },
+      ])
+
+      if (error) throw error
+
+      alert('Спасибо! Отзыв сохранён.')
+      setReviewForRequestId(null)
+      setReviewRating(5)
+      setReviewComment('')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Ошибка отправки отзыва'
+      alert(msg)
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
+  // Отправка сообщения с оптимистичным обновлением
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newMessage.trim() || !userId || !activeChatRequest) return
+
+    const contentText = newMessage.trim()
+    setNewMessage('')
+
+    const receiverId =
+      activeChatRequest.client_id === userId
+        ? activeChatRequest.specialist_id
+        : activeChatRequest.client_id
+
+    const tempMessage: ChatMessage = {
+      id: 'temp-' + Date.now(),
+      request_id: activeChatRequest.id,
+      sender_id: userId,
+      receiver_id: receiverId,
+      body: contentText,
+      created_at: new Date().toISOString(),
+    }
+
+    setMessages((prev) => [...prev, tempMessage])
+
+    const { error } = await supabase.from('messages').insert([
+      {
+        request_id: activeChatRequest.id,
+        sender_id: userId,
+        receiver_id: receiverId,
+        body: contentText,
+      },
+    ])
+
+    if (error) {
+      alert('Ошибка отправки сообщения: ' + error.message)
+      setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id))
+    }
+  }
+
+  // Выход из аккаунта
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    window.location.href = '/auth'
+  }
+
+  // Загрузка аватарки
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      if (!e.target.files || e.target.files.length === 0) return
+      setUploading(true)
+      const file = e.target.files[0]
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${Math.random()}.${fileExt}`
+      const filePath = `avatar-${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from('avatars').getPublicUrl(filePath)
+
+      setProfile((prev) => ({ ...prev, avatar_url: publicUrl }))
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото'
+      alert('Ошибка загрузки фото: ' + msg)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  // Загрузка фото в портфолио (бакет portfolio)
+  const handlePortfolioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      if (!e.target.files || e.target.files.length === 0) return
+      setUploading(true)
+      const file = e.target.files[0]
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${Math.random()}.${fileExt}`
+      const filePath = `portfolio-${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('portfolio')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from('portfolio').getPublicUrl(filePath)
+
+      setProfile((prev) => ({
+        ...prev,
+        portfolio_images: [...prev.portfolio_images, publicUrl],
+      }))
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото в портфолио'
+      alert('Ошибка загрузки фото в портфолио: ' + msg)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const removePortfolioImage = (indexToRemove: number) => {
+    setProfile((prev) => ({
+      ...prev,
+      portfolio_images: prev.portfolio_images.filter((_, index) => index !== indexToRemove),
+    }))
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        full_name: profile.full_name,
+        category: profile.category,
+        price: profile.price,
+        description: profile.description,
+        avatar_url: profile.avatar_url,
+        portfolio_images: profile.portfolio_images,
+      })
+      .eq('id', user.id)
+
+    setSaving(false)
+
+    if (error) {
+      alert('Ошибка при сохранении: ' + error.message)
+    } else {
+      alert('Анкета успешно сохранена!')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
+        Загрузка кабинета...
+      </div>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
+      <div className="max-w-4xl mx-auto space-y-12">
+        <div className="flex items-center justify-between border-b border-zinc-800 pb-6 gap-4 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-light tracking-wide text-amber-100">
+              {profile.role === 'specialist'
+                ? 'Личный кабинет специалиста'
+                : 'Личный кабинет клиента'}
+            </h1>
+            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
+              {profile.role === 'specialist'
+                ? 'Управление вашим профилем, пакетами, фото и заявками'
+                : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
+            >
+              На главный сайт
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-5 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-full text-xs uppercase tracking-wider transition"
+            >
+              Выйти
+            </button>
+          </div>
+        </div>
+
+        {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
+        {profile.role === 'specialist' && (
+          <>
+            <form
+              onSubmit={handleSave}
+              className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-8"
+            >
+              <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
+                Настройки анкеты
+              </h2>
+
+              <div className="space-y-4">
+                <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                  Главное фото профиля (Аватар)
+                </label>
+                <div className="flex items-center gap-6">
+                  {profile.avatar_url ? (
+                    <img
+                      src={profile.avatar_url}
+                      alt="Аватар"
+                      className="w-20 h-20 rounded-full object-cover border-2 border-amber-500/50 shadow-md"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-500 border border-zinc-700">
+                      Нет фото
+                    </div>
+                  )}
+                  <label className="cursor-pointer px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs uppercase tracking-wider rounded-xl transition border border-zinc-700 shadow-md">
+                    {uploading ? 'Загрузка...' : 'Загрузить главное фото'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                    Ваше Имя / Название проекта
+                  </label>
+                  <input
+                    type="text"
+                    value={profile.full_name}
+                    onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
+                    placeholder="например, Ведущий Алексей"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none transition"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                    Категория специалиста
+                  </label>
+                  <select
+                    value={profile.category}
+                    onChange={(e) => setProfile({ ...profile, category: e.target.value })}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none transition"
+                  >
+                    <option value="Ведущий">Ведущий / MC</option>
+                    <option value="DJ">DJ / Музыкант</option>
+                    <option value="Фотограф">Фотограф</option>
+                    <option value="Видеограф">Видеограф</option>
+                    <option value="Организатор">Организатор свадеб</option>
+                    <option value="Декоратор">Декоратор</option>
+                    <option value="Артист">Артист / Шоу</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                  Стоимость услуг / Цена
+                </label>
+                <input
+                  type="text"
+                  value={profile.price}
+                  onChange={(e) => setProfile({ ...profile, price: e.target.value })}
+                  placeholder="например, от 300€"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none transition"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                  Описание услуг и программы
+                </label>
+                <textarea
+                  rows={4}
+                  value={profile.description}
+                  onChange={(e) => setProfile({ ...profile, description: e.target.value })}
+                  placeholder="Расскажите о вашем опыте..."
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none transition resize-none"
+                />
+              </div>
+
+              {/* Галерея */}
+              <div className="space-y-4">
+                <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
+                  Фотогалерея / Портфолио с мероприятий
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {profile.portfolio_images.map((imgUrl, idx) => (
+                    <div
+                      key={idx}
+                      className="relative group rounded-2xl overflow-hidden border border-zinc-800 aspect-square bg-zinc-950"
+                    >
+                      <img src={imgUrl} alt="Портфолио" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removePortfolioImage(idx)}
+                        className="absolute top-2 right-2 bg-red-600/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition opacity-0 group-hover:opacity-100"
+                        title="Удалить фото"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  <label className="border-2 border-dashed border-zinc-800 hover:border-amber-500/50 rounded-2xl aspect-square flex flex-col items-center justify-center cursor-pointer transition bg-zinc-950/50">
+                    <span className="text-2xl text-zinc-500 mb-1">+</span>
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+                      Добавить фото
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePortfolioUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-4">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition shadow-lg"
+                >
+                  {saving ? 'Сохранение...' : 'Сохранить изменения'}
+                </button>
+              </div>
+            </form>
+
+            {/* Управление пакетами услуг */}
+            <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <div>
+                  <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
+                    Пакеты и предложения услуг
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Добавляйте несколько вариантов тарифов — они отобразятся на вашей странице.
+                  </p>
+                </div>
+                <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
+                  Пакетов: {services.length}
+                </span>
+              </div>
+
+              <form onSubmit={handleCreateService} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input
+                  type="text"
+                  required
+                  value={newService.title}
+                  onChange={(e) => setNewService({ ...newService, title: e.target.value })}
+                  placeholder="Название пакета"
+                  className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                />
+                <input
+                  type="text"
+                  value={newService.price_label}
+                  onChange={(e) => setNewService({ ...newService, price_label: e.target.value })}
+                  placeholder="Цена (например, от 600 €)"
+                  className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                />
+                <input
+                  type="text"
+                  value={newService.city}
+                  onChange={(e) => setNewService({ ...newService, city: e.target.value })}
+                  placeholder="Город / регион"
+                  className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                />
+                <textarea
+                  rows={2}
+                  value={newService.description}
+                  onChange={(e) => setNewService({ ...newService, description: e.target.value })}
+                  placeholder="Что входит в пакет..."
+                  className="md:col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={creatingService}
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-md"
+                >
+                  {creatingService ? 'Добавление...' : '+ Добавить пакет'}
+                </button>
+              </form>
+
+              {services.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  {services.map((srv) => (
+                    <div
+                      key={srv.id}
+                      className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-amber-100">{srv.title}</span>
+                          <span className="text-xs font-mono text-emerald-400">
+                            {srv.price_label || 'По запросу'}
+                          </span>
+                          {srv.city && (
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+- {srv.city}
+                            </span>
+                          )}
+                          <span
+                            className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${
+                              srv.is_active
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                : 'bg-zinc-800 text-zinc-500 border-zinc-700'
+                            }`}
+                          >
+                            {srv.is_active ? 'Активен' : 'Скрыт'}
+                          </span>
+                        </div>
+                        {srv.description && (
+                          <p className="text-xs text-zinc-400">{srv.description}</p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleServiceActive(srv)}
+                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                        >
+                          {srv.is_active ? 'Скрыть' : 'Включить'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteService(srv.id)}
+                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* Секция заявок, статусов и чатов */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
+              {profile.role === 'specialist'
+                ? 'Входящие заявки и чаты с клиентами'
+                : 'Мои заявки и переписка с исполнителями'}
+            </h2>
+            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
+              Всего: {requests.length}
+            </span>
+          </div>
+
+          {requests.length === 0 ? (
+            <div className="text-center py-10 text-zinc-500 text-xs uppercase tracking-widest">
+              {profile.role === 'specialist'
+                ? 'У вас пока нет входящих заявок'
+                : 'Вы еще не отправляли заявки специалистам'}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {requests.map((req) => {
+                const statusLabel = ORDER_STATUS_LABELS[req.status] || req.status || 'Новый'
+                const isCompleted = req.status === 'completed'
+
+                return (
+                  <div
+                    key={req.id}
+                    className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-5 flex flex-col gap-4"
+                  >
+                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <span className="font-medium text-amber-100 text-base">
+                            {profile.role === 'specialist'
+                              ? req.client_name
+                              : `Заявка #${req.id.slice(0, 6)}`}
+                          </span>
+                          <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            {statusLabel}
+                          </span>
+                          {(req.offered_price || req.budget) && (
+                            <span className="text-xs font-mono text-emerald-400">
+- {req.offered_price || req.budget}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-zinc-400">
+                          Дата события:{' '}
+                          <span className="text-zinc-200 font-mono">{req.event_date}</span>
+                        </div>
+                        {req.message && (
+                          <p className="text-xs text-zinc-400 italic pt-1">«{req.message}»</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        {profile.role !== 'specialist' && isCompleted && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReviewForRequestId(
+                                reviewForRequestId === req.id ? null : req.id
+                              )
+                            }
+                            className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs uppercase tracking-wider rounded-xl transition"
+                          >
+                            ★ Оставить отзыв
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setActiveChatRequest(req)}
+                          className="px-6 py-2.5 bg-amber-500/20 hover:bg-amber-500 text-amber-400 hover:text-zinc-950 border border-amber-500/30 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-sm w-full md:w-auto"
+                        >
+                          💬 Открыть чат
+                        </button>
+                      </div>
+                    </div>
+
+                    {profile.role === 'specialist' && (
+                      <div className="border-t border-zinc-800/80 pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <input
+                          type="text"
+                          value={offeredPrices[req.id] || ''}
+                          onChange={(e) =>
+                            setOfferedPrices((prev) => ({
+                              ...prev,
+                              [req.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Предложить цену"
+                          className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none w-full sm:max-w-xs"
+                        />
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
+                            className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
+                          >
+                            Принять
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRequestStatus(req.id, 'awaiting_payment')}
+                            className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
+                          >
+                            К оплате
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRequestStatus(req.id, 'completed')}
+                            className="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
+                          >
+                            Выполнен
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRequestStatus(req.id, 'cancelled')}
+                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          >
+                            Отменить
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {reviewForRequestId === req.id && (
+                      <form
+                        onSubmit={(e) => handleSubmitReview(e, req)}
+                        className="border-t border-zinc-800/80 pt-4 space-y-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <label className="text-xs text-zinc-400">Оценка:</label>
+                          <select
+                            value={reviewRating}
+                            onChange={(e) => setReviewRating(Number(e.target.value))}
+                            className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-amber-300"
+                          >
+                            <option value={5}>★★★★★ (5)</option>
+                            <option value={4}>★★★★☆ (4)</option>
+                            <option value={3}>★★★☆☆ (3)</option>
+                            <option value={2}>★★☆☆☆ (2)</option>
+                            <option value={1}>★☆☆☆☆ (1)</option>
+                          </select>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder="Поделитесь впечатлением о работе специалиста..."
+                          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={submittingReview}
+                          className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-xl transition"
+                        >
+                          {submittingReview ? 'Отправка...' : 'Опубликовать отзыв'}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Модальное окно чата */}
+      {activeChatRequest && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full h-[600px] flex flex-col shadow-2xl overflow-hidden relative">
+            {/* Шапка чата */}
+            <div className="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-950">
+              <div>
+                <h3 className="text-sm font-medium text-amber-100">
+                  {profile.role === 'specialist'
+                    ? `Чат с клиентом: ${activeChatRequest.client_name}`
+                    : 'Чат со специалистом'}
+                </h3>
+                <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">
+                  Событие: {activeChatRequest.event_date}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveChatRequest(null)}
+                className="text-zinc-500 hover:text-zinc-300 text-lg px-2"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Список сообщений */}
+            <div className="flex-1 p-6 overflow-y-auto space-y-4">
+              {messages.length === 0 ? (
+                <div className="text-center py-20 text-zinc-600 text-xs uppercase tracking-widest">
+                  Нет сообщений. Напишите первое слово!
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const isMe = msg.sender_id === userId
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                          isMe
+                            ? 'bg-amber-500 text-zinc-950 font-medium rounded-br-none'
+                            : 'bg-zinc-800 text-zinc-100 rounded-bl-none'
+                        }`}
+                      >
+                        {msg.body}
+                      </div>
+                      <span className="text-[9px] text-zinc-600 mt-1 px-1">
+                        {new Date(msg.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  )
+                })
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Форма отправки сообщения */}
+            <form
+              onSubmit={handleSendMessage}
+              className="p-4 border-t border-zinc-800 bg-zinc-950 flex gap-3"
+            >
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Введите сообщение..."
+                className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+              />
+              <button
+                type="submit"
+                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-md"
+              >
+                Отправить
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}

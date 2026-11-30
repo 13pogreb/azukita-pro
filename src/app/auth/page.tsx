@@ -1,0 +1,250 @@
+'use client'
+
+import { useState } from 'react'
+import { createBrowserClient } from '@supabase/ssr'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+const supabase =
+  supabaseUrl && supabaseKey ? createBrowserClient(supabaseUrl, supabaseKey) : null
+
+export default function AuthPage() {
+  const [isLogin, setIsLogin] = useState(true)
+  const [isForgotPassword, setIsForgotPassword] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState<'client' | 'specialist'>('client')
+  const [inviteCode, setInviteCode] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+
+  const handleAuth = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setLoading(true)
+    setMessage('')
+
+    try {
+      if (!supabase) throw new Error('Supabase не подключен')
+
+      if (isForgotPassword) {
+        if (!email.trim()) throw new Error('Введите ваш Email')
+
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/auth/update-password`,
+        })
+
+        if (error) throw error
+
+        setMessage('Инструкция по восстановлению отправлена на ваш Email!')
+        setLoading(false)
+        return
+      }
+
+      if (password.length < 6) {
+        throw new Error('Пароль должен содержать минимум 6 символов')
+      }
+
+      if (!isLogin) {
+        if (role === 'specialist') {
+          if (!inviteCode.trim()) {
+            throw new Error('Введите инвайт-код для специалиста')
+          }
+
+          const { data: isValidCode, error: rpcError } = await supabase.rpc(
+            'verify_specialist_invite',
+            { code_input: inviteCode.trim() }
+          )
+
+          if (rpcError || !isValidCode) {
+            throw new Error('Неверный инвайт-код для специалиста')
+          }
+        }
+
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+        })
+
+        if (authError) throw authError
+
+        if (authData.user) {
+          const { error: profileError } = await supabase.from('profiles').insert([
+            {
+              id: authData.user.id,
+              email: email.trim(),
+              role,
+              is_active: true,
+              is_verified: role === 'client',
+            },
+          ])
+
+          if (profileError) throw new Error('Ошибка при сохранении профиля')
+
+          setInviteCode('')
+          setMessage('Регистрация успешна! Теперь вы можете войти.')
+          setIsLogin(true)
+        }
+        return
+      }
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+
+      if (signInError) throw signInError
+
+      setMessage('Успешный вход! Перенаправление...')
+      window.location.href = '/'
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Неизвестная ошибка'
+      setMessage('Ошибка: ' + errorMessage)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-6">
+        <div className="text-center space-y-2">
+          <h1 className="text-2xl font-bold">
+            {isForgotPassword
+              ? 'Восстановление пароля'
+              : isLogin
+              ? 'Вход в AZUKITA'
+              : 'Регистрация в AZUKITA'}
+          </h1>
+          <p className="text-sm text-slate-400">Маркетплейс event-индустрии</p>
+        </div>
+
+        {message && (
+          <div
+            className={`p-3 rounded-lg text-center text-sm ${
+              message.includes('Ошибка')
+                ? 'bg-red-900/50 text-red-200'
+                : 'bg-green-900/50 text-green-200'
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleAuth} className="space-y-4">
+          {!isLogin && !isForgotPassword && (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setRole('client')}
+                className={`py-2 rounded-xl text-sm border transition ${
+                  role === 'client'
+                    ? 'bg-rose-600 border-rose-500 text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                }`}
+              >
+                Клиент
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('specialist')}
+                className={`py-2 rounded-xl text-sm border transition ${
+                  role === 'specialist'
+                    ? 'bg-rose-600 border-rose-500 text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                }`}
+              >
+                Специалист
+              </button>
+            </div>
+          )}
+
+          {!isLogin && !isForgotPassword && role === 'specialist' && (
+            <input
+              type="text"
+              placeholder="Введите инвайт-код специалиста"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+            />
+          )}
+
+          <input
+            type="email"
+            required
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+          />
+
+          {!isForgotPassword && (
+            <>
+              <input
+                type="password"
+                required
+                minLength={6}
+                placeholder="Пароль"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+              />
+
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPassword(true)
+                    setMessage('')
+                  }}
+                  className="text-xs text-rose-400 hover:text-rose-300 transition"
+                >
+                  Забыли пароль?
+                </button>
+              </div>
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition disabled:opacity-50"
+          >
+            {loading
+              ? 'Загрузка...'
+              : isForgotPassword
+              ? 'Отправить ссылку'
+              : isLogin
+              ? 'Войти'
+              : 'Зарегистрироваться'}
+          </button>
+        </form>
+
+        <div className="text-center space-y-2">
+          {isForgotPassword ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(false)
+                setMessage('')
+              }}
+              className="text-sm text-slate-400 hover:text-slate-200 transition"
+            >
+              ← Вернуться к входу
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogin(!isLogin)
+                setMessage('')
+              }}
+              className="text-sm text-slate-400 hover:text-slate-200 transition"
+            >
+              {isLogin ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
+            </button>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}

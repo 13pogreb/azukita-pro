@@ -1,0 +1,711 @@
+﻿'use client'
+
+import Link from 'next/link'
+import { createBrowserClient } from '@supabase/ssr'
+import { useEffect, useState } from 'react'
+
+interface AdminProfile {
+  id: string
+  full_name: string | null
+  category: string | null
+  price: string | null
+  avatar_url: string | null
+  is_active: boolean | null
+  is_verified: boolean | null
+  is_top: boolean | null
+  created_at?: string
+}
+
+interface AdminRequest {
+  id: string
+  specialist_id: string
+  client_name: string
+  client_phone: string
+  event_date: string
+  message: string | null
+  created_at: string
+}
+
+interface AdminPromo {
+  id: string
+  title: string
+  subtitle: string | null
+  image_url: string
+  link_url: string | null
+  is_active: boolean
+  sort_order: number
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message: unknown }).message)
+  }
+  return String(error)
+}
+
+function resolveImageMimeType(file: File, ext: string): string {
+  if (file.type && file.type !== 'application/octet-stream') {
+    return file.type
+  }
+
+  switch (ext) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'png':
+      return 'image/png'
+    case 'webp':
+      return 'image/webp'
+    case 'gif':
+      return 'image/gif'
+    case 'avif':
+      return 'image/avif'
+    case 'svg':
+      return 'image/svg+xml'
+    default:
+      return 'image/jpeg'
+  }
+}
+
+export default function AdminPage() {
+  const [profiles, setProfiles] = useState<AdminProfile[]>([])
+  const [requests, setRequests] = useState<AdminRequest[]>([])
+  const [promos, setPromos] = useState<AdminPromo[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Состояния для настроек маркетинга и аналитики
+  const [gaId, setGaId] = useState('')
+  const [adsId, setAdsId] = useState('')
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [settingsMessage, setSettingsMessage] = useState('')
+
+  // Состояния для управления акциями от партнеров (promos)
+  const [newPromo, setNewPromo] = useState({
+    title: '',
+    subtitle: '',
+    image_url: '',
+    link_url: '',
+    sort_order: 0,
+    is_active: true,
+  })
+  const [promoFile, setPromoFile] = useState<File | null>(null)
+  const [creatingPromo, setCreatingPromo] = useState(false)
+  const [promoMessage, setPromoMessage] = useState('')
+
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
+  useEffect(() => {
+    const fetchAdminData = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+
+      // 🔒 Жесткая защита: доступ только для твоего личного email
+      const ADMIN_EMAIL = '13.pogrebnyak@gmail.com'
+
+      if (!user || user.email !== ADMIN_EMAIL) {
+        alert('Доступ запрещен. Только для администратора!')
+        window.location.href = '/'
+        return
+      }
+
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (profilesData) setProfiles(profilesData as AdminProfile[])
+
+      const { data: requestsData } = await supabase
+        .from('requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (requestsData) setRequests(requestsData as AdminRequest[])
+
+      const { data: promosData } = await supabase
+        .from('promos')
+        .select('*')
+        .order('sort_order', { ascending: true })
+
+      if (promosData) setPromos(promosData as AdminPromo[])
+
+      // Загружаем текущие настройки сайта из таблицы site_settings
+      const { data: settingsData } = await supabase
+        .from('site_settings')
+        .select('*')
+
+      if (settingsData) {
+        settingsData.forEach((item: { key: string; value: string | null }) => {
+          if (item.key === 'ga_measurement_id') setGaId(item.value || '')
+          if (item.key === 'google_ads_id') setAdsId(item.value || '')
+        })
+      }
+
+      setLoading(false)
+    }
+
+    fetchAdminData()
+  }, [])
+
+  // Функция сохранения настроек аналитики и рекламы в базу
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingSettings(true)
+    setSettingsMessage('')
+
+    try {
+      const { error: gaError } = await supabase
+        .from('site_settings')
+        .upsert({ key: 'ga_measurement_id', value: gaId.trim() }, { onConflict: 'key' })
+
+      if (gaError) throw gaError
+
+      const { error: adsError } = await supabase
+        .from('site_settings')
+        .upsert({ key: 'google_ads_id', value: adsId.trim() }, { onConflict: 'key' })
+
+      if (adsError) throw adsError
+
+      setSettingsMessage('Настройки успешно сохранены!')
+      setTimeout(() => setSettingsMessage(''), 4000)
+    } catch (error: unknown) {
+      alert('Ошибка при сохранении настроек: ' + getErrorMessage(error))
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  // Загрузка картинки акции в бакет portfolio (папка promos) и получение публичного URL
+  const uploadPromoImage = async (file: File): Promise<string> => {
+    const rawExt = file.name.split('.').pop()?.toLowerCase()
+    const ext = rawExt && rawExt !== file.name.toLowerCase() ? rawExt : 'jpg'
+    const contentType = resolveImageMimeType(file, ext)
+    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const filePath = `promos/${safeName}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('portfolio')
+      .upload(filePath, file, { contentType, upsert: false })
+
+    if (uploadError) throw uploadError
+
+    const { data: urlData } = supabase.storage
+      .from('portfolio')
+      .getPublicUrl(filePath)
+
+    if (!urlData?.publicUrl) {
+      throw new Error('Не удалось получить публичную ссылку на загруженный файл')
+    }
+
+    return urlData.publicUrl
+  }
+
+  // Создание новой акции в таблице promos
+  const handleCreatePromo = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setPromoMessage('')
+
+    if (!newPromo.title.trim()) {
+      alert('Укажите название акции.')
+      return
+    }
+
+    if (!promoFile && !newPromo.image_url.trim()) {
+      alert('Выберите картинку с компьютера или укажите ссылку на картинку.')
+      return
+    }
+
+    setCreatingPromo(true)
+    try {
+      const finalImageUrl = promoFile
+        ? await uploadPromoImage(promoFile)
+        : newPromo.image_url.trim()
+
+      const payload = {
+        title: newPromo.title.trim(),
+        subtitle: newPromo.subtitle.trim() || null,
+        image_url: finalImageUrl,
+        link_url: newPromo.link_url.trim() || '#',
+        sort_order: Number(newPromo.sort_order) || 0,
+        is_active: newPromo.is_active,
+      }
+
+      const { data, error } = await supabase
+        .from('promos')
+        .insert(payload)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      if (data) {
+        setPromos((prev) => [...prev, data as AdminPromo].sort((a, b) => a.sort_order - b.sort_order))
+      }
+
+      setNewPromo({
+        title: '',
+        subtitle: '',
+        image_url: '',
+        link_url: '',
+        sort_order: 0,
+        is_active: true,
+      })
+      setPromoFile(null)
+      setPromoMessage('Акция добавлена на главную!')
+      setTimeout(() => setPromoMessage(''), 4000)
+    } catch (error: unknown) {
+      alert('Ошибка при добавлении акции: ' + getErrorMessage(error))
+    } finally {
+      setCreatingPromo(false)
+    }
+  }
+
+  // Переключение активности акции
+  const handleTogglePromoActive = async (promo: AdminPromo) => {
+    const nextActive = !promo.is_active
+    const { error } = await supabase
+      .from('promos')
+      .update({ is_active: nextActive })
+      .eq('id', promo.id)
+
+    if (error) {
+      alert('Ошибка при обновлении статуса акции: ' + error.message)
+      return
+    }
+
+    setPromos((prev) => prev.map((item) => (item.id === promo.id ? { ...item, is_active: nextActive } : item)))
+  }
+
+  // Удаление акции
+  const handleDeletePromo = async (id: string) => {
+    if (!window.confirm('Удалить эту акцию?')) return
+
+    const { error } = await supabase.from('promos').delete().eq('id', id)
+    if (error) {
+      alert('Ошибка при удалении акции: ' + error.message)
+      return
+    }
+
+    setPromos((prev) => prev.filter((item) => item.id !== id))
+  }
+
+  // Переключение статуса активности
+  const handleToggleActive = async (id: string, currentStatus: boolean) => {
+    const newStatus = !currentStatus
+    const { error } = await supabase.from('profiles').update({ is_active: newStatus }).eq('id', id)
+    if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_active: newStatus } : p))
+  }
+
+  // Переключение статуса "Проверенный"
+  const handleToggleVerified = async (id: string, currentStatus: boolean) => {
+    const newStatus = !currentStatus
+    const { error } = await supabase.from('profiles').update({ is_verified: newStatus }).eq('id', id)
+    if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_verified: newStatus } : p))
+  }
+
+  // Переключение статуса "Топ / VIP"
+  const handleToggleTop = async (id: string, currentStatus: boolean) => {
+    const newStatus = !currentStatus
+    const { error } = await supabase.from('profiles').update({ is_top: newStatus }).eq('id', id)
+    if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_top: newStatus } : p))
+  }
+
+  // Безопасное удаление специалиста со сбросом связанных заявок и сообщений
+  const handleDeleteProfile = async (id: string) => {
+    if (!window.confirm('Вы уверены, что хотите полностью удалить этого специалиста?')) return
+
+    try {
+      const { data: requestsToDelete } = await supabase
+        .from('requests')
+        .select('id')
+        .eq('specialist_id', id)
+
+      if (requestsToDelete && requestsToDelete.length > 0) {
+        const requestIds = requestsToDelete.map(r => r.id)
+
+        await supabase
+          .from('messages')
+          .delete()
+          .in('request_id', requestIds)
+
+        await supabase
+          .from('requests')
+          .delete()
+          .eq('specialist_id', id)
+      }
+
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('id', id)
+
+      if (profileError) throw profileError
+
+      setProfiles(profiles.filter(p => p.id !== id))
+      setRequests(requests.filter(r => r.specialist_id !== id))
+      alert('Анкета и все связанные данные успешно удалены')
+
+    } catch (error: unknown) {
+      alert('Ошибка при удалении: ' + getErrorMessage(error))
+    }
+  }
+
+  if (loading) {
+    return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">Загрузка панели админа...</div>
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
+      <div className="max-w-6xl mx-auto space-y-12">
+        <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-6 gap-4">
+          <div>
+            <h1 className="text-2xl font-light tracking-wide text-amber-100">Панель администратора AZUKITA</h1>
+            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, статусами Топ/Проверен и заявками</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
+              Кабинет
+            </Link>
+            <Link href="/" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
+              На главную сайт
+            </Link>
+          </div>
+        </div>
+
+        {/* БЛОК УПРАВЛЕНИЯ GOOGLE АНАЛИТИКОЙ И РЕКЛАМОЙ */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+          <div className="border-b border-zinc-800 pb-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Маркетинг и аналитика (Google)</h2>
+            <p className="text-xs text-zinc-500 mt-1">Управляйте ID счетчиков прямо из админки без изменения кода.</p>
+          </div>
+
+          <form onSubmit={handleSaveSettings} className="space-y-4 max-w-2xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Google Analytics ID (GA4)</label>
+                <input
+                  type="text"
+                  placeholder="G-XXXXXXXXXX"
+                  value={gaId}
+                  onChange={(e) => setGaId(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition font-mono"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Google Ads ID (опционально)</label>
+                <input
+                  type="text"
+                  placeholder="AW-XXXXXXXXX"
+                  value={adsId}
+                  onChange={(e) => setAdsId(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 pt-2">
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold uppercase tracking-widest text-xs rounded-xl transition shadow-md disabled:opacity-50"
+              >
+                {savingSettings ? 'Сохранение...' : 'Сохранить настройки'}
+              </button>
+              {settingsMessage && (
+                <span className="text-xs text-emerald-400 font-medium">{settingsMessage}</span>
+              )}
+            </div>
+          </form>
+        </section>
+
+        {/* БЛОК УПРАВЛЕНИЯ АКЦИЯМИ ОТ ПАРТНЕРОВ */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+            <div>
+              <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Акции от партнеров (главная страница)</h2>
+              <p className="text-xs text-zinc-500 mt-1">Карточки попадают в карусель акций на главной странице.</p>
+            </div>
+            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {promos.length}</span>
+          </div>
+
+          <form onSubmit={handleCreatePromo} className="space-y-4 max-w-3xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Название акции *</label>
+                <input
+                  type="text"
+                  placeholder="Например: Скидка 20% на звук"
+                  value={newPromo.title}
+                  onChange={(e) => setNewPromo({ ...newPromo, title: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Подзаголовок</label>
+                <input
+                  type="text"
+                  placeholder="Например: При бронировании до конца месяца"
+                  value={newPromo.subtitle}
+                  onChange={(e) => setNewPromo({ ...newPromo, subtitle: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Картинка с компьютера *</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setPromoFile(e.target.files?.[0] || null)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-amber-500/15 file:text-amber-400 hover:file:bg-amber-500/25 focus:outline-none focus:border-amber-500/50 transition"
+                />
+                {promoFile && (
+                  <p className="text-[11px] text-emerald-400 truncate">Выбран файл: {promoFile.name}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-zinc-400 uppercase tracking-wider">Ссылка перехода</label>
+                <input
+                  type="text"
+                  placeholder="https://... или /specialist/..."
+                  value={newPromo.link_url}
+                  onChange={(e) => setNewPromo({ ...newPromo, link_url: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 max-w-md">
+              <label className="text-xs text-zinc-500 uppercase tracking-wider">Или прямая ссылка на картинку (если не загружаешь файл)</label>
+              <input
+                type="url"
+                placeholder="https://..."
+                value={newPromo.image_url}
+                onChange={(e) => setNewPromo({ ...newPromo, image_url: e.target.value })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50 transition font-mono"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="flex items-center gap-2 text-xs text-zinc-300">
+                <span>Порядок:</span>
+                <input
+                  type="number"
+                  value={newPromo.sort_order}
+                  onChange={(e) => setNewPromo({ ...newPromo, sort_order: Number(e.target.value) })}
+                  className="w-20 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 font-mono"
+                />
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newPromo.is_active}
+                  onChange={(e) => setNewPromo({ ...newPromo, is_active: e.target.checked })}
+                  className="rounded border-zinc-700 bg-zinc-950"
+                />
+                <span>Активна сразу</span>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-4 pt-2">
+              <button
+                type="submit"
+                disabled={creatingPromo}
+                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold uppercase tracking-widest text-xs rounded-xl transition shadow-md disabled:opacity-50"
+              >
+                {creatingPromo ? 'Загрузка и сохранение...' : 'Добавить акцию'}
+              </button>
+              {promoMessage && (
+                <span className="text-xs text-emerald-400 font-medium">{promoMessage}</span>
+              )}
+            </div>
+          </form>
+
+          {promos.length > 0 && (
+            <div className="overflow-x-auto pt-4 border-t border-zinc-800/80">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
+                  <tr>
+                    <th className="pb-3 font-medium">Карточка</th>
+                    <th className="pb-3 font-medium">Порядок</th>
+                    <th className="pb-3 font-medium">Статус</th>
+                    <th className="pb-3 font-medium text-right">Действия</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                  {promos.map((promo) => (
+                    <tr key={promo.id} className="hover:bg-zinc-800/20 transition">
+                      <td className="py-3 flex items-center gap-3">
+                        <img
+                          src={promo.image_url}
+                          alt={promo.title}
+                          className="w-12 h-10 rounded-lg object-cover border border-zinc-700"
+                        />
+                        <div>
+                          <div className="font-medium text-amber-100">{promo.title}</div>
+                          <div className="text-xs text-zinc-500">{promo.subtitle || '—'}</div>
+                        </div>
+                      </td>
+                      <td className="py-3 font-mono text-xs text-zinc-400">{promo.sort_order}</td>
+                      <td className="py-3">
+                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${promo.is_active ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-zinc-800 text-zinc-500 border-zinc-700'}`}>
+                          {promo.is_active ? 'Активна' : 'Скрыта'}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePromoActive(promo)}
+                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                        >
+                          {promo.is_active ? 'Скрыть' : 'Активировать'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePromo(promo.id)}
+                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                        >
+                          Удалить
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Управление специалистами */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Специалисты платформы</h2>
+            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {profiles.length}</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
+                <tr>
+                  <th className="pb-3 font-medium">Специалист</th>
+                  <th className="pb-3 font-medium">Категория</th>
+                  <th className="pb-3 font-medium">Статусы</th>
+                  <th className="pb-3 font-medium text-right">Управление (Топ / Проверен / Активность / Удалить)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                {profiles.map((p) => {
+                  const isActive = p.is_active !== false
+                  const isVerified = p.is_verified === true
+                  const isTop = p.is_top === true
+                  return (
+                    <tr key={p.id} className="hover:bg-zinc-800/20 transition">
+                      <td className="py-4 flex items-center gap-3">
+                        <img src={p.avatar_url || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-full object-cover border border-zinc-700" />
+                        <div>
+                          <div className="font-medium text-amber-100 flex items-center gap-1.5">
+                            {p.full_name || 'Без имени'}
+                            {isVerified && <span className="text-blue-400 text-xs" title="Проверенный специалист">✓</span>}
+                            {isTop && <span className="text-amber-400 text-xs" title="Топ специалист">⭐</span>}
+                          </div>
+                          <div className="text-xs text-zinc-500">{p.price || 'Цена не указана'}</div>
+                        </div>
+                      </td>
+                      <td className="py-4 text-xs text-zinc-400 uppercase tracking-wider">{p.category || '—'}</td>
+                      <td className="py-4 space-x-1">
+                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isTop ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
+                          {isTop ? 'ТОП' : 'обычный'}
+                        </span>
+                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isVerified ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
+                          {isVerified ? 'Проверен' : 'не проверен'}
+                        </span>
+                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isActive ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'}`}>
+                          {isActive ? 'Активен' : 'Скрыт'}
+                        </span>
+                      </td>
+                      <td className="py-4 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTop(p.id, isTop)}
+                          className={`px-3 py-1.5 text-xs rounded-xl transition ${isTop ? 'bg-amber-500 text-zinc-950 font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
+                        >
+                          {isTop ? '⭐ Убрать Топ' : '⭐ В Топ'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVerified(p.id, isVerified)}
+                          className={`px-3 py-1.5 text-xs rounded-xl transition ${isVerified ? 'bg-blue-600 text-white font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
+                        >
+                          {isVerified ? '✓ Снять галочку' : '✓ Проверить'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(p.id, isActive)}
+                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                        >
+                          {isActive ? 'Приостановить' : 'Активировать'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProfile(p.id)}
+                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                        >
+                          Удалить
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Все заявки */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Входящие заявки со всего сайта</h2>
+            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {requests.length}</span>
+          </div>
+
+          {requests.length === 0 ? (
+            <div className="text-center py-10 text-zinc-500 text-xs uppercase tracking-widest">Заявок пока нет</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
+                  <tr>
+                    <th className="pb-3 font-medium">Дата</th>
+                    <th className="pb-3 font-medium">Клиент</th>
+                    <th className="pb-3 font-medium">Телефон</th>
+                    <th className="pb-3 font-medium">Дата события</th>
+                    <th className="pb-3 font-medium">Кому направлена</th>
+                    <th className="pb-3 font-medium">Комментарий</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                  {requests.map((req) => {
+                    const targetSpecialist = profiles.find(p => p.id === req.specialist_id)
+                    return (
+                      <tr key={req.id} className="hover:bg-zinc-800/20 transition">
+                        <td className="py-4 text-xs text-zinc-500 font-mono">{new Date(req.created_at).toLocaleDateString()}</td>
+                        <td className="py-4 font-medium text-amber-100">{req.client_name}</td>
+                        <td className="py-4 font-mono text-emerald-400">{req.client_phone}</td>
+                        <td className="py-4 font-mono">{req.event_date}</td>
+                        <td className="py-4 text-xs text-amber-300">{targetSpecialist?.full_name || 'Специалист'}</td>
+                        <td className="py-4 text-zinc-400 text-xs max-w-xs truncate">{req.message || '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}
