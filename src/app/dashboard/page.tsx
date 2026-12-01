@@ -91,6 +91,7 @@ export default function DashboardPage() {
   // Состояния для заявок, статусов, отзывов и чата
   const [requests, setRequests] = useState<RequestItem[]>([])
   const [offeredPrices, setOfferedPrices] = useState<Record<string, string>>({})
+  const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -170,27 +171,38 @@ export default function DashboardPage() {
           .eq('specialist_id', user.id)
           .order('created_at', { ascending: false })
         setServices(servicesData || [])
+      }
 
-        const res = await supabase
-          .from('requests')
-          .select('*')
-          .eq('specialist_id', user.id)
-          .order('created_at', { ascending: false })
-        const list = (res.data || []) as RequestItem[]
-        setRequests(list)
+      // Все заявки, где человек участник: и входящие (он специалист), и отправленные им самим.
+      // Специалист тоже может заказать услугу у другого специалиста — тогда он здесь клиент.
+      const res = await supabase
+        .from('requests')
+        .select('*')
+        .or(`client_id.eq.${user.id},specialist_id.eq.${user.id}`)
+        .order('created_at', { ascending: false })
+      const list = (res.data || []) as RequestItem[]
+      setRequests(list)
 
-        const priceMap: Record<string, string> = {}
-        list.forEach((item) => {
-          priceMap[item.id] = item.offered_price || item.budget || ''
+      const priceMap: Record<string, string> = {}
+      list.forEach((item) => {
+        priceMap[item.id] = item.offered_price || item.budget || ''
+      })
+      setOfferedPrices(priceMap)
+
+      // Имена специалистов для заявок, которые человек отправил сам
+      const specialistIds = [
+        ...new Set(list.filter((r) => r.specialist_id !== user.id).map((r) => r.specialist_id)),
+      ]
+      if (specialistIds.length > 0) {
+        const { data: names } = await supabase
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', specialistIds)
+        const map: Record<string, string> = {}
+        ;(names || []).forEach((n: { id: string; full_name: string | null }) => {
+          if (n.full_name) map[n.id] = n.full_name
         })
-        setOfferedPrices(priceMap)
-      } else {
-        const res = await supabase
-          .from('requests')
-          .select('*')
-          .eq('client_id', user.id)
-          .order('created_at', { ascending: false })
-        setRequests((res.data || []) as RequestItem[])
+        setSpecialistNames(map)
       }
 
       setLoading(false)
@@ -1012,7 +1024,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
               {profile.role === 'specialist'
-                ? 'Входящие заявки и чаты с клиентами'
+                ? 'Заявки и чаты'
                 : 'Мои заявки и переписка с исполнителями'}
             </h2>
             <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
@@ -1031,6 +1043,8 @@ export default function DashboardPage() {
               {requests.map((req) => {
                 const statusLabel = ORDER_STATUS_LABELS[req.status] || req.status || 'Новый'
                 const isCompleted = req.status === 'completed'
+                // В этой заявке я исполнитель (входящая) или заказчик (отправил сам)
+                const iAmSpecialist = req.specialist_id === userId
 
                 return (
                   <div
@@ -1041,10 +1055,15 @@ export default function DashboardPage() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className="font-medium text-amber-100 text-base">
-                            {profile.role === 'specialist'
+                            {iAmSpecialist
                               ? req.client_name
-                              : `Заявка #${req.id.slice(0, 6)}`}
+                              : specialistNames[req.specialist_id] || `Заявка #${req.id.slice(0, 6)}`}
                           </span>
+                          {profile.role === 'specialist' && (
+                            <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
+                              {iAmSpecialist ? 'Входящая' : 'Моя заявка'}
+                            </span>
+                          )}
                           <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                             {statusLabel}
                           </span>
@@ -1064,7 +1083,7 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                        {profile.role !== 'specialist' && isCompleted && (
+                        {!iAmSpecialist && isCompleted && (
                           <button
                             type="button"
                             onClick={() =>
@@ -1088,7 +1107,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    {profile.role === 'specialist' && (
+                    {iAmSpecialist && (
                       <div className="border-t border-zinc-800/80 pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                         <input
                           type="text"
@@ -1187,9 +1206,13 @@ export default function DashboardPage() {
             <div className="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-950">
               <div>
                 <h3 className="text-sm font-medium text-amber-100">
-                  {profile.role === 'specialist'
+                  {activeChatRequest.specialist_id === userId
                     ? `Чат с клиентом: ${activeChatRequest.client_name}`
-                    : 'Чат со специалистом'}
+                    : `Чат со специалистом${
+                        specialistNames[activeChatRequest.specialist_id]
+                          ? `: ${specialistNames[activeChatRequest.specialist_id]}`
+                          : ''
+                      }`}
                 </h3>
                 <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">
                   Событие: {activeChatRequest.event_date}

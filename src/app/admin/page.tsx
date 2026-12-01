@@ -23,10 +23,20 @@ interface AdminProfile {
 interface AdminRequest {
   id: string
   specialist_id: string
+  client_id: string | null
+  status?: string | null
   client_name: string
   client_phone: string
   event_date: string
   message: string | null
+  created_at: string
+}
+
+interface AdminMessage {
+  id: string
+  request_id: string
+  sender_id: string
+  body: string
   created_at: string
 }
 
@@ -59,6 +69,12 @@ export default function AdminPage() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
   const [requests, setRequests] = useState<AdminRequest[]>([])
   const [promos, setPromos] = useState<AdminPromo[]>([])
+
+  // Переписка по заявкам (только просмотр, для контроля сделок)
+  const [messageCounts, setMessageCounts] = useState<Record<string, number>>({})
+  const [chatRequest, setChatRequest] = useState<AdminRequest | null>(null)
+  const [chatMessages, setChatMessages] = useState<AdminMessage[]>([])
+  const [chatLoading, setChatLoading] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Состояния для настроек маркетинга и аналитики
@@ -112,6 +128,15 @@ export default function AdminPage() {
 
       if (requestsData) setRequests(requestsData as AdminRequest[])
 
+      const { data: msgIds } = await supabase.from('messages').select('request_id')
+      if (msgIds) {
+        const counts: Record<string, number> = {}
+        msgIds.forEach((m: { request_id: string }) => {
+          counts[m.request_id] = (counts[m.request_id] || 0) + 1
+        })
+        setMessageCounts(counts)
+      }
+
       const { data: promosData } = await supabase
         .from('promos')
         .select('*')
@@ -138,6 +163,22 @@ export default function AdminPage() {
   }, [])
 
   // Функция сохранения настроек аналитики и рекламы в базу
+  // Открывает переписку по заявке
+  const loadChat = async (req: AdminRequest) => {
+    setChatRequest(req)
+    setChatLoading(true)
+    const { data, error } = await supabase
+      .from('messages')
+      .select('id, request_id, sender_id, body, created_at')
+      .eq('request_id', req.id)
+      .order('created_at', { ascending: true })
+    if (error) alert('Не удалось загрузить переписку: ' + error.message)
+    const list = (data || []) as AdminMessage[]
+    setChatMessages(list)
+    setMessageCounts((prev) => ({ ...prev, [req.id]: list.length }))
+    setChatLoading(false)
+  }
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault()
     setSavingSettings(true)
@@ -661,6 +702,7 @@ export default function AdminPage() {
                     <th className="pb-3 font-medium">Дата события</th>
                     <th className="pb-3 font-medium">Кому направлена</th>
                     <th className="pb-3 font-medium">Комментарий</th>
+                    <th className="pb-3 font-medium">Переписка</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
@@ -674,6 +716,15 @@ export default function AdminPage() {
                         <td className="py-4 font-mono">{req.event_date}</td>
                         <td className="py-4 text-xs text-amber-300">{targetSpecialist?.full_name || 'Специалист'}</td>
                         <td className="py-4 text-zinc-400 text-xs max-w-xs truncate">{req.message || '—'}</td>
+                        <td className="py-4">
+                          <button
+                            type="button"
+                            onClick={() => loadChat(req)}
+                            className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition whitespace-nowrap"
+                          >
+                            💬 Чат ({messageCounts[req.id] || 0})
+                          </button>
+                        </td>
                       </tr>
                     )
                   })}
@@ -683,6 +734,88 @@ export default function AdminPage() {
           )}
         </section>
       </div>
+
+      {/* Просмотр переписки по заявке */}
+      {chatRequest && (() => {
+        const specialistName =
+          profiles.find((p) => p.id === chatRequest.specialist_id)?.full_name || 'Специалист'
+        const clientName = chatRequest.client_name || 'Клиент'
+        return (
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50"
+            onClick={() => setChatRequest(null)}
+          >
+            <div
+              className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full h-[600px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-5 border-b border-zinc-800 flex justify-between items-start gap-3 bg-zinc-950">
+                <div>
+                  <h3 className="text-sm font-medium text-amber-100">
+                    {clientName} ↔ {specialistName}
+                  </h3>
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">
+                    Событие: {chatRequest.event_date} · только просмотр
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => loadChat(chatRequest)}
+                    className="text-zinc-500 hover:text-zinc-300 text-xs px-2 py-1"
+                    title="Обновить"
+                  >
+                    ⟳
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChatRequest(null)}
+                    className="text-zinc-500 hover:text-zinc-300 text-lg px-2"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 p-6 overflow-y-auto space-y-4">
+                {chatLoading ? (
+                  <div className="text-center py-20 text-zinc-600 text-xs uppercase tracking-widest">Загрузка...</div>
+                ) : chatMessages.length === 0 ? (
+                  <div className="text-center py-20 text-zinc-600 text-xs uppercase tracking-widest">Сообщений пока нет</div>
+                ) : (
+                  chatMessages.map((msg) => {
+                    const fromSpecialist = msg.sender_id === chatRequest.specialist_id
+                    return (
+                      <div key={msg.id} className={`flex flex-col ${fromSpecialist ? 'items-end' : 'items-start'}`}>
+                        <span className="text-[10px] text-zinc-500 mb-1 px-1">
+                          {fromSpecialist ? specialistName : clientName}
+                        </span>
+                        <div
+                          className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                            fromSpecialist
+                              ? 'bg-amber-500/20 text-amber-100 rounded-br-none'
+                              : 'bg-zinc-800 text-zinc-100 rounded-bl-none'
+                          }`}
+                        >
+                          {msg.body}
+                        </div>
+                        <span className="text-[9px] text-zinc-600 mt-1 px-1">
+                          {new Date(msg.created_at).toLocaleString([], {
+                            day: '2-digit',
+                            month: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </main>
   )
 }
