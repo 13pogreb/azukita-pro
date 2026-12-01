@@ -96,7 +96,9 @@ export default function AuthPage() {
       if (signInError) throw signInError
 
       setMessage('Успешный вход! Перенаправление...')
-      window.location.href = '/'
+      // Возвращаем на страницу, с которой пришли (например, профиль специалиста).
+      const next = new URLSearchParams(window.location.search).get('next') || ''
+      window.location.href = next.startsWith('/') && !next.startsWith('//') ? next : '/'
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Неизвестная ошибка'
       setMessage('Ошибка: ' + errorMessage)
