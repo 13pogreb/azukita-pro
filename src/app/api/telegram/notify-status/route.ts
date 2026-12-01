@@ -1,0 +1,57 @@
+import type { NextRequest } from 'next/server'
+import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
+import { statusChangeText } from '@/lib/requestStatus'
+
+// Вызывается сайтом сразу после того, как участник заявки поменял её статус.
+// Сообщает второй стороне в Telegram новый статус (без личных данных).
+export async function POST(request: NextRequest) {
+  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+
+  const body = await request.json().catch(() => null)
+  const requestId = typeof body?.requestId === 'string' ? body.requestId : null
+  if (!requestId) return Response.json({ error: 'bad_request' }, { status: 400 })
+
+  const supabase = await userDb()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+
+  // Читаем заявку от имени пользователя: так база сама проверит, что он её участник
+  const { data: req } = await supabase
+    .from('requests')
+    .select('id, client_id, specialist_id, status, updated_at')
+    .eq('id', requestId)
+    .maybeSingle()
+  if (!req || (user.id !== req.client_id && user.id !== req.specialist_id)) {
+    return Response.json({ error: 'not_found' }, { status: 404 })
+  }
+  // Уведомляем только о только что сделанном изменении
+  if (!req.updated_at || Date.now() - new Date(req.updated_at).getTime() > 2 * 60 * 1000) {
+    return Response.json({ sent: false, reason: 'too_old' })
+  }
+
+  const recipientId = user.id === req.specialist_id ? req.client_id : req.specialist_id
+  if (!recipientId || recipientId === user.id) return Response.json({ sent: false, reason: 'no_recipient' })
+
+  const db = adminDb()
+  const { data: link } = await db.from('telegram_links').select('chat_id').eq('user_id', recipientId).maybeSingle()
+  if (!link) return Response.json({ sent: false, reason: 'not_linked' })
+
+  const forClient = recipientId === req.client_id
+  try {
+    await telegramApi('sendMessage', {
+      chat_id: link.chat_id,
+      text: statusChangeText(req.status, forClient) + '\n\nПодробности в личном кабинете.',
+      reply_markup: { inline_keyboard: [[{ text: 'Открыть заявки', url: `${request.nextUrl.origin}/dashboard` }]] },
+    })
+  } catch (e) {
+    const text = String(e)
+    if (text.includes('blocked') || text.includes('chat not found') || text.includes('deactivated')) {
+      await db.from('telegram_links').delete().eq('user_id', recipientId)
+    }
+    console.error('telegram notify-status', e)
+    return Response.json({ sent: false, reason: 'send_failed' })
+  }
+  return Response.json({ sent: true })
+}
