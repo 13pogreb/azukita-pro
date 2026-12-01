@@ -6,6 +6,7 @@ import { useEffect, useState, useRef } from 'react'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
+import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 
 interface RequestItem {
   id: string
@@ -45,15 +46,6 @@ interface ChatMessage {
   created_at: string
 }
 
-const ORDER_STATUS_LABELS: Record<string, string> = {
-  new: 'Новый',
-  review: 'На рассмотрении',
-  accepted: 'Принят',
-  awaiting_payment: 'Ожидает оплаты',
-  paid: 'Оплачен',
-  completed: 'Выполнен',
-  cancelled: 'Отменён',
-}
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
@@ -420,12 +412,17 @@ export default function DashboardPage() {
   }
 
   const handleUpdateRequestStatus = async (requestId: string, nextStatus: string) => {
-    const customPrice = offeredPrices[requestId]?.trim() || null
+    const target = requests.find((r) => r.id === requestId)
+    // Цену предлагает только специалист; клиент меняет лишь статус (отмена)
+    const iAmSpecialist = target?.specialist_id === userId
+    const customPrice = iAmSpecialist
+      ? offeredPrices[requestId]?.trim() || null
+      : target?.offered_price ?? null
     const { error } = await supabase
       .from('requests')
       .update({
         status: nextStatus,
-        offered_price: customPrice,
+        ...(iAmSpecialist ? { offered_price: customPrice } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', requestId)
@@ -440,6 +437,13 @@ export default function DashboardPage() {
         r.id === requestId ? { ...r, status: nextStatus, offered_price: customPrice } : r
       )
     )
+
+    // Сообщаем второй стороне в Telegram (если привязан); ошибки не мешают работе
+    fetch('/api/telegram/notify-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId }),
+    }).catch(() => {})
   }
 
   const handleSubmitReview = async (e: React.FormEvent, reqItem: RequestItem) => {
@@ -1095,7 +1099,9 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-4">
               {requests.map((req) => {
-                const statusLabel = ORDER_STATUS_LABELS[req.status] || req.status || 'Новый'
+                const statusLabel = requestStatusLabel(req.status)
+                const isOpen = OPEN_STATUSES.includes(req.status || 'new')
+                const isClosed = CLOSED_STATUSES.includes(req.status)
                 const isCompleted = req.status === 'completed'
                 // В этой заявке я исполнитель (входящая) или заказчик (отправил сам)
                 const iAmSpecialist = req.specialist_id === userId
@@ -1137,6 +1143,19 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        {!iAmSpecialist && (isOpen || req.status === 'accepted') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm('Отменить заявку? Специалист получит уведомление.'))
+                                handleUpdateRequestStatus(req.id, 'cancelled')
+                            }}
+                            className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-red-400 border border-red-500/20 text-xs uppercase tracking-wider rounded-xl transition"
+                          >
+                            Отменить заявку
+                          </button>
+                        )}
+
                         {!iAmSpecialist && isCompleted && (
                           <button
                             type="button"
@@ -1177,34 +1196,51 @@ export default function DashboardPage() {
                         />
 
                         <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
-                            className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
-                          >
-                            Принять
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRequestStatus(req.id, 'awaiting_payment')}
-                            className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
-                          >
-                            К оплате
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRequestStatus(req.id, 'completed')}
-                            className="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
-                          >
-                            Выполнен
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRequestStatus(req.id, 'cancelled')}
-                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
-                          >
-                            Отменить
-                          </button>
+                          {isOpen && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
+                                className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
+                              >
+                                Принять
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (window.confirm('Отклонить заявку? Клиент получит уведомление.'))
+                                    handleUpdateRequestStatus(req.id, 'rejected')
+                                }}
+                                className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                              >
+                                Отклонить
+                              </button>
+                            </>
+                          )}
+                          {!isOpen && !isClosed && !isCompleted && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateRequestStatus(req.id, 'completed')}
+                                className="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
+                              >
+                                Выполнена
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (window.confirm('Отменить заявку? Клиент получит уведомление.'))
+                                    handleUpdateRequestStatus(req.id, 'cancelled')
+                                }}
+                                className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                              >
+                                Отменить
+                              </button>
+                            </>
+                          )}
+                          {(isClosed || isCompleted) && (
+                            <span className="text-xs text-zinc-500 py-1.5">Заявка закрыта</span>
+                          )}
                         </div>
                       </div>
                     )}

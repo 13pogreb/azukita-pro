@@ -372,6 +372,9 @@ export default function AdminPage() {
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, статусами Топ/Проверен и заявками</p>
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
+              CRM заявок
+            </Link>
             <Link href="/dashboard" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
               Кабинет
             </Link>
@@ -686,7 +689,10 @@ export default function AdminPage() {
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Входящие заявки со всего сайта</h2>
-            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {requests.length}</span>
+            <div className="flex items-center gap-3">
+              <Link href="/admin/crm" className="text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4">Открыть в CRM →</Link>
+              <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {requests.length}</span>
+            </div>
           </div>
 
           {requests.length === 0 ? (
