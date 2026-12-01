@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
+import PasswordInput from '@/components/PasswordInput'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -182,8 +183,7 @@ export default function AuthPage() {
 
           {!isForgotPassword && (
             <>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={6}
                 placeholder="Пароль"
