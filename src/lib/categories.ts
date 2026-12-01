@@ -8,7 +8,6 @@ export const SPECIALIST_CATEGORIES = [
   { value: 'Декоратор', label: 'Декоратор' },
   { value: 'Артист', label: 'Артист / Шоу' },
   { value: 'Кейтеринг', label: 'Кейтеринг' },
-  { value: 'Кальянный кейтеринг', label: 'Кальянный кейтеринг' },
   { value: 'Прокат звука', label: 'Прокат звука' },
 ]
 
