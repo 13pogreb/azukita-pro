@@ -58,6 +58,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [portfolioProgress, setPortfolioProgress] = useState<{ done: number; total: number } | null>(null)
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -599,23 +600,47 @@ export default function DashboardPage() {
     }
   }
 
-  // Загрузка фото в портфолио (бакет portfolio)
+  // Загрузка фото в портфолио (бакет portfolio). Можно выбрать сразу несколько файлов.
   const handlePortfolioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    try {
-      if (!e.target.files || e.target.files.length === 0) return
-      setUploading(true)
-      const file = e.target.files[0]
-      if (!userId) throw new Error('Пользователь не авторизован')
-      const publicUrl = await uploadImage(supabase, 'portfolio', file, userId)
+    const input = e.target
+    const files = input.files ? Array.from(input.files) : []
+    if (files.length === 0) return
+    if (!userId) {
+      alert('Пользователь не авторизован')
+      return
+    }
 
-      const nextImages = [...profile.portfolio_images, publicUrl]
-      await persistProfileFields({ portfolio_images: nextImages })
-      setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
+    setUploading(true)
+    const uploaded: string[] = []
+    const failed: string[] = []
+    try {
+      // Грузим по одному, чтобы показывать прогресс и не упираться в лимиты хранилища
+      for (let i = 0; i < files.length; i++) {
+        setPortfolioProgress({ done: i, total: files.length })
+        try {
+          uploaded.push(await uploadImage(supabase, 'portfolio', files[i], userId))
+        } catch (error: unknown) {
+          const msg = error instanceof Error ? error.message : 'ошибка загрузки'
+          failed.push(`${files[i].name}: ${msg}`)
+        }
+      }
+
+      if (uploaded.length > 0) {
+        const nextImages = [...profile.portfolio_images, ...uploaded]
+        await persistProfileFields({ portfolio_images: nextImages })
+        setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
+      }
+      if (failed.length > 0) {
+        alert('Не удалось загрузить фото:\n' + failed.join('\n'))
+      }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото в портфолио'
       alert('Ошибка загрузки фото в портфолио: ' + msg)
     } finally {
       setUploading(false)
+      setPortfolioProgress(null)
+      // Сбрасываем выбор, чтобы те же файлы можно было выбрать снова
+      input.value = ''
     }
   }
 
@@ -868,14 +893,25 @@ export default function DashboardPage() {
                       </button>
                     </div>
                   ))}
-                  <label className="border-2 border-dashed border-zinc-800 hover:border-amber-500/50 rounded-2xl aspect-square flex flex-col items-center justify-center cursor-pointer transition bg-zinc-950/50">
-                    <span className="text-2xl text-zinc-500 mb-1">+</span>
-                    <span className="text-[10px] uppercase tracking-wider text-zinc-500">
-                      Добавить фото
+                  <label
+                    className={`border-2 border-dashed border-zinc-800 hover:border-amber-500/50 rounded-2xl aspect-square flex flex-col items-center justify-center transition bg-zinc-950/50 ${
+                      portfolioProgress ? 'cursor-wait opacity-70' : 'cursor-pointer'
+                    }`}
+                  >
+                    <span className="text-2xl text-zinc-500 mb-1">{portfolioProgress ? '…' : '+'}</span>
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 text-center px-2">
+                      {portfolioProgress
+                        ? `Загрузка ${portfolioProgress.done + 1} из ${portfolioProgress.total}`
+                        : 'Добавить фото'}
                     </span>
+                    {!portfolioProgress && (
+                      <span className="text-[9px] text-zinc-600 mt-1">можно несколько</span>
+                    )}
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
+                      disabled={!!portfolioProgress}
                       onChange={handlePortfolioUpload}
                       className="hidden"
                     />
