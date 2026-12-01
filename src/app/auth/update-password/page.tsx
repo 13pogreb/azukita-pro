@@ -2,6 +2,7 @@
 
 import { createBrowserClient } from '@supabase/ssr'
 import { useState } from 'react'
+import PasswordInput from '@/components/PasswordInput'
 
 export default function UpdatePasswordPage() {
   const [password, setPassword] = useState('')
@@ -34,8 +35,7 @@ export default function UpdatePasswordPage() {
         <p className="text-xs text-zinc-500">Введите новый пароль для вашей учетной записи.</p>
         
         <form onSubmit={handleUpdatePassword} className="space-y-4">
-          <input 
-            type="password"
+          <PasswordInput
             placeholder="Новый пароль"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
