@@ -74,7 +74,7 @@ export default function PromoScroll() {
   const renderCardContent = (promo: PromoItem) => (
     <>
       {/* Картинка */}
-      <div className="w-full h-[110px] rounded-xl overflow-hidden bg-mist relative">
+      <div className="w-full h-[110px] rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800/60 relative">
         <img
           src={promo.image_url}
           alt={promo.title}
@@ -84,19 +84,19 @@ export default function PromoScroll() {
 
       {/* Текст */}
       <div className="space-y-0.5 mt-1.5">
-        <h3 className="text-sm font-semibold text-ink group-hover:text-plum transition truncate">
+        <h3 className="text-xs font-medium text-zinc-100 group-hover:text-amber-400 transition truncate">
           {promo.title}
         </h3>
         {promo.subtitle && (
-          <p className="text-xs text-muted truncate">
+          <p className="text-[10px] text-zinc-400 font-light truncate">
             {promo.subtitle}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-between pt-1.5 border-t border-line text-[10px] text-muted uppercase tracking-wider">
-        <span className="text-muted font-medium">Реклама</span>
-        <span className="text-plum group-hover:translate-x-0.5 transition font-medium">
+      <div className="flex items-center justify-between pt-1.5 border-t border-zinc-800/40 text-[9px] text-zinc-500 uppercase tracking-wider">
+        <span className="text-amber-500/80 font-medium">Реклама</span>
+        <span className="text-amber-400 group-hover:translate-x-0.5 transition font-medium">
           Подробнее →
         </span>
       </div>
@@ -109,8 +109,8 @@ export default function PromoScroll() {
 
         {/* Шапка секции по центру */}
         <div className="flex items-center justify-between">
-          <h2 className="text-xs uppercase tracking-[0.25em] text-plum font-semibold flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-plum animate-pulse"></span>
+          <h2 className="text-[11px] uppercase tracking-[0.25em] text-amber-400 font-medium flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             Актуальные акции от партнеров
           </h2>
 
@@ -118,14 +118,14 @@ export default function PromoScroll() {
             <button
               type="button"
               onClick={() => scroll('left')}
-              className="w-7 h-7 rounded-full bg-white border border-line hover:border-ink/40 flex items-center justify-center text-ink transition text-xs active:scale-95"
+              className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
             >
               ←
             </button>
             <button
               type="button"
               onClick={() => scroll('right')}
-              className="w-7 h-7 rounded-full bg-white border border-line hover:border-ink/40 flex items-center justify-center text-ink transition text-xs active:scale-95"
+              className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
             >
               →
             </button>
@@ -137,12 +137,12 @@ export default function PromoScroll() {
           ref={scrollRef}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="flex gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-5 pt-2 px-2 justify-start md:justify-center select-none"
+          className="flex gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-3 pt-1 px-1 justify-start md:justify-center select-none"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {promos.map((promo) => {
             const cardClass =
-              'min-w-[220px] max-w-[220px] h-[240px] bg-white hover:-translate-y-0.5 rounded-2xl overflow-hidden flex flex-col justify-between p-3 transition-all duration-300 group shadow-soft hover:shadow-soft-lg relative flex-shrink-0'
+              'min-w-[220px] max-w-[220px] h-[240px] bg-zinc-900/60 border border-zinc-800/80 hover:border-amber-500/50 rounded-2xl overflow-hidden flex flex-col justify-between p-3 transition-all duration-300 group shadow-lg relative flex-shrink-0'
             const targetUrl = promo.link_url?.trim()
 
             if (!targetUrl || targetUrl === '#') {

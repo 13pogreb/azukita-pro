@@ -111,7 +111,7 @@ export default function AuthPage() {
     <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold">
+          <h1 className="font-display text-3xl font-semibold">
             {isForgotPassword
               ? 'Восстановление пароля'
               : isLogin

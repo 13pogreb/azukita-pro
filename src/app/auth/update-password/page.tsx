@@ -30,7 +30,7 @@ export default function UpdatePasswordPage() {
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-6">
-        <h1 className="text-xl font-light text-amber-100">Новый пароль</h1>
+        <h1 className="font-display text-2xl font-semibold text-amber-100">Новый пароль</h1>
         <p className="text-xs text-zinc-500">Введите новый пароль для вашей учетной записи.</p>
         
         <form onSubmit={handleUpdatePassword} className="space-y-4">

@@ -368,7 +368,7 @@ export default function AdminPage() {
       <div className="max-w-6xl mx-auto space-y-12">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-6 gap-4">
           <div>
-            <h1 className="text-2xl font-light tracking-wide text-amber-100">Панель администратора AZUKITA</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-wide text-amber-100">Панель администратора AZUKITA</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, статусами Топ/Проверен и заявками</p>
           </div>
           <div className="flex items-center gap-4">
