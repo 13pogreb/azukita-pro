@@ -5,6 +5,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
+import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
 
 interface RequestItem {
   id: string
@@ -657,6 +658,10 @@ export default function DashboardPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (profile.role === 'specialist' && parseCategories(profile.category).length === 0) {
+      alert('Выберите хотя бы одну категорию')
+      return
+    }
     setSaving(true)
 
     const {
@@ -829,19 +834,32 @@ export default function DashboardPage() {
                   <label className="text-xs uppercase tracking-wider text-zinc-400 font-medium">
                     Категория специалиста
                   </label>
-                  <select
-                    value={profile.category}
-                    onChange={(e) => setProfile({ ...profile, category: e.target.value })}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none transition"
-                  >
-                    <option value="Ведущий">Ведущий / MC</option>
-                    <option value="DJ">DJ / Музыкант</option>
-                    <option value="Фотограф">Фотограф</option>
-                    <option value="Видеограф">Видеограф</option>
-                    <option value="Организатор">Организатор свадеб</option>
-                    <option value="Декоратор">Декоратор</option>
-                    <option value="Артист">Артист / Шоу</option>
-                  </select>
+                  <p className="text-[11px] text-zinc-500">Можно выбрать несколько</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SPECIALIST_CATEGORIES.map((c) => {
+                      const selected = parseCategories(profile.category)
+                      const isOn = selected.includes(c.value)
+                      return (
+                        <button
+                          type="button"
+                          key={c.value}
+                          onClick={() => {
+                            const next = isOn
+                              ? selected.filter((v) => v !== c.value)
+                              : [...selected, c.value]
+                            setProfile({ ...profile, category: joinCategories(next) })
+                          }}
+                          className={`px-4 py-2 text-xs rounded-full border transition ${
+                            isOn
+                              ? 'bg-amber-500 text-zinc-950 border-amber-500'
+                              : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-amber-500'
+                          }`}
+                        >
+                          {c.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
