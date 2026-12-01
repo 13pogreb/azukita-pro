@@ -30,7 +30,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Гарантия качества</h4>
-              <p className="text-zinc-500 text-[11px]">Надежные исполнители с реальными отзывами и рейтингом.</p>
+              <p className="text-zinc-500 text-[11px]">Надежные исполнители, каждую анкету проверяет администратор.</p>
             </div>
           </div>
 
@@ -47,7 +47,7 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Поддержка / 24/7 */}
+          {/* Поддержка */}
           <div className="flex flex-col sm:items-center items-start gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amber-400 shadow-sm">
               <svg className="w-5 h-5 fill-none stroke-current stroke-[1.75]" viewBox="0 0 24 24">
@@ -55,7 +55,7 @@ export default function Footer() {
               </svg>
             </div>
             <div>
-              <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Поддержка 24/7</h4>
+              <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Поддержка в WhatsApp</h4>
               <p className="text-zinc-500 text-[11px]">Помощь в организации праздников любой сложности.</p>
             </div>
           </div>
