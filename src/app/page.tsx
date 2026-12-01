@@ -122,72 +122,92 @@ export default function Home() {
     budgetFilter !== 'all' ||
     sortBy !== 'default'
 
+  const resetFilters = () => {
+    setSearchQuery('')
+    setActiveCategory('Все')
+    setOnlyVerified(false)
+    setBudgetFilter('all')
+    setSortBy('default')
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
+      <div className="min-h-screen bg-white flex items-center justify-center text-muted uppercase tracking-[0.25em] text-xs">
         Загрузка платформы AZUKITA...
       </div>
     )
   }
 
+  const selectClass =
+    'bg-white border border-line rounded-full px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15 transition'
+
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
-      <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
-        {/* Шапка сайта */}
-        <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
-          <div>
-            <span className="text-[10px] uppercase tracking-[0.3em] text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 font-medium">
-              Costa Blanca Events by МОЇ ЛЮДИ
-            </span>
-            <h1 className="text-4xl font-light tracking-wide text-amber-100 mt-3">AZUKITA PRO</h1>
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
-              Ивент-специалисты и артисты
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="px-6 py-3 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition shadow-lg"
-            >
-              Личный кабинет
-            </Link>
-          </div>
+    <main className="min-h-screen bg-white text-ink flex flex-col justify-between">
+      {/* Шапка сайта */}
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-line/70">
+        <div className="max-w-6xl mx-auto w-full px-6 md:px-10 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="font-display text-xl font-semibold tracking-tight text-ink">
+            AZUKITA <span className="text-plum">PRO</span>
+          </Link>
+          <Link
+            href="/dashboard"
+            className="px-5 py-2 bg-ink hover:bg-plum text-white rounded-full text-sm font-medium transition"
+          >
+            Личный кабинет
+          </Link>
         </div>
+      </header>
+
+      <div className="px-6 md:px-10 max-w-6xl mx-auto w-full space-y-16 md:space-y-20 pt-12 md:pt-20 pb-8">
+        {/* Главный экран */}
+        <section className="max-w-3xl">
+          <p className="text-xs uppercase tracking-[0.25em] text-plum font-semibold">
+            Costa Blanca Events by МОЇ ЛЮДИ
+          </p>
+          <h1 className="font-display text-[2.1rem] sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-tight mt-5 text-balance">
+            Ивент-специалисты и артисты для вашего праздника
+          </h1>
+          <p className="text-lg text-muted mt-6 max-w-2xl leading-relaxed">
+            Ведущие, DJ, фотографы, видеографы, организаторы и декораторы на Costa Blanca. Выберите своих людей и
+            отправьте заявку онлайн.
+          </p>
+        </section>
 
         {/* Блок партнерских акций */}
         <PromoScroll />
 
         {/* Поиск и фильтры */}
-        <div className="bg-zinc-900/40 p-6 md:p-8 rounded-3xl border border-zinc-800/80 space-y-6">
+        <section className="bg-mist p-5 md:p-8 rounded-[28px] space-y-6">
           <div className="w-full max-w-3xl mx-auto relative">
             <input
               type="text"
               placeholder="Поиск по имени, категории или услуге..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-full px-6 py-4 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition shadow-inner"
+              className="w-full bg-white border border-line rounded-full px-6 py-4 text-base text-ink placeholder:text-muted/70 focus:outline-none focus:border-plum focus:ring-4 focus:ring-plum/10 transition shadow-soft"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-6 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-sm"
+                aria-label="Очистить поиск"
+                className="absolute right-6 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-sm"
               >
                 ✕
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap justify-center gap-3 w-full">
+          <div className="flex flex-wrap justify-center gap-2.5 w-full">
             {CATEGORIES.map((category) => (
               <button
                 type="button"
                 key={category}
                 onClick={() => setActiveCategory(category)}
-                className={`px-5 py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
+                className={`px-5 py-2.5 text-sm rounded-full border transition duration-200 ${
                   activeCategory === category
-                    ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
-                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-amber-500/50 hover:text-amber-100'
+                    ? 'bg-ink text-white border-ink font-medium'
+                    : 'bg-white text-ink/80 border-line hover:border-ink/40'
                 }`}
               >
                 {category}
@@ -197,10 +217,10 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setOnlyVerified((prev) => !prev)}
-              className={`px-5 py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
+              className={`px-5 py-2.5 text-sm rounded-full border transition duration-200 ${
                 onlyVerified
-                  ? 'bg-blue-500 text-white font-bold border-blue-500 shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-blue-500/50 hover:text-blue-300'
+                  ? 'bg-plum text-white border-plum font-medium'
+                  : 'bg-white text-plum border-plum/30 hover:border-plum'
               }`}
             >
               ✓ Только проверенные
@@ -208,12 +228,12 @@ export default function Home() {
           </div>
 
           {/* Бюджет и сортировка */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-zinc-800/60">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-5 border-t border-line">
             <select
               value={budgetFilter}
               onChange={(e) => setBudgetFilter(e.target.value as BudgetFilter)}
               aria-label="Фильтр по бюджету"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
+              className={selectClass}
             >
               <option value="all">Бюджет: любой</option>
               <option value="up_to_300">До 300 €</option>
@@ -225,7 +245,7 @@ export default function Home() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Сортировка"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
+              className={selectClass}
             >
               <option value="default">Сортировка: ТОП и новые</option>
               <option value="price_asc">Цена: по возрастанию</option>
@@ -235,48 +255,32 @@ export default function Home() {
             {hasActiveFilters && (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('')
-                  setActiveCategory('Все')
-                  setOnlyVerified(false)
-                  setBudgetFilter('all')
-                  setSortBy('default')
-                }}
-                className="px-4 py-2 text-xs text-zinc-400 hover:text-amber-300 border border-zinc-800 rounded-full transition"
+                onClick={resetFilters}
+                className="px-4 py-2.5 text-sm text-muted hover:text-plum rounded-full transition underline-offset-4 hover:underline"
               >
                 Сбросить всё
               </button>
             )}
           </div>
-        </div>
+        </section>
 
         {/* Каталог специалистов */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between px-2">
-            <h2 className="text-sm uppercase tracking-[0.2em] text-zinc-400 font-medium">
-              Каталог специалистов
-            </h2>
-            <span className="text-xs text-zinc-500 uppercase tracking-widest">
+        <section className="space-y-8">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight">Каталог специалистов</h2>
+            <span className="text-sm text-muted whitespace-nowrap tabular-nums">
               Найдено: {filteredSpecialists.length}
             </span>
           </div>
 
           {filteredSpecialists.length === 0 ? (
-            <div className="text-center py-20 bg-zinc-900/40 border border-zinc-800 rounded-3xl space-y-3">
-              <p className="text-zinc-400 text-sm uppercase tracking-wider">Ничего не найдено</p>
-              <p className="text-xs text-zinc-600">
-                Попробуйте изменить параметры фильтра или очистить поиск.
-              </p>
+            <div className="text-center py-20 bg-mist rounded-[28px] space-y-3">
+              <p className="font-display text-2xl">Ничего не найдено</p>
+              <p className="text-sm text-muted">Попробуйте изменить параметры фильтра или очистить поиск.</p>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('')
-                  setActiveCategory('Все')
-                  setOnlyVerified(false)
-                  setBudgetFilter('all')
-                  setSortBy('default')
-                }}
-                className="mt-4 px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs uppercase tracking-widest rounded-full transition"
+                onClick={resetFilters}
+                className="mt-4 px-6 py-2.5 bg-ink hover:bg-plum text-white text-sm rounded-full transition"
               >
                 Сбросить фильтры
               </button>
@@ -290,46 +294,44 @@ export default function Home() {
                 return (
                   <div
                     key={spec.id}
-                    className={`bg-zinc-900/60 border rounded-3xl p-6 backdrop-blur-sm transition duration-300 flex flex-col justify-between space-y-6 relative overflow-hidden ${
-                      isTop
-                        ? 'border-amber-500/80 shadow-xl shadow-amber-500/10 bg-gradient-to-b from-amber-500/5 via-zinc-900/60 to-zinc-900/60'
-                        : 'border-zinc-800/80 hover:border-zinc-700'
+                    className={`bg-white rounded-3xl p-6 transition duration-300 flex flex-col justify-between gap-6 relative overflow-hidden hover:-translate-y-1 ${
+                      isTop ? 'shadow-soft-lg ring-1 ring-plum/25' : 'shadow-soft hover:shadow-soft-lg'
                     }`}
                   >
                     {isTop && (
-                      <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-amber-400 text-zinc-950 font-bold text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-lg z-10">
-                        ⭐ ТОП ПРОФИЛЬ
+                      <div className="absolute top-4 right-4 bg-plum text-white font-semibold text-[10px] uppercase tracking-[0.15em] px-3 py-1 rounded-full z-10">
+                        ★ ТОП
                       </div>
                     )}
 
-                    <div className={`space-y-4 ${isTop ? 'pt-4' : ''}`}>
+                    <div className="space-y-4">
                       <div className="flex items-start gap-4">
                         {spec.avatar_url ? (
                           <img
                             src={spec.avatar_url}
                             alt={spec.full_name || 'Специалист'}
-                            className={`w-16 h-16 rounded-full object-cover shadow-md shrink-0 ${
-                              isTop ? 'border-2 border-amber-400' : 'border border-zinc-700'
+                            className={`w-16 h-16 rounded-2xl object-cover shrink-0 ${
+                              isTop ? 'ring-2 ring-plum/40 ring-offset-2' : ''
                             }`}
                           />
                         ) : (
-                          <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-500 border border-zinc-700 shrink-0">
+                          <div className="w-16 h-16 rounded-2xl bg-plum-soft flex items-center justify-center text-[10px] text-plum shrink-0">
                             Нет фото
                           </div>
                         )}
 
-                        <div className="flex flex-col items-start min-w-0 flex-1">
-                          <span className="inline-block text-[9px] uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20 mb-1.5">
+                        <div className={`flex flex-col items-start min-w-0 flex-1 ${isTop ? 'pr-14' : ''}`}>
+                          <span className="text-[11px] uppercase tracking-[0.18em] text-plum font-semibold mb-1">
                             {spec.category || 'Специалист'}
                           </span>
 
-                          <h3 className="text-lg font-medium text-zinc-100 leading-tight break-words w-full">
+                          <h3 className="font-display text-xl font-semibold text-ink leading-tight break-words w-full">
                             {spec.full_name}
                           </h3>
 
                           {isVerified && (
                             <span
-                              className="mt-2 bg-blue-500/20 text-blue-400 text-[10px] px-2.5 py-0.5 rounded-full border border-blue-500/30 inline-flex items-center gap-1 whitespace-nowrap shadow-sm"
+                              className="mt-2 bg-plum-soft text-plum text-[11px] font-medium px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap"
                               title="Проверенный специалист"
                             >
                               ✓ Проверен
@@ -338,22 +340,22 @@ export default function Home() {
                         </div>
                       </div>
 
-                      <p className="text-xs text-zinc-400 line-clamp-3 font-light leading-relaxed">
+                      <p className="text-sm text-muted line-clamp-3 leading-relaxed">
                         {spec.description || 'Описание программы и услуг пока не добавлено.'}
                       </p>
                     </div>
 
-                    <div className="border-t border-zinc-800/80 pt-4 flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-emerald-400 font-mono truncate">
+                    <div className="border-t border-line pt-4 flex items-center justify-between gap-2">
+                      <span className="text-base font-semibold text-ink truncate tabular-nums">
                         {spec.price || 'Цена по запросу'}
                       </span>
 
                       <Link
                         href={`/specialist/${spec.id}`}
-                        className={`px-5 py-2.5 text-xs uppercase tracking-widest rounded-full transition font-medium shadow-md shrink-0 whitespace-nowrap ${
+                        className={`px-5 py-2.5 text-sm rounded-full transition font-medium shrink-0 whitespace-nowrap ${
                           isTop
-                            ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold'
-                            : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'
+                            ? 'bg-plum hover:bg-plum-dark text-white'
+                            : 'bg-ink hover:bg-plum text-white'
                         }`}
                       >
                         Подробнее →
@@ -364,7 +366,7 @@ export default function Home() {
               })}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <Footer />

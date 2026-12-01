@@ -187,7 +187,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
+      <div className="min-h-screen bg-white flex items-center justify-center text-muted uppercase tracking-[0.25em] text-xs">
         Загрузка профиля...
       </div>
     )
@@ -195,11 +195,11 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
   if (error || !specialist) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center text-zinc-100 space-y-4 p-6">
-        <div className="text-red-400 text-sm">{error || 'Специалист не найден'}</div>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center text-ink space-y-4 p-6">
+        <div className="text-red-600 text-sm">{error || 'Специалист не найден'}</div>
         <Link
           href="/"
-          className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full"
+          className="px-6 py-2.5 bg-ink text-white font-medium text-sm rounded-full"
         >
           На главную
         </Link>
@@ -212,90 +212,90 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
     : []
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
+    <main className="min-h-screen bg-mist text-ink px-6 py-10 md:p-16">
       <div className="max-w-4xl mx-auto space-y-10">
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
+            className="inline-flex items-center text-sm text-muted hover:text-plum transition"
           >
             ← Назад к каталогу
           </Link>
           <Link
             href="/dashboard"
-            className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
+            className="text-sm text-muted hover:text-plum transition"
           >
             Личный кабинет →
           </Link>
         </div>
 
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-8 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
+        <div className="bg-white rounded-[32px] p-6 sm:p-8 md:p-12 shadow-soft space-y-10">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
             {specialist.avatar_url ? (
               <img
                 src={specialist.avatar_url}
                 alt={specialist.full_name || 'Специалист'}
-                className="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-2 border-amber-500/50 shadow-2xl shrink-0"
+                className="w-32 h-32 md:w-40 md:h-40 rounded-[28px] object-cover shadow-soft-lg shrink-0"
               />
             ) : (
-              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-zinc-800 flex items-center justify-center text-xs text-zinc-500 border border-zinc-700 shrink-0">
+              <div className="w-32 h-32 md:w-40 md:h-40 rounded-[28px] bg-plum-soft flex items-center justify-center text-xs text-plum shrink-0">
                 Нет фото
               </div>
             )}
 
             <div className="space-y-3 text-center md:text-left flex-1 min-w-0">
               <div className="flex flex-wrap justify-center md:justify-start items-center gap-2">
-                <span className="inline-block text-[10px] uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-500/20 font-medium">
+                <span className="inline-block text-xs uppercase tracking-[0.2em] text-plum font-semibold">
                   {specialist.category || 'Специалист'}
                 </span>
                 {averageRating && (
-                  <span className="inline-block text-[10px] uppercase tracking-wider text-amber-300 bg-zinc-950 px-3 py-1.5 rounded-full border border-zinc-800 font-mono">
+                  <span className="inline-block text-xs text-ink bg-mist px-3 py-1 rounded-full font-medium tabular-nums">
                     ★ {averageRating} ({reviews.length})
                   </span>
                 )}
               </div>
 
-              <h1 className="text-3xl md:text-4xl font-light tracking-wide text-zinc-100 break-words">
+              <h1 className="font-display text-4xl md:text-5xl font-semibold tracking-tight text-ink break-words text-balance">
                 {specialist.full_name || 'Имя не указано'}
               </h1>
 
               <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
                 {specialist.is_top && (
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full shadow-sm whitespace-nowrap">
+                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-plum text-white rounded-full whitespace-nowrap">
                     ★ ТОП Специалист
                   </span>
                 )}
                 {specialist.is_verified && (
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full shadow-sm whitespace-nowrap">
+                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-plum-soft text-plum rounded-full whitespace-nowrap">
                     ✓ Проверен Azukita
                   </span>
                 )}
               </div>
 
-              <p className="text-emerald-400 font-bold text-lg pt-1 font-mono">
+              <p className="text-ink font-semibold text-xl pt-1 tabular-nums">
                 {specialist.price || 'Цена по запросу'}
               </p>
             </div>
           </div>
 
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">О программе и услугах</h2>
-            <p className="text-zinc-300 font-light leading-relaxed whitespace-pre-wrap text-base">
+          <div className="border-t border-line pt-8 space-y-4">
+            <h2 className="font-display text-2xl font-semibold text-ink">О программе и услугах</h2>
+            <p className="text-ink/80 leading-relaxed whitespace-pre-wrap text-lg max-w-[65ch]">
               {specialist.description || 'Специалист еще не добавил подробное описание своих услуг.'}
             </p>
           </div>
 
           {/* Пакеты и объявления специалиста */}
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
+          <div className="border-t border-line pt-8 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+              <h2 className="font-display text-2xl font-semibold text-ink">
                 Пакеты и предложения
               </h2>
-              <span className="text-[11px] text-zinc-500 font-mono">{services.length}</span>
+              <span className="text-sm text-muted tabular-nums">{services.length}</span>
             </div>
 
             {services.length === 0 ? (
-              <p className="text-xs text-zinc-500">
+              <p className="text-sm text-muted">
                 Дополнительные пакеты услуг пока не добавлены — вы можете отправить индивидуальный запрос на нужную дату.
               </p>
             ) : (
@@ -303,22 +303,22 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                 {services.map((srv) => (
                   <div
                     key={srv.id}
-                    className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                    className="bg-mist rounded-2xl p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-base font-medium text-amber-100">{srv.title}</h3>
-                        <span className="text-sm font-bold text-emerald-400 font-mono whitespace-nowrap">
+                        <h3 className="text-lg font-semibold text-ink">{srv.title}</h3>
+                        <span className="text-sm font-semibold text-ink whitespace-nowrap tabular-nums">
                           {srv.price_label || 'По запросу'}
                         </span>
                       </div>
                       {srv.city && (
-                        <p className="text-[11px] text-zinc-500 uppercase tracking-wider">
+                        <p className="text-xs text-muted uppercase tracking-wider">
                           {srv.city}
                         </p>
                       )}
                       {srv.description && (
-                        <p className="text-xs text-zinc-400 leading-relaxed whitespace-pre-line">
+                        <p className="text-sm text-muted leading-relaxed whitespace-pre-line">
                           {srv.description}
                         </p>
                       )}
@@ -327,7 +327,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                     <button
                       type="button"
                       onClick={() => openOrderModal(srv.id)}
-                      className="w-full py-2.5 bg-zinc-900 hover:bg-amber-500 text-amber-400 hover:text-zinc-950 border border-amber-500/30 text-xs font-bold uppercase tracking-wider rounded-xl transition"
+                      className="w-full py-2.5 bg-white hover:bg-ink text-ink hover:text-white text-sm font-medium rounded-full transition"
                     >
                       Выбрать пакет →
                     </button>
@@ -339,13 +339,13 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
           {/* Портфолио */}
           {portfolioList.length > 0 && (
-            <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">Фотогалерея с мероприятий</h2>
+            <div className="border-t border-line pt-8 space-y-4">
+              <h2 className="font-display text-2xl font-semibold text-ink">Фотогалерея с мероприятий</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {portfolioList.map((img: string, idx: number) => (
                   <div
                     key={`${img}-${idx}`}
-                    className="rounded-2xl overflow-hidden border border-zinc-800 aspect-square bg-zinc-950"
+                    className="rounded-2xl overflow-hidden aspect-square bg-mist"
                   >
                     <img
                       src={img}
@@ -359,28 +359,28 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
           )}
 
           {/* Отзывы */}
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+          <div className="border-t border-line pt-8 space-y-4">
+            <h2 className="font-display text-2xl font-semibold text-ink">
               Отзывы клиентов ({reviews.length})
             </h2>
             {reviews.length === 0 ? (
-              <p className="text-xs text-zinc-500">Отзывов пока нет.</p>
+              <p className="text-sm text-muted">Отзывов пока нет.</p>
             ) : (
               <div className="space-y-3">
                 {reviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-1.5"
+                    className="bg-mist rounded-2xl p-5 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-zinc-200">{rev.author_name}</span>
-                      <span className="text-amber-400 font-mono">
+                      <span className="font-semibold text-ink">{rev.author_name}</span>
+                      <span className="text-plum">
                         {'★'.repeat(rev.rating)}
-                        <span className="text-zinc-600">{'★'.repeat(Math.max(0, 5 - rev.rating))}</span>
+                        <span className="text-line">{'★'.repeat(Math.max(0, 5 - rev.rating))}</span>
                       </span>
                     </div>
                     {rev.comment && (
-                      <p className="text-xs text-zinc-400 leading-relaxed">{rev.comment}</p>
+                      <p className="text-sm text-muted leading-relaxed">{rev.comment}</p>
                     )}
                   </div>
                 ))}
@@ -388,14 +388,14 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
             )}
           </div>
 
-          <div className="border-t border-zinc-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-zinc-500 tracking-wider uppercase">
+          <div className="border-t border-line pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span className="text-sm text-muted">
               🔒 Заявки и согласование условий через платформу AZUKITA
             </span>
             <button
               type="button"
               onClick={() => openOrderModal('')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition shadow-lg shadow-amber-500/20"
+              className="w-full sm:w-auto px-8 py-4 bg-plum hover:bg-plum-dark text-white font-medium text-base rounded-full transition shadow-soft"
             >
               Запросить дату / Написать
             </button>
@@ -404,26 +404,26 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
       </div>
 
       {showAuthPrompt && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
+        <div className="fixed inset-0 bg-ink/40 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-[28px] p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowAuthPrompt(false)}
-                className="text-zinc-500 hover:text-zinc-300 text-sm"
+                className="text-muted hover:text-ink text-sm"
               >
                 ✕
               </button>
             </div>
-            <h3 className="text-lg font-light text-amber-100">Войдите, чтобы оставить заявку</h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <h3 className="font-display text-2xl font-semibold text-ink">Войдите, чтобы оставить заявку</h3>
+            <p className="text-sm text-muted leading-relaxed">
               Отправлять заявки специалистам могут только зарегистрированные пользователи.
               Регистрация занимает меньше минуты, после неё вы сможете общаться со специалистом
               и следить за заявкой в личном кабинете.
             </p>
             <Link
               href={`/auth?next=${encodeURIComponent(`/specialist/${id}`)}`}
-              className="block w-full px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition"
+              className="block w-full px-6 py-3.5 bg-plum hover:bg-plum-dark text-white font-medium text-base rounded-full transition"
             >
               Войти или зарегистрироваться
             </Link>
@@ -432,17 +432,17 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-4">
-              <h3 className="text-lg font-light text-amber-100">Запрос специалисту</h3>
+        <div className="fixed inset-0 bg-ink/40 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-[28px] p-8 max-w-md w-full space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b border-line pb-4">
+              <h3 className="font-display text-2xl font-semibold text-ink">Запрос специалисту</h3>
               <button
                 type="button"
                 onClick={() => {
                   setIsModalOpen(false)
                   setSuccess(false)
                 }}
-                className="text-zinc-500 hover:text-zinc-300 text-sm"
+                className="text-muted hover:text-ink text-sm"
               >
                 ✕
               </button>
@@ -450,8 +450,8 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
             {success ? (
               <div className="text-center py-8 space-y-4">
-                <div className="text-emerald-400 text-lg font-medium">Заявка успешно отправлена!</div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <div className="text-plum font-display text-2xl font-semibold">Заявка успешно отправлена!</div>
+                <p className="text-sm text-muted leading-relaxed">
                   Специалист получит запрос и сможет согласовать детали и стоимость в личном кабинете.
                 </p>
                 <button
@@ -460,7 +460,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                     setIsModalOpen(false)
                     setSuccess(false)
                   }}
-                  className="px-6 py-2.5 bg-amber-500 text-zinc-950 text-xs font-bold uppercase tracking-widest rounded-full"
+                  className="px-6 py-2.5 bg-ink text-white text-sm font-medium rounded-full"
                 >
                   Закрыть
                 </button>
@@ -469,13 +469,13 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
               <form onSubmit={handleSendRequest} className="space-y-4">
                 {services.length > 0 && (
                   <div>
-                    <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                    <label className="block text-xs font-medium text-muted mb-1.5">
                       Пакет / услуга
                     </label>
                     <select
                       value={selectedServiceId}
                       onChange={(e) => setSelectedServiceId(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     >
                       <option value="">Индивидуальный запрос</option>
                       {services.map((srv) => (
@@ -488,7 +488,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                 )}
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                  <label className="block text-xs font-medium text-muted mb-1.5">
                     Ваше имя
                   </label>
                   <input
@@ -496,13 +496,13 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                     required
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     placeholder="Иван"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                  <label className="block text-xs font-medium text-muted mb-1.5">
                     Телефон / WhatsApp
                   </label>
                   <input
@@ -510,14 +510,14 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                     required
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     placeholder="+34 ..."
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                    <label className="block text-xs font-medium text-muted mb-1.5">
                       Дата мероприятия
                     </label>
                     <input
@@ -525,45 +525,45 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                       required
                       value={eventDate}
                       onChange={(e) => setEventDate(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                    <label className="block text-xs font-medium text-muted mb-1.5">
                       Город / локация
                     </label>
                     <input
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                       placeholder="Torrevieja / Benidorm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                  <label className="block text-xs font-medium text-muted mb-1.5">
                     Ориентировочный бюджет
                   </label>
                   <input
                     type="text"
                     value={budget}
                     onChange={(e) => setBudget(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     placeholder="Например: 600 €"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">
+                  <label className="block text-xs font-medium text-muted mb-1.5">
                     Комментарий / Пожелания
                   </label>
                   <textarea
                     rows={3}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink focus:outline-none focus:border-plum focus:ring-2 focus:ring-plum/15"
                     placeholder="Где будет проходить событие, формат, тайминг..."
                   />
                 </div>
@@ -571,7 +571,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-lg"
+                  className="w-full py-3.5 bg-plum hover:bg-plum-dark text-white font-medium text-base rounded-full transition disabled:opacity-60"
                 >
                   {submitting ? 'Отправка...' : 'Отправить запрос'}
                 </button>
@@ -588,7 +588,7 @@ export default function SpecialistPage({ params }: { params: Promise<{ id: strin
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
+        <div className="min-h-screen bg-white flex items-center justify-center text-muted uppercase tracking-[0.25em] text-xs">
           Загрузка профиля...
         </div>
       }
