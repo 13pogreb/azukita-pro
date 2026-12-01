@@ -62,6 +62,8 @@ export default function Home() {
         .from('profiles')
         .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active')
         .eq('is_active', true)
+        .eq('role', 'specialist')
+        .eq('moderation_status', 'approved')
         .order('is_top', { ascending: false })
         .order('created_at', { ascending: false })
 

@@ -31,6 +31,8 @@ interface ServiceItem {
   price_label: string | null
   description: string | null
   is_active: boolean
+  moderation_status?: string | null
+  moderation_note?: string | null
 }
 
 interface ChatMessage {
@@ -69,6 +71,13 @@ export default function DashboardPage() {
     role: 'client',
   })
 
+  // Проверка анкеты администратором
+  const [moderation, setModeration] = useState<{
+    status: string
+    note: string | null
+    hasPendingChanges: boolean
+  }>({ status: 'approved', note: null, hasPendingChanges: false })
+
   // Пакеты / услуги специалиста
   const [services, setServices] = useState<ServiceItem[]>([])
   const [newService, setNewService] = useState({
@@ -105,6 +114,20 @@ export default function DashboardPage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
+  // Загружает статус проверки анкеты и изменения, которые ждут одобрения администратора
+  const loadModeration = async (uid: string) => {
+    const [{ data: statusRow }, { data: pendingRow }] = await Promise.all([
+      supabase.from('profiles').select('moderation_status, moderation_note').eq('id', uid).maybeSingle(),
+      supabase.from('profile_pending_changes').select('changes').eq('profile_id', uid).maybeSingle(),
+    ])
+    setModeration({
+      status: statusRow?.moderation_status || 'approved',
+      note: statusRow?.moderation_note || null,
+      hasPendingChanges: Boolean(pendingRow),
+    })
+    return (pendingRow?.changes as Record<string, unknown> | undefined) || null
+  }
+
   useEffect(() => {
     const fetchProfileAndRequests = async () => {
       const {
@@ -126,13 +149,16 @@ export default function DashboardPage() {
       let currentRole = 'client'
       if (profileData) {
         currentRole = profileData.role || 'client'
+        // Если есть изменения, которые ещё ждут проверки, показываем в форме именно их
+        const pending = currentRole === 'specialist' ? await loadModeration(user.id) : null
+        const merged = { ...profileData, ...(pending || {}) }
         setProfile({
-          full_name: profileData.full_name || '',
-          category: profileData.category || 'Ведущий',
-          price: profileData.price || '',
-          description: profileData.description || '',
-          avatar_url: profileData.avatar_url || '',
-          portfolio_images: profileData.portfolio_images || [],
+          full_name: merged.full_name || '',
+          category: merged.category || 'Ведущий',
+          price: merged.price || '',
+          description: merged.description || '',
+          avatar_url: merged.avatar_url || '',
+          portfolio_images: merged.portfolio_images || [],
           role: currentRole,
         })
       }
@@ -514,6 +540,7 @@ export default function DashboardPage() {
     if (!data || data.length === 0) {
       throw new Error('Профиль не обновился в базе (нет прав на изменение профиля)')
     }
+    await loadModeration(userId)
   }
 
   // Загрузка аватарки
@@ -620,7 +647,8 @@ export default function DashboardPage() {
     } else if (error) {
       alert('Ошибка при сохранении: ' + error.message)
     } else {
-      alert('Анкета успешно сохранена!')
+      await loadModeration(user.id)
+      alert('Анкета сохранена и отправлена на проверку администратору. После одобрения она появится на сайте.')
     }
   }
 
@@ -708,6 +736,7 @@ export default function DashboardPage() {
         {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
         {profile.role === 'specialist' && (
           <>
+            <ModerationBanner moderation={moderation} />
             <form
               onSubmit={handleSave}
               className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-8"
@@ -861,7 +890,7 @@ export default function DashboardPage() {
                     Пакеты и предложения услуг
                   </h2>
                   <p className="text-xs text-zinc-500 mt-1">
-                    Добавляйте несколько вариантов тарифов — они отобразятся на вашей странице.
+                    Добавляйте несколько вариантов тарифов — они появятся на вашей странице после проверки администратором. Не указывайте в описании ссылки, ники и телефоны.
                   </p>
                 </div>
                 <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
@@ -935,7 +964,20 @@ export default function DashboardPage() {
                           >
                             {srv.is_active ? 'Активен' : 'Скрыт'}
                           </span>
+                          {srv.moderation_status === 'pending' && (
+                            <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-500/10 text-amber-400 border-amber-500/30">
+                              На проверке
+                            </span>
+                          )}
+                          {srv.moderation_status === 'rejected' && (
+                            <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-red-500/10 text-red-400 border-red-500/30">
+                              Отклонён
+                            </span>
+                          )}
                         </div>
+                        {srv.moderation_status === 'rejected' && srv.moderation_note && (
+                          <p className="text-xs text-red-400">Причина: {srv.moderation_note}</p>
+                        )}
                         {srv.description && (
                           <p className="text-xs text-zinc-400">{srv.description}</p>
                         )}
@@ -1221,5 +1263,46 @@ export default function DashboardPage() {
         </div>
       )}
     </main>
+  )
+}
+function ModerationBanner({
+  moderation,
+}: {
+  moderation: { status: string; note: string | null; hasPendingChanges: boolean }
+}) {
+  const { status, note, hasPendingChanges } = moderation
+  let tone = 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+  let title = ''
+  let text = ''
+
+  if (status === 'draft') {
+    title = 'Заполните анкету'
+    text = 'Заполните анкету и нажмите «Сохранить». Она уйдёт на проверку администратору и появится на сайте после одобрения.'
+  } else if (status === 'pending') {
+    title = 'Анкета на проверке'
+    text = 'Администратор проверяет вашу анкету. Пока её не видно на сайте. Обычно это занимает немного времени.'
+  } else if (status === 'rejected') {
+    tone = 'border-red-500/30 bg-red-500/10 text-red-200'
+    title = 'Анкета не прошла проверку'
+    text = (note ? `Причина: ${note}. ` : '') + 'Исправьте анкету и сохраните её снова — она повторно уйдёт на проверку.'
+  } else if (hasPendingChanges) {
+    title = 'Изменения на проверке'
+    text = 'Ваши последние изменения ждут одобрения администратора. Пока на сайте видна прежняя версия анкеты.'
+  } else if (note) {
+    tone = 'border-red-500/30 bg-red-500/10 text-red-200'
+    title = 'Последние изменения не одобрены'
+    text = `Причина: ${note}. На сайте осталась прежняя версия анкеты.`
+  } else {
+    return null
+  }
+
+  return (
+    <section className={`border rounded-3xl p-6 space-y-1 ${tone}`}>
+      <h2 className="text-sm uppercase tracking-[0.2em] font-medium">{title}</h2>
+      <p className="text-sm opacity-90">{text}</p>
+      <p className="text-xs opacity-70">
+        В анкете нельзя оставлять ссылки, ники и номера телефонов — клиенты связываются с вами через сайт.
+      </p>
+    </section>
   )
 }
