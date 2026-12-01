@@ -162,6 +162,14 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
       if (insertError) throw insertError
 
+      // Уведомляем специалиста в Telegram о новой заявке (только факт, без данных клиента)
+      fetch('/api/telegram/notify-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specialistId: id }),
+        keepalive: true,
+      }).catch(() => {})
+
       setSuccess(true)
       setClientName('')
       setClientPhone('')
