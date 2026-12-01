@@ -5,17 +5,9 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
+import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 
-const CATEGORIES = [
-  'Все',
-  'Ведущий',
-  'DJ',
-  'Фотограф',
-  'Видеограф',
-  'Организатор',
-  'Декоратор',
-  'Артист',
-]
+const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
 
 type BudgetFilter = 'all' | 'up_to_300' | '300_to_800' | 'over_800'
 type SortOption = 'default' | 'price_asc' | 'price_desc'
@@ -81,7 +73,7 @@ export default function Home() {
 
   const filteredSpecialists = specialists
     .filter((spec) => {
-      const matchesCategory = activeCategory === 'Все' || spec.category === activeCategory
+      const matchesCategory = activeCategory === 'Все' || parseCategories(spec.category).includes(activeCategory)
       const matchesSearch =
         !searchQuery.trim() ||
         spec.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
