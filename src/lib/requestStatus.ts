@@ -2,7 +2,7 @@
 
 export const REQUEST_STATUS_LABELS: Record<string, string> = {
   new: 'Новая',
-  review: 'На рассмотрении',
+  review: 'Предложены другие условия',
   pending: 'Новая',
   accepted: 'В работе',
   awaiting_payment: 'Ожидает оплаты',
@@ -21,14 +21,17 @@ export function statusLabel(status: string | null | undefined) {
 }
 
 // Что написать в Telegram, когда статус заявки поменялся
-export function statusChangeText(status: string, forClient: boolean) {
+export function statusChangeText(status: string, forClient: boolean, rejectReason?: string | null) {
   const label = statusLabel(status)
   if (forClient) {
+    if (status === 'review') return '💬 Специалист предложил другую дату или цену по вашей заявке на AZUKITA PRO. Откройте кабинет, чтобы согласиться или отказаться.'
+    if (status === 'rejected' && rejectReason) return `😔 Специалист не сможет взять вашу заявку. Причина: ${rejectReason}.\n\nПосмотрите других специалистов на сайте AZUKITA PRO.`
     if (status === 'accepted') return '✅ Специалист принял вашу заявку на AZUKITA PRO!'
     if (status === 'rejected') return '😔 Специалист не сможет взять вашу заявку. Посмотрите других специалистов на сайте AZUKITA PRO.'
     if (status === 'completed') return '🎉 Заказ отмечен как выполненный. Будем рады вашему отзыву на AZUKITA PRO!'
     return `ℹ️ Статус вашей заявки на AZUKITA PRO: «${label}».`
   }
   if (status === 'cancelled') return '⚠️ Клиент отменил заявку на AZUKITA PRO.'
+  if (status === 'accepted') return '✅ Клиент согласился на ваши условия по заявке на AZUKITA PRO!'
   return `ℹ️ Статус заявки на AZUKITA PRO: «${label}».`
 }

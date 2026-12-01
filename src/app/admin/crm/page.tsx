@@ -25,6 +25,11 @@ interface CrmRequest {
   status: string | null
   created_at: string
   updated_at: string | null
+  proposed_date?: string | null
+  proposed_price?: string | null
+  proposal_note?: string | null
+  reject_reason?: string | null
+  deal_amount?: number | null // сумму указывает специалист при «Выполнена»
 }
 
 interface CrmData {
@@ -66,17 +71,27 @@ function stageOf(r: CrmRequest, crm?: CrmData): Stage {
   return 'new'
 }
 
-function commissionOf(crm?: CrmData) {
-  if (!crm?.deal_amount) return 0
-  const pct = crm.commission_percent ?? DEFAULT_PERCENT
-  return Math.round(crm.deal_amount * pct) / 100
+// Сумма сделки: ваша правка в CRM важнее суммы, которую указал специалист
+function dealAmountOf(r: CrmRequest, crm?: CrmData) {
+  return crm?.deal_amount ?? r.deal_amount ?? null
+}
+
+function commissionOf(r: CrmRequest, crm?: CrmData) {
+  const amount = dealAmountOf(r, crm)
+  if (!amount) return 0
+  const pct = crm?.commission_percent ?? DEFAULT_PERCENT
+  return Math.round(amount * pct) / 100
 }
 
 // Почему заявка «зависла» (пусто — всё в порядке)
 function problemsOf(r: CrmRequest, crm: CrmData | undefined, now: number): string[] {
   const s = r.status || 'new'
   const out: string[] = []
-  if (OPEN_STATUSES.includes(s) && now - new Date(r.created_at).getTime() > DAY) {
+  if (s === 'review') {
+    if (now - new Date(r.updated_at || r.created_at).getTime() > DAY) {
+      out.push('Клиент не ответил на предложение больше суток')
+    }
+  } else if (OPEN_STATUSES.includes(s) && now - new Date(r.created_at).getTime() > DAY) {
     out.push('Специалист не ответил больше суток')
   }
   if (r.event_date && (OPEN_STATUSES.includes(s) || IN_WORK_STATUSES.includes(s))) {
@@ -292,8 +307,8 @@ export default function CrmPage() {
       }
       if (r.status === 'completed') {
         s.done++
-        const fee = commissionOf(c)
-        if (!c?.deal_amount) noAmount++
+        const fee = commissionOf(r, c)
+        if (!dealAmountOf(r, c)) noAmount++
         if (c?.commission_paid) {
           received += fee
           s.received += fee
@@ -521,8 +536,8 @@ export default function CrmPage() {
                             </div>
                             {(stage.id === 'done' || stage.id === 'paid') && (
                               <div className="text-[11px] text-emerald-400">
-                                {c?.deal_amount
-                                  ? `Комиссия: ${money(commissionOf(c))}`
+                                {dealAmountOf(r, c)
+                                  ? `Комиссия: ${money(commissionOf(r, c))}`
                                   : 'Сумма сделки не указана'}
                               </div>
                             )}
@@ -588,12 +603,15 @@ export default function CrmPage() {
                               >
                                 {stage === 'paid' ? 'Комиссия оплачена' : statusLabel(r.status)}
                               </span>
+                              {r.status === 'rejected' && r.reject_reason && (
+                                <div className="text-[11px] text-zinc-500 mt-1">{r.reject_reason}</div>
+                              )}
                             </td>
                             <td className="py-3 pr-3 text-xs">
                               {r.status === 'completed' ? (
-                                c?.deal_amount ? (
-                                  <span className={c.commission_paid ? 'text-emerald-400' : 'text-violet-300'}>
-                                    {money(commissionOf(c))} {c.commission_paid ? '✓' : '(должен)'}
+                                dealAmountOf(r, c) ? (
+                                  <span className={c?.commission_paid ? 'text-emerald-400' : 'text-violet-300'}>
+                                    {money(commissionOf(r, c))} {c?.commission_paid ? '✓' : '(должен)'}
                                   </span>
                                 ) : (
                                   <span className="text-zinc-500">не указана</span>
@@ -772,7 +790,8 @@ function RequestPanel({
   onSaveCrm: (patch: Partial<CrmData>) => Promise<boolean>
   onReminded: (at: string) => void
 }) {
-  const [amount, setAmount] = useState(crm?.deal_amount != null ? String(crm.deal_amount) : '')
+  const initialAmount = crm?.deal_amount ?? r.deal_amount
+  const [amount, setAmount] = useState(initialAmount != null ? String(initialAmount) : '')
   const [percent, setPercent] = useState(
     crm?.commission_percent != null ? String(crm.commission_percent) : String(DEFAULT_PERCENT)
   )
@@ -862,6 +881,20 @@ function RequestPanel({
         </div>
         {r.message && <p className="text-xs text-zinc-400 italic">«{r.message}»</p>}
 
+        {r.status === 'rejected' && r.reject_reason && (
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-xs text-zinc-300">
+            Причина отказа: <span className="text-amber-200">{r.reject_reason}</span>
+          </div>
+        )}
+        {r.status === 'review' && (r.proposed_date || r.proposed_price) && (
+          <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-xs text-sky-200 space-y-1">
+            <div>Специалист предложил клиенту:</div>
+            {r.proposed_date && <div>Дата: {fmtDate(r.proposed_date)}</div>}
+            {r.proposed_price && <div>Цена: {r.proposed_price}</div>}
+            {r.proposal_note && <div className="italic text-zinc-400">«{r.proposal_note}»</div>}
+          </div>
+        )}
+
         {problems.length > 0 && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300 space-y-1">
             {problems.map((p) => (
@@ -893,7 +926,7 @@ function RequestPanel({
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Комиссия</div>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-400 space-y-1">
-              <span>Сумма сделки</span>
+              <span>Сумма сделки{r.deal_amount != null && crm?.deal_amount == null ? ' (от специалиста)' : ''}</span>
               <input
                 inputMode="decimal"
                 value={amount}
