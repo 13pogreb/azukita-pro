@@ -43,6 +43,7 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
   const [services, setServices] = useState<ServiceItem[]>([])
   const [reviews, setReviews] = useState<ReviewItem[]>([])
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -117,6 +118,11 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
   }, [id])
 
   const openOrderModal = (serviceId = '') => {
+    // Оставлять заявки могут только зарегистрированные пользователи.
+    if (!currentUserId) {
+      setShowAuthPrompt(true)
+      return
+    }
     setSelectedServiceId(serviceId)
     setSuccess(false)
     setIsModalOpen(true)
@@ -124,6 +130,11 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
 
   const handleSendRequest = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!currentUserId) {
+      setIsModalOpen(false)
+      setShowAuthPrompt(true)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -158,7 +169,11 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
       setEventDate('')
       setMessage('')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Неизвестная ошибка'
+      // Ошибки Supabase — обычные объекты, а не Error, поэтому достаём message вручную.
+      const msg =
+        err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+          ? err.message
+          : 'Неизвестная ошибка'
       alert('Ошибка отправки заявки: ' + msg)
     } finally {
       setSubmitting(false)
@@ -387,6 +402,34 @@ function SpecialistDetailContent({ params }: { params: Promise<{ id: string }> }
           </div>
         </div>
       </div>
+
+      {showAuthPrompt && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowAuthPrompt(false)}
+                className="text-zinc-500 hover:text-zinc-300 text-sm"
+              >
+                ✕
+              </button>
+            </div>
+            <h3 className="text-lg font-light text-amber-100">Войдите, чтобы оставить заявку</h3>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Отправлять заявки специалистам могут только зарегистрированные пользователи.
+              Регистрация занимает меньше минуты, после неё вы сможете общаться со специалистом
+              и следить за заявкой в личном кабинете.
+            </p>
+            <Link
+              href={`/auth?next=${encodeURIComponent(`/specialist/${id}`)}`}
+              className="block w-full px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition"
+            >
+              Войти или зарегистрироваться
+            </Link>
+          </div>
+        </div>
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
