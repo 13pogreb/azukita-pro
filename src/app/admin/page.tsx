@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import { uploadImage } from '@/lib/uploadImage'
+import ModerationQueue from '@/components/ModerationQueue'
 
 interface AdminProfile {
   id: string
@@ -14,6 +15,8 @@ interface AdminProfile {
   is_active: boolean | null
   is_verified: boolean | null
   is_top: boolean | null
+  role?: string | null
+  moderation_status?: string | null
   created_at?: string
 }
 
@@ -35,6 +38,13 @@ interface AdminPromo {
   link_url: string | null
   is_active: boolean
   sort_order: number
+}
+
+const MODERATION_BADGE: Record<string, { label: string; cls: string }> = {
+  approved: { label: 'Одобрена', cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
+  pending: { label: 'На проверке', cls: 'bg-red-500/10 text-red-300 border-red-500/30' },
+  rejected: { label: 'Отклонена', cls: 'bg-red-500/10 text-red-400 border-red-500/30' },
+  draft: { label: 'Не заполнена', cls: 'bg-zinc-800 text-zinc-500 border-zinc-700' },
 }
 
 function getErrorMessage(error: unknown): string {
@@ -330,6 +340,13 @@ export default function AdminPage() {
           </div>
         </div>
 
+        {/* Очередь модерации анкет */}
+        <ModerationQueue
+          onProfileModerated={(id, status) =>
+            setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, moderation_status: status } : p)))
+          }
+        />
+
         {/* БЛОК УПРАВЛЕНИЯ GOOGLE АНАЛИТИКОЙ И РЕКЛАМОЙ */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
           <div className="border-b border-zinc-800 pb-4">
@@ -577,6 +594,11 @@ export default function AdminPage() {
                         <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isVerified ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
                           {isVerified ? 'Проверен' : 'не проверен'}
                         </span>
+                        {p.role === 'specialist' && p.moderation_status && (
+                          <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${MODERATION_BADGE[p.moderation_status]?.cls || 'bg-zinc-800 text-zinc-500 border-zinc-700'}`}>
+                            {MODERATION_BADGE[p.moderation_status]?.label || p.moderation_status}
+                          </span>
+                        )}
                         <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isActive ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'}`}>
                           {isActive ? 'Активен' : 'Скрыт'}
                         </span>
