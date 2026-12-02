@@ -110,6 +110,27 @@ export default function TendersPage() {
   const isSpecialist = me?.role === 'specialist'
   const myCategories = parseCategories(me?.category)
 
+  // Поля из планера праздника: /tenders?category=Фотограф&date=2027-02-12&location=Alicante&budget=2500&desc=...
+  const [prefilled, setPrefilled] = useState(false)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const cat = q.get('category')
+    if (!cat && !q.get('desc')) return
+    const timer = setTimeout(() => {
+      if (cat && SPECIALIST_CATEGORIES.some((c) => c.value === cat)) setCategory(cat)
+      const d = q.get('date')
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= todayIso()) setEventDate(d)
+      const loc = q.get('location')
+      if (loc) setLocation(loc.slice(0, 120))
+      const b = q.get('budget')
+      if (b && Number(b) > 0) setBudget(String(Math.round(Number(b))))
+      const desc = q.get('desc')
+      if (desc) setDescription(desc.slice(0, 1500))
+      setPrefilled(true)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [])
+
   useEffect(() => {
     const load = async () => {
       const {
@@ -136,7 +157,7 @@ export default function TendersPage() {
         // localStorage может быть недоступен
       }
       const specialist = meRow.role === 'specialist'
-      setTab(specialist ? 'feed' : 'mine')
+      setTab(specialist && !new URLSearchParams(window.location.search).get('category') ? 'feed' : 'mine')
 
       const [mineRes, feedRes, bidsRes] = await Promise.all([
         supabase.from('quick_tenders').select('*').eq('client_id', user.id).order('created_at', { ascending: false }),
@@ -161,7 +182,7 @@ export default function TendersPage() {
       }
       const mineList = (mineRes.data || []) as Tender[]
       setMine(mineList)
-      if (!specialist && mineList.length === 0) setShowForm(true)
+      if ((!specialist && mineList.length === 0) || new URLSearchParams(window.location.search).get('category')) setShowForm(true)
 
       const feedList = (feedRes.data || []) as Tender[]
       setFeed(feedList)
@@ -418,6 +439,11 @@ export default function TendersPage() {
                     onSubmit={handleCreate}
                     className="rounded-3xl border border-amber-500/20 bg-zinc-900/50 p-6 md:p-8 space-y-6"
                   >
+                    {prefilled && (
+                      <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">
+                        🎉 Поля заполнены из вашего планера праздника. Проверьте и допишите детали.
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-4">
                       <h2 className="text-xl font-light text-amber-100">Новый тендер</h2>
                       {mine.length > 0 && (

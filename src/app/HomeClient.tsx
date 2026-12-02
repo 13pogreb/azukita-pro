@@ -42,6 +42,17 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
 
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('Все')
+
+  // Ссылка из планера праздника: /?category=Фотограф#catalog
+  useEffect(() => {
+    const cat = new URLSearchParams(window.location.search).get('category')
+    if (!cat || !CATEGORIES.includes(cat)) return
+    const id = requestAnimationFrame(() => {
+      setActiveCategory(cat)
+      document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [])
   const [onlyVerified, setOnlyVerified] = useState(false)
   const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all')
   const [sortBy, setSortBy] = useState<SortOption>('default')
@@ -151,11 +162,12 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               { href: '/tenders', label: '⚡ Тендеры' },
               { href: '/prokonkurs', label: '🎲 ProKonkurs' },
               { href: '/courses', label: '🎓 Обучение' },
+              { href: '/planner', label: '🎉 Планер праздника' },
             ].map((b) => (
               <Link
                 key={b.href}
                 href={b.href}
-                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg"
+                className={`${b.href === '/planner' ? 'col-span-2 ' : ''}flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg`}
               >
                 {b.label}
               </Link>

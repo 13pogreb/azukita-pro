@@ -862,6 +862,12 @@ export default function DashboardPage() {
               {profile.role === 'specialist' ? '⚡ Лента тендеров' : '⚡ Быстрый тендер'}
             </Link>
             <Link
+              href="/planner"
+              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
+            >
+              🎉 Планер праздника
+            </Link>
+            <Link
               href="/prokonkurs/my"
               className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
             >
