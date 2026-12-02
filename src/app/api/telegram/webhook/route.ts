@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'crypto'
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, webhookSecret } from '@/lib/server/telegram'
+import { MAIN_KEYBOARD, isPointsCommand, pointsMessage } from '@/lib/server/loyaltyBot'
 
 const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
 
@@ -10,9 +11,9 @@ function sameSecret(given: string | null) {
   return got.length === expected.length && timingSafeEqual(got, expected)
 }
 
-async function reply(chatId: number, text: string) {
+async function reply(chatId: number, text: string, replyMarkup?: Record<string, unknown>) {
   try {
-    await telegramApi('sendMessage', { chat_id: chatId, text })
+    await telegramApi('sendMessage', { chat_id: chatId, text, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) })
   } catch (e) {
     console.error('telegram reply', e)
   }
@@ -33,13 +34,24 @@ export async function POST(request: NextRequest) {
 
   const db = adminDb()
 
+  // Кто привязан к этому чату
+  const linkedUser = async () => {
+    const { data } = await db.from('telegram_links').select('user_id').eq('chat_id', chatId).maybeSingle()
+    return (data?.user_id as string | undefined) ?? null
+  }
+
   if (text.startsWith('/start')) {
     const token = text.split(/\s+/)[1]
     if (!token) {
-      await reply(
-        chatId,
-        'Здравствуйте! Чтобы получать уведомления о новых сообщениях, откройте личный кабинет на сайте AZUKITA PRO и нажмите «Подключить Telegram».'
-      )
+      const userId = await linkedUser()
+      if (userId) {
+        await reply(chatId, 'Здравствуйте! Уведомления подключены. Нажмите «💎 Мои баллы», чтобы посмотреть свои баллы.', MAIN_KEYBOARD)
+      } else {
+        await reply(
+          chatId,
+          'Здравствуйте! Чтобы получать уведомления и смотреть свои баллы, откройте личный кабинет на сайте AZUKITA PRO и нажмите «Подключить Telegram».'
+        )
+      }
       return Response.json({ ok: true })
     }
 
@@ -67,7 +79,8 @@ export async function POST(request: NextRequest) {
     } else {
       await reply(
         chatId,
-        '✅ Готово! Теперь сюда будут приходить уведомления, когда вам напишут на сайте AZUKITA PRO. Сам текст сообщений мы не пересылаем.\n\nЧтобы отключить уведомления, отправьте /stop.'
+        '✅ Готово! Теперь сюда будут приходить уведомления, когда вам напишут на сайте AZUKITA PRO. Сам текст сообщений мы не пересылаем.\n\n💎 Кнопка «Мои баллы» внизу покажет ваши баллы программы лояльности.\n\nЧтобы отключить уведомления, отправьте /stop.',
+        MAIN_KEYBOARD
       )
     }
     return Response.json({ ok: true })
@@ -75,10 +88,30 @@ export async function POST(request: NextRequest) {
 
   if (text.startsWith('/stop')) {
     await db.from('telegram_links').delete().eq('chat_id', chatId)
-    await reply(chatId, 'Уведомления отключены. Включить их снова можно в личном кабинете на сайте.')
+    await reply(chatId, 'Уведомления отключены. Включить их снова можно в личном кабинете на сайте.', {
+      remove_keyboard: true,
+    })
     return Response.json({ ok: true })
   }
 
-  await reply(chatId, 'Этот бот только присылает уведомления о новых сообщениях на сайте AZUKITA PRO. Отвечать можно в личном кабинете на сайте.')
+  if (isPointsCommand(text)) {
+    const userId = await linkedUser()
+    if (!userId) {
+      await reply(
+        chatId,
+        'Чтобы видеть свои баллы, сначала подключите Telegram: личный кабинет на сайте AZUKITA PRO → «Подключить Telegram».'
+      )
+      return Response.json({ ok: true })
+    }
+    await reply(chatId, await pointsMessage(db, userId), MAIN_KEYBOARD)
+    return Response.json({ ok: true })
+  }
+
+  const userId = await linkedUser()
+  await reply(
+    chatId,
+    'Этот бот присылает уведомления о новых сообщениях на сайте AZUKITA PRO и показывает ваши баллы (кнопка «💎 Мои баллы»). Отвечать можно в личном кабинете на сайте.',
+    userId ? MAIN_KEYBOARD : undefined
+  )
   return Response.json({ ok: true })
 }

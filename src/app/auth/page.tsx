@@ -16,6 +16,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<'client' | 'specialist'>('client')
   const [inviteCode, setInviteCode] = useState('')
+  const [rulesAccepted, setRulesAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -46,6 +47,10 @@ export default function AuthPage() {
       }
 
       if (!isLogin) {
+        if (!rulesAccepted) {
+          throw new Error('Подтвердите, что ознакомились с правилами сервиса')
+        }
+
         if (role === 'specialist') {
           if (!inviteCode.trim()) {
             throw new Error('Введите инвайт-код для специалиста')
@@ -70,6 +75,7 @@ export default function AuthPage() {
             data: {
               role,
               invite_code: role === 'specialist' ? inviteCode.trim() : '',
+              rules_accepted_at: new Date().toISOString(),
             },
           },
         })
@@ -199,7 +205,7 @@ export default function AuthPage() {
                     setIsForgotPassword(true)
                     setMessage('')
                   }}
-                  className="text-xs text-rose-400 hover:text-rose-300 transition"
+                  className="py-2 -my-2 text-xs text-rose-400 hover:text-rose-300 transition"
                 >
                   Забыли пароль?
                 </button>
@@ -207,9 +213,28 @@ export default function AuthPage() {
             </>
           )}
 
+          {!isLogin && !isForgotPassword && (
+            <label className="flex items-start gap-3 text-sm text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                required
+                checked={rulesAccepted}
+                onChange={(e) => setRulesAccepted(e.target.checked)}
+                className="mt-0.5 w-5 h-5 shrink-0 accent-rose-600"
+              />
+              <span>
+                Я ознакомился(-ась) с{' '}
+                <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-rose-400 underline hover:text-rose-300">
+                  правилами сервиса
+                </a>{' '}
+                и подтверждаю согласие на их выполнение
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (!isLogin && !isForgotPassword && !rulesAccepted)}
             className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition disabled:opacity-50"
           >
             {loading
@@ -230,7 +255,7 @@ export default function AuthPage() {
                 setIsForgotPassword(false)
                 setMessage('')
               }}
-              className="text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
             >
               ← Вернуться к входу
             </button>
@@ -241,7 +266,7 @@ export default function AuthPage() {
                 setIsLogin(!isLogin)
                 setMessage('')
               }}
-              className="text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
             >
               {isLogin ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
             </button>

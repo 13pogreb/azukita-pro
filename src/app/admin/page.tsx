@@ -1,10 +1,12 @@
 'use client'
 
+import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import { uploadImage } from '@/lib/uploadImage'
 import ModerationQueue from '@/components/ModerationQueue'
+import AdminTenders from '@/components/AdminTenders'
 
 interface AdminProfile {
   id: string
@@ -116,7 +118,7 @@ export default function AdminPage() {
 
       const { data: profilesData } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PROFILE_PUBLIC_COLUMNS)
         .order('created_at', { ascending: false })
 
       if (profilesData) setProfiles(profilesData as AdminProfile[])
@@ -364,16 +366,22 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-4 py-6 md:p-12">
       <div className="max-w-6xl mx-auto space-y-12">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-6 gap-4">
           <div>
             <h1 className="text-2xl font-light tracking-wide text-amber-100">Панель администратора AZUKITA</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, статусами Топ/Проверен и заявками</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4">
             <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               CRM заявок
+            </Link>
+            <Link href="/tenders" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
+              Тендеры
+            </Link>
+            <Link href="/admin/prokonkurs" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
+              ProKonkurs и Обучение
             </Link>
             <Link href="/dashboard" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
               Кабинет
@@ -391,8 +399,11 @@ export default function AdminPage() {
           }
         />
 
+        {/* Быстрые тендеры: сделки и комиссия */}
+        <AdminTenders />
+
         {/* БЛОК УПРАВЛЕНИЯ GOOGLE АНАЛИТИКОЙ И РЕКЛАМОЙ */}
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Маркетинг и аналитика (Google)</h2>
             <p className="text-xs text-zinc-500 mt-1">Управляйте ID счетчиков прямо из админки без изменения кода.</p>
@@ -438,7 +449,7 @@ export default function AdminPage() {
         </section>
 
         {/* БЛОК УПРАВЛЕНИЯ АКЦИЯМИ ОТ ПАРТНЕРОВ */}
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <div>
               <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Акции от партнеров (главная страница)</h2>
@@ -542,7 +553,7 @@ export default function AdminPage() {
 
           {promos.length > 0 && (
             <div className="overflow-x-auto pt-4 border-t border-zinc-800/80">
-              <table className="w-full text-left text-sm">
+              <table className="m-cards w-full text-left text-sm">
                 <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                   <tr>
                     <th className="pb-3 font-medium">Карточка</th>
@@ -554,7 +565,7 @@ export default function AdminPage() {
                 <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
                   {promos.map((promo) => (
                     <tr key={promo.id} className="hover:bg-zinc-800/20 transition">
-                      <td className="py-3 flex items-center gap-3">
+                      <td data-full="" className="py-3 flex items-center gap-3">
                         <img
                           src={promo.image_url}
                           alt={promo.title}
@@ -565,24 +576,24 @@ export default function AdminPage() {
                           <div className="text-xs text-zinc-500">{promo.subtitle || '—'}</div>
                         </div>
                       </td>
-                      <td className="py-3 font-mono text-xs text-zinc-400">{promo.sort_order}</td>
-                      <td className="py-3">
+                      <td data-label="Порядок" className="py-3 font-mono text-xs text-zinc-400">{promo.sort_order}</td>
+                      <td data-label="Статус" className="py-3">
                         <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${promo.is_active ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-zinc-800 text-zinc-500 border-zinc-700'}`}>
                           {promo.is_active ? 'Активна' : 'Скрыта'}
                         </span>
                       </td>
-                      <td className="py-3 text-right space-x-2">
+                      <td data-actions="" className="py-3 text-right space-x-2">
                         <button
                           type="button"
                           onClick={() => handleTogglePromoActive(promo)}
-                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                         >
                           {promo.is_active ? 'Скрыть' : 'Активировать'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeletePromo(promo.id)}
-                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                         >
                           Удалить
                         </button>
@@ -596,14 +607,14 @@ export default function AdminPage() {
         </section>
 
         {/* Управление специалистами */}
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Специалисты платформы</h2>
             <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {profiles.length}</span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="m-cards w-full text-left text-sm">
               <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                 <tr>
                   <th className="pb-3 font-medium">Специалист</th>
@@ -619,7 +630,7 @@ export default function AdminPage() {
                   const isTop = p.is_top === true
                   return (
                     <tr key={p.id} className="hover:bg-zinc-800/20 transition">
-                      <td className="py-4 flex items-center gap-3">
+                      <td data-full="" className="py-4 flex items-center gap-3">
                         <img src={p.avatar_url || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-full object-cover border border-zinc-700" />
                         <div>
                           <div className="font-medium text-amber-100 flex items-center gap-1.5">
@@ -630,8 +641,8 @@ export default function AdminPage() {
                           <div className="text-xs text-zinc-500">{p.price || 'Цена не указана'}</div>
                         </div>
                       </td>
-                      <td className="py-4 text-xs text-zinc-400 uppercase tracking-wider">{p.category || '—'}</td>
-                      <td className="py-4 space-x-1">
+                      <td data-label="Категория" className="py-4 text-xs text-zinc-400 uppercase tracking-wider">{p.category || '—'}</td>
+                      <td data-label="Статусы" className="py-4 space-x-1">
                         <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isTop ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
                           {isTop ? 'ТОП' : 'обычный'}
                         </span>
@@ -647,32 +658,32 @@ export default function AdminPage() {
                           {isActive ? 'Активен' : 'Скрыт'}
                         </span>
                       </td>
-                      <td className="py-4 text-right space-x-2">
+                      <td data-actions="" className="py-4 text-right space-x-2">
                         <button
                           type="button"
                           onClick={() => handleToggleTop(p.id, isTop)}
-                          className={`px-3 py-1.5 text-xs rounded-xl transition ${isTop ? 'bg-amber-500 text-zinc-950 font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
+                          className={`px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition ${isTop ? 'bg-amber-500 text-zinc-950 font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
                         >
                           {isTop ? '⭐ Убрать Топ' : '⭐ В Топ'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleToggleVerified(p.id, isVerified)}
-                          className={`px-3 py-1.5 text-xs rounded-xl transition ${isVerified ? 'bg-blue-600 text-white font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
+                          className={`px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition ${isVerified ? 'bg-blue-600 text-white font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
                         >
                           {isVerified ? '✓ Снять галочку' : '✓ Проверить'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleToggleActive(p.id, isActive)}
-                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                         >
                           {isActive ? 'Приостановить' : 'Активировать'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteProfile(p.id)}
-                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                         >
                           Удалить
                         </button>
@@ -686,11 +697,11 @@ export default function AdminPage() {
         </section>
 
         {/* Все заявки */}
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Входящие заявки со всего сайта</h2>
             <div className="flex items-center gap-3">
-              <Link href="/admin/crm" className="text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4">Открыть в CRM →</Link>
+              <Link href="/admin/crm" className="py-2 text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4">Открыть в CRM →</Link>
               <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {requests.length}</span>
             </div>
           </div>
@@ -699,7 +710,7 @@ export default function AdminPage() {
             <div className="text-center py-10 text-zinc-500 text-xs uppercase tracking-widest">Заявок пока нет</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="m-cards w-full text-left text-sm">
                 <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                   <tr>
                     <th className="pb-3 font-medium">Дата</th>
@@ -716,17 +727,17 @@ export default function AdminPage() {
                     const targetSpecialist = profiles.find(p => p.id === req.specialist_id)
                     return (
                       <tr key={req.id} className="hover:bg-zinc-800/20 transition">
-                        <td className="py-4 text-xs text-zinc-500 font-mono">{new Date(req.created_at).toLocaleDateString()}</td>
-                        <td className="py-4 font-medium text-amber-100">{req.client_name}</td>
-                        <td className="py-4 font-mono text-emerald-400">{req.client_phone}</td>
-                        <td className="py-4 font-mono">{req.event_date}</td>
-                        <td className="py-4 text-xs text-amber-300">{targetSpecialist?.full_name || 'Специалист'}</td>
-                        <td className="py-4 text-zinc-400 text-xs max-w-xs truncate">{req.message || '—'}</td>
-                        <td className="py-4">
+                        <td data-label="Дата" className="py-4 text-xs text-zinc-500 font-mono">{new Date(req.created_at).toLocaleDateString()}</td>
+                        <td data-label="Клиент" className="py-4 font-medium text-amber-100">{req.client_name}</td>
+                        <td data-label="Телефон" className="py-4 font-mono text-emerald-400">{req.client_phone}</td>
+                        <td data-label="Дата события" className="py-4 font-mono">{req.event_date}</td>
+                        <td data-label="Кому направлена" className="py-4 text-xs text-amber-300">{targetSpecialist?.full_name || 'Специалист'}</td>
+                        <td data-label="Комментарий" className="py-4 text-zinc-400 text-xs max-w-xs truncate">{req.message || '—'}</td>
+                        <td data-label="Переписка" className="py-4">
                           <button
                             type="button"
                             onClick={() => loadChat(req)}
-                            className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition whitespace-nowrap"
+                            className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition whitespace-nowrap"
                           >
                             💬 Чат ({messageCounts[req.id] || 0})
                           </button>
@@ -748,11 +759,11 @@ export default function AdminPage() {
         const clientName = chatRequest.client_name || 'Клиент'
         return (
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 md:p-4 z-50"
             onClick={() => setChatRequest(null)}
           >
             <div
-              className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full h-[600px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+              className="bg-zinc-900 md:border border-zinc-800 rounded-none md:rounded-3xl max-w-lg w-full h-[100dvh] md:h-[600px] md:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-5 border-b border-zinc-800 flex justify-between items-start gap-3 bg-zinc-950">
@@ -768,7 +779,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => loadChat(chatRequest)}
-                    className="text-zinc-500 hover:text-zinc-300 text-xs px-2 py-1"
+                    className="w-11 h-11 flex items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 text-base"
                     title="Обновить"
                   >
                     ⟳
@@ -776,7 +787,8 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setChatRequest(null)}
-                    className="text-zinc-500 hover:text-zinc-300 text-lg px-2"
+                    aria-label="Закрыть"
+                    className="w-11 h-11 flex items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 text-lg"
                   >
                     ✕
                   </button>

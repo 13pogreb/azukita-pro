@@ -52,6 +52,13 @@ export async function ensureWebhook(origin: string) {
     secret_token: webhookSecret(),
     allowed_updates: ['message'],
   })
+  // Меню команд бота (кнопка «Меню» в Telegram)
+  await telegramApi('setMyCommands', {
+    commands: [
+      { command: 'points', description: '💎 Мои баллы' },
+      { command: 'stop', description: 'Отключить уведомления' },
+    ],
+  }).catch(() => {})
 }
 
 // Клиент с полными правами — только для сервера, никогда не отдаётся в браузер.

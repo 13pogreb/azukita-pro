@@ -30,6 +30,7 @@ interface CrmRequest {
   proposal_note?: string | null
   reject_reason?: string | null
   deal_amount?: number | null // сумму указывает специалист при «Выполнена»
+  loyalty_discount?: number | string | null // скидка баллами программы лояльности, €
 }
 
 interface CrmData {
@@ -76,11 +77,16 @@ function dealAmountOf(r: CrmRequest, crm?: CrmData) {
   return crm?.deal_amount ?? r.deal_amount ?? null
 }
 
+// Скидку баллами оплачивает специалист, поэтому комиссия считается от суммы после скидки
+function discountOf(r: CrmRequest) {
+  return Number(r.loyalty_discount || 0)
+}
+
 function commissionOf(r: CrmRequest, crm?: CrmData) {
   const amount = dealAmountOf(r, crm)
   if (!amount) return 0
   const pct = crm?.commission_percent ?? DEFAULT_PERCENT
-  return Math.round(amount * pct) / 100
+  return Math.round(Math.max(amount - discountOf(r), 0) * pct) / 100
 }
 
 // Почему заявка «зависла» (пусто — всё в порядке)
@@ -346,6 +352,12 @@ export default function CrmPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/admin/prokonkurs"
+              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
+            >
+              ProKonkurs и Обучение
+            </Link>
+            <Link
               href="/admin"
               className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
             >
@@ -537,7 +549,7 @@ export default function CrmPage() {
                             {(stage.id === 'done' || stage.id === 'paid') && (
                               <div className="text-[11px] text-emerald-400">
                                 {dealAmountOf(r, c)
-                                  ? `Комиссия: ${money(commissionOf(r, c))}`
+                                  ? `Комиссия: ${money(commissionOf(r, c))}${discountOf(r) > 0 ? ` · 💎 −${money(discountOf(r))} €` : ''}`
                                   : 'Сумма сделки не указана'}
                               </div>
                             )}
@@ -563,7 +575,7 @@ export default function CrmPage() {
                     Ничего не найдено
                   </div>
                 ) : (
-                  <table className="w-full text-left text-sm">
+                  <table className="m-cards w-full text-left text-sm">
                     <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                       <tr>
                         <th className="pb-3 pr-3 font-medium">Создана</th>
@@ -587,15 +599,15 @@ export default function CrmPage() {
                             onClick={() => setOpenId(r.id)}
                             className="hover:bg-zinc-800/30 transition cursor-pointer"
                           >
-                            <td className="py-3 pr-3 text-xs text-zinc-500 font-mono">{fmtDate(r.created_at)}</td>
-                            <td className="py-3 pr-3">
+                            <td data-label="Создана" className="py-3 pr-3 text-xs text-zinc-500 font-mono">{fmtDate(r.created_at)}</td>
+                            <td data-label="Клиент" className="py-3 pr-3">
                               <div className="text-amber-100">{r.client_name}</div>
                               <div className="text-xs font-mono text-emerald-400">{r.client_phone}</div>
                             </td>
-                            <td className="py-3 pr-3 text-xs text-amber-300">{specialistName(r.specialist_id)}</td>
-                            <td className="py-3 pr-3 text-xs font-mono">{r.event_date ? fmtDate(r.event_date) : '—'}</td>
-                            <td className="py-3 pr-3 text-xs">{r.city || '—'}</td>
-                            <td className="py-3 pr-3">
+                            <td data-label="Специалист" className="py-3 pr-3 text-xs text-amber-300">{specialistName(r.specialist_id)}</td>
+                            <td data-label="Событие" className="py-3 pr-3 text-xs font-mono">{r.event_date ? fmtDate(r.event_date) : '—'}</td>
+                            <td data-label="Город" className="py-3 pr-3 text-xs">{r.city || '—'}</td>
+                            <td data-label="Статус" className="py-3 pr-3">
                               <span
                                 className={`text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                                   STAGES.find((s) => s.id === stage)?.accent
@@ -607,7 +619,7 @@ export default function CrmPage() {
                                 <div className="text-[11px] text-zinc-500 mt-1">{r.reject_reason}</div>
                               )}
                             </td>
-                            <td className="py-3 pr-3 text-xs">
+                            <td data-label="Комиссия" className="py-3 pr-3 text-xs">
                               {r.status === 'completed' ? (
                                 dealAmountOf(r, c) ? (
                                   <span className={c?.commission_paid ? 'text-emerald-400' : 'text-violet-300'}>
@@ -620,7 +632,7 @@ export default function CrmPage() {
                                 '—'
                               )}
                             </td>
-                            <td className="py-3 text-xs text-red-400">{problems.join('; ') || ''}</td>
+                            <td data-label="Внимание" className="py-3 text-xs text-red-400">{problems.join('; ') || ''}</td>
                           </tr>
                         )
                       })}
@@ -735,7 +747,7 @@ function Dashboard({
         {stats.top.length === 0 ? (
           <div className="text-center py-6 text-zinc-500 text-xs uppercase tracking-widest">Заявок пока нет</div>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="m-cards w-full text-left text-sm">
             <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
               <tr>
                 <th className="pb-3 pr-3 font-medium">Специалист</th>
@@ -753,12 +765,12 @@ function Dashboard({
                   onClick={() => onShowSpecialist(s.id)}
                   className="hover:bg-zinc-800/30 cursor-pointer transition"
                 >
-                  <td className="py-3 pr-3 text-amber-100">{specialistName(s.id)}</td>
-                  <td className="py-3 pr-3">{s.total}</td>
-                  <td className="py-3 pr-3">{s.done}</td>
-                  <td className={`py-3 pr-3 ${s.stuck ? 'text-red-400' : ''}`}>{s.stuck}</td>
-                  <td className="py-3 pr-3 text-emerald-400">{money(s.received)}</td>
-                  <td className={`py-3 ${s.owed ? 'text-violet-300' : ''}`}>{money(s.owed)}</td>
+                  <td data-full="" className="py-3 pr-3 text-amber-100">{specialistName(s.id)}</td>
+                  <td data-label="Заявок" className="py-3 pr-3">{s.total}</td>
+                  <td data-label="Выполнено" className="py-3 pr-3">{s.done}</td>
+                  <td data-label="Зависло" className={`py-3 pr-3 ${s.stuck ? 'text-red-400' : ''}`}>{s.stuck}</td>
+                  <td data-label="Комиссия получена" className="py-3 pr-3 text-emerald-400">{money(s.received)}</td>
+                  <td data-label="Должен" className={`py-3 ${s.owed ? 'text-violet-300' : ''}`}>{money(s.owed)}</td>
                 </tr>
               ))}
             </tbody>
@@ -807,7 +819,9 @@ function RequestPanel({
 
   const amountNum = Number(amount.replace(',', '.').replace(/\s/g, ''))
   const percentNum = Number(percent.replace(',', '.'))
-  const fee = amountNum > 0 && percentNum >= 0 ? Math.round(amountNum * percentNum) / 100 : 0
+  const discount = discountOf(r)
+  const fee =
+    amountNum > 0 && percentNum >= 0 ? Math.round(Math.max(amountNum - discount, 0) * percentNum) / 100 : 0
 
   const save = async () => {
     setSaving(true)
@@ -926,7 +940,10 @@ function RequestPanel({
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Комиссия</div>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-400 space-y-1">
-              <span>Сумма сделки{r.deal_amount != null && crm?.deal_amount == null ? ' (от специалиста)' : ''}</span>
+              <span>
+                {discount > 0 ? 'Сумма сделки (до скидки)' : 'Сумма сделки'}
+                {r.deal_amount != null && crm?.deal_amount == null ? ' (от специалиста)' : ''}
+              </span>
               <input
                 inputMode="decimal"
                 value={amount}
@@ -945,6 +962,12 @@ function RequestPanel({
               />
             </label>
           </div>
+          {discount > 0 && (
+            <div className="text-[11px] text-amber-300">
+              💎 Клиент списал {money(discount)} баллов (скидку оплачивает специалист). Комиссия считается от{' '}
+              {amountNum > 0 ? `${money(Math.max(amountNum - discount, 0))} €` : 'суммы после скидки'}.
+            </div>
+          )}
           <div className="flex items-center justify-between text-sm">
             <span className="text-zinc-400">
               К получению: <span className="text-emerald-400">{money(fee)}</span>
