@@ -241,19 +241,19 @@ export default function SpecialistClient({
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
+            className="inline-flex items-center py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
           >
             ← Назад к каталогу
           </Link>
           <Link
             href="/dashboard"
-            className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
+            className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
           >
             Личный кабинет →
           </Link>
         </div>
 
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-8 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
+        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
             {specialist.avatar_url ? (
               <img
@@ -429,7 +429,7 @@ export default function SpecialistClient({
 
       {showAuthPrompt && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
             <div className="flex justify-end">
               <button
                 type="button"
@@ -457,7 +457,7 @@ export default function SpecialistClient({
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 max-w-md w-full space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-zinc-800 pb-4">
               <h3 className="text-lg font-light text-amber-100">Запрос специалисту</h3>
               <button

@@ -24,3 +24,101 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Полоса прокрутки без видимого скроллбара (ряды кнопок на телефоне) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* На телефонах поля ввода не мельче 16px, иначе iPhone сам увеличивает страницу при нажатии */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Таблицы с классом m-cards на телефоне показываются карточками:
+   каждая строка — отдельная карточка, у ячейки слева подпись из data-label. */
+@media (max-width: 767px) {
+  table.m-cards,
+  table.m-cards tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  table.m-cards thead {
+    display: none;
+  }
+  table.m-cards tr {
+    display: block;
+    padding: 14px 16px;
+    border-top: 1px solid rgb(39 39 42 / 0.6);
+  }
+  table.m-cards tr:first-child {
+    border-top: 0;
+  }
+  table.m-cards td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0 !important;
+    text-align: right !important;
+    max-width: none !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table.m-cards td[data-label] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  table.m-cards td[data-label] > span {
+    white-space: nowrap;
+    margin-left: 0 !important;
+  }
+  table.m-cards td:empty {
+    display: none;
+  }
+  table.m-cards td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #71717a;
+    margin-right: auto;
+  }
+  table.m-cards td[data-full]:not(.flex) {
+    display: block;
+  }
+  table.m-cards td[data-full] {
+    justify-content: flex-start;
+    text-align: left !important;
+    padding-bottom: 8px !important;
+  }
+  table.m-cards td[data-actions] {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 10px !important;
+  }
+  table.m-cards td[data-actions] > * {
+    margin: 0 !important;
+    min-height: 40px;
+  }
+  table.m-cards td[colspan] {
+    display: block;
+    text-align: center !important;
+  }
+}

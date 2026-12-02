@@ -708,7 +708,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-4 py-6 md:p-12">
       {cropSrc && (
         <AvatarCropper imageSrc={cropSrc} onCancel={closeCropper} onConfirm={handleAvatarCropped} />
       )}
@@ -806,7 +806,7 @@ export default function DashboardPage() {
             <ModerationBanner moderation={moderation} />
             <form
               onSubmit={handleSave}
-              className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-8"
+              className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-8"
             >
               <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
                 Настройки анкеты
@@ -929,7 +929,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => removePortfolioImage(idx)}
-                        className="absolute top-2 right-2 bg-red-600/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition opacity-0 group-hover:opacity-100"
+                        className="absolute top-2 right-2 bg-red-600/80 hover:bg-red-600 text-white w-9 h-9 md:w-7 md:h-7 rounded-full flex items-center justify-center text-xs transition md:opacity-0 md:group-hover:opacity-100"
                         title="Удалить фото"
                       >
                         ✕
@@ -974,7 +974,7 @@ export default function DashboardPage() {
             </form>
 
             {/* Управление пакетами услуг */}
-            <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+            <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
               <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
                 <div>
                   <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
@@ -1078,14 +1078,14 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleServiceActive(srv)}
-                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                         >
                           {srv.is_active ? 'Скрыть' : 'Включить'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteService(srv.id)}
-                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                         >
                           Удалить
                         </button>
@@ -1099,7 +1099,7 @@ export default function DashboardPage() {
         )}
 
         {/* Секция заявок, статусов и чатов */}
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
               {profile.role === 'specialist'
@@ -1222,7 +1222,7 @@ export default function DashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
-                                className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
+                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
                               >
                                 Принять
                               </button>
@@ -1232,7 +1232,7 @@ export default function DashboardPage() {
                                   if (window.confirm('Отклонить заявку? Клиент получит уведомление.'))
                                     handleUpdateRequestStatus(req.id, 'rejected')
                                 }}
-                                className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                               >
                                 Отклонить
                               </button>
@@ -1243,7 +1243,7 @@ export default function DashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleUpdateRequestStatus(req.id, 'completed')}
-                                className="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
+                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
                               >
                                 Выполнена
                               </button>
@@ -1253,7 +1253,7 @@ export default function DashboardPage() {
                                   if (window.confirm('Отменить заявку? Клиент получит уведомление.'))
                                     handleUpdateRequestStatus(req.id, 'cancelled')
                                 }}
-                                className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                               >
                                 Отменить
                               </button>
@@ -1311,12 +1311,12 @@ export default function DashboardPage() {
 
       {/* Модальное окно чата */}
       {activeChatRequest && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full h-[600px] flex flex-col shadow-2xl overflow-hidden relative">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 md:p-4 z-50">
+          <div className="bg-zinc-900 md:border border-zinc-800 rounded-none md:rounded-3xl max-w-lg w-full h-[100dvh] md:h-[600px] md:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative">
             {/* Шапка чата */}
-            <div className="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-950">
-              <div>
-                <h3 className="text-sm font-medium text-amber-100">
+            <div className="p-4 md:p-5 border-b border-zinc-800 flex justify-between items-center gap-3 bg-zinc-950">
+              <div className="min-w-0">
+                <h3 className="text-sm font-medium text-amber-100 truncate">
                   {activeChatRequest.specialist_id === userId
                     ? `Чат с клиентом: ${activeChatRequest.client_name}`
                     : `Чат со специалистом${
@@ -1332,14 +1332,15 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setActiveChatRequest(null)}
-                className="text-zinc-500 hover:text-zinc-300 text-lg px-2"
+                aria-label="Закрыть чат"
+                className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 text-lg"
               >
                 ✕
               </button>
             </div>
 
             {/* Список сообщений */}
-            <div className="flex-1 p-6 overflow-y-auto space-y-4">
+            <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-4">
               {messages.length === 0 ? (
                 <div className="text-center py-20 text-zinc-600 text-xs uppercase tracking-widest">
                   Нет сообщений. Напишите первое слово!
@@ -1377,20 +1378,22 @@ export default function DashboardPage() {
             {/* Форма отправки сообщения */}
             <form
               onSubmit={handleSendMessage}
-              className="p-4 border-t border-zinc-800 bg-zinc-950 flex gap-3"
+              className="p-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-950 flex gap-2 md:gap-3"
             >
               <input
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Введите сообщение..."
-                className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+                className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
               />
               <button
                 type="submit"
-                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-md"
+                aria-label="Отправить"
+                className="shrink-0 px-4 md:px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-md"
               >
-                Отправить
+                <span className="md:hidden text-base leading-none">➤</span>
+                <span className="hidden md:inline">Отправить</span>
               </button>
             </form>
           </div>

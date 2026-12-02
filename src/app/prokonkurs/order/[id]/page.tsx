@@ -316,20 +316,22 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
                 e.preventDefault()
                 send()
               }}
-              className="p-4 border-t border-zinc-800 flex gap-2"
+              className="p-3 md:p-4 border-t border-zinc-800 flex gap-2"
             >
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={isSeller ? 'Например: номер карты для оплаты...' : 'Напишите продавцу...'}
-                className="flex-1 bg-zinc-950 border border-zinc-800 rounded-full px-5 py-3 text-sm focus:outline-none focus:border-amber-500/50"
+                className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-full px-5 py-3 text-sm focus:outline-none focus:border-amber-500/50"
               />
               <button
                 type="submit"
                 disabled={!text.trim()}
-                className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 font-bold text-xs uppercase tracking-widest"
+                aria-label="Отправить"
+                className="shrink-0 px-4 md:px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 font-bold text-xs uppercase tracking-widest"
               >
-                Отправить
+                <span className="md:hidden text-base leading-none">➤</span>
+                <span className="hidden md:inline">Отправить</span>
               </button>
             </form>
           )}

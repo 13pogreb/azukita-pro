@@ -207,8 +207,8 @@ export default function ModerationQueue({
   )
 
   return (
-    <section className="bg-zinc-900/60 border border-amber-500/30 rounded-3xl p-8 backdrop-blur-sm space-y-6">
-      <div className="flex items-center justify-between border-b border-zinc-800 pb-4 gap-4">
+    <section className="bg-zinc-900/60 border border-amber-500/30 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-800 pb-4 gap-4">
         <div>
           <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Модерация анкет</h2>
           <p className="text-xs text-zinc-500 mt-1">
@@ -225,7 +225,7 @@ export default function ModerationQueue({
               setLoading(true)
               load()
             }}
-            className="text-xs text-zinc-400 hover:text-zinc-200 underline">
+            className="py-2 text-xs text-zinc-400 hover:text-zinc-200 underline">
             Обновить
           </button>
         </div>

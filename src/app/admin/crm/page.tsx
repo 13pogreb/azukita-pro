@@ -554,7 +554,7 @@ export default function CrmPage() {
                     Ничего не найдено
                   </div>
                 ) : (
-                  <table className="w-full text-left text-sm">
+                  <table className="m-cards w-full text-left text-sm">
                     <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                       <tr>
                         <th className="pb-3 pr-3 font-medium">Создана</th>
@@ -578,15 +578,15 @@ export default function CrmPage() {
                             onClick={() => setOpenId(r.id)}
                             className="hover:bg-zinc-800/30 transition cursor-pointer"
                           >
-                            <td className="py-3 pr-3 text-xs text-zinc-500 font-mono">{fmtDate(r.created_at)}</td>
-                            <td className="py-3 pr-3">
+                            <td data-label="Создана" className="py-3 pr-3 text-xs text-zinc-500 font-mono">{fmtDate(r.created_at)}</td>
+                            <td data-label="Клиент" className="py-3 pr-3">
                               <div className="text-amber-100">{r.client_name}</div>
                               <div className="text-xs font-mono text-emerald-400">{r.client_phone}</div>
                             </td>
-                            <td className="py-3 pr-3 text-xs text-amber-300">{specialistName(r.specialist_id)}</td>
-                            <td className="py-3 pr-3 text-xs font-mono">{r.event_date ? fmtDate(r.event_date) : '—'}</td>
-                            <td className="py-3 pr-3 text-xs">{r.city || '—'}</td>
-                            <td className="py-3 pr-3">
+                            <td data-label="Специалист" className="py-3 pr-3 text-xs text-amber-300">{specialistName(r.specialist_id)}</td>
+                            <td data-label="Событие" className="py-3 pr-3 text-xs font-mono">{r.event_date ? fmtDate(r.event_date) : '—'}</td>
+                            <td data-label="Город" className="py-3 pr-3 text-xs">{r.city || '—'}</td>
+                            <td data-label="Статус" className="py-3 pr-3">
                               <span
                                 className={`text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                                   STAGES.find((s) => s.id === stage)?.accent
@@ -595,7 +595,7 @@ export default function CrmPage() {
                                 {stage === 'paid' ? 'Комиссия оплачена' : statusLabel(r.status)}
                               </span>
                             </td>
-                            <td className="py-3 pr-3 text-xs">
+                            <td data-label="Комиссия" className="py-3 pr-3 text-xs">
                               {r.status === 'completed' ? (
                                 c?.deal_amount ? (
                                   <span className={c.commission_paid ? 'text-emerald-400' : 'text-violet-300'}>
@@ -608,7 +608,7 @@ export default function CrmPage() {
                                 '—'
                               )}
                             </td>
-                            <td className="py-3 text-xs text-red-400">{problems.join('; ') || ''}</td>
+                            <td data-label="Внимание" className="py-3 text-xs text-red-400">{problems.join('; ') || ''}</td>
                           </tr>
                         )
                       })}
@@ -723,7 +723,7 @@ function Dashboard({
         {stats.top.length === 0 ? (
           <div className="text-center py-6 text-zinc-500 text-xs uppercase tracking-widest">Заявок пока нет</div>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="m-cards w-full text-left text-sm">
             <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
               <tr>
                 <th className="pb-3 pr-3 font-medium">Специалист</th>
@@ -741,12 +741,12 @@ function Dashboard({
                   onClick={() => onShowSpecialist(s.id)}
                   className="hover:bg-zinc-800/30 cursor-pointer transition"
                 >
-                  <td className="py-3 pr-3 text-amber-100">{specialistName(s.id)}</td>
-                  <td className="py-3 pr-3">{s.total}</td>
-                  <td className="py-3 pr-3">{s.done}</td>
-                  <td className={`py-3 pr-3 ${s.stuck ? 'text-red-400' : ''}`}>{s.stuck}</td>
-                  <td className="py-3 pr-3 text-emerald-400">{money(s.received)}</td>
-                  <td className={`py-3 ${s.owed ? 'text-violet-300' : ''}`}>{money(s.owed)}</td>
+                  <td data-full="" className="py-3 pr-3 text-amber-100">{specialistName(s.id)}</td>
+                  <td data-label="Заявок" className="py-3 pr-3">{s.total}</td>
+                  <td data-label="Выполнено" className="py-3 pr-3">{s.done}</td>
+                  <td data-label="Зависло" className={`py-3 pr-3 ${s.stuck ? 'text-red-400' : ''}`}>{s.stuck}</td>
+                  <td data-label="Комиссия получена" className="py-3 pr-3 text-emerald-400">{money(s.received)}</td>
+                  <td data-label="Должен" className={`py-3 ${s.owed ? 'text-violet-300' : ''}`}>{money(s.owed)}</td>
                 </tr>
               ))}
             </tbody>

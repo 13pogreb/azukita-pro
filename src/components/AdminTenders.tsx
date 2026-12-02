@@ -173,7 +173,7 @@ export default function AdminTenders() {
         <div className="text-sm text-zinc-500">Тендеров пока нет.</div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[760px]">
+          <table className="m-cards w-full text-sm md:min-w-[760px]">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                 <th className="py-3 pr-4">Событие</th>
@@ -191,21 +191,21 @@ export default function AdminTenders() {
                 const s = effectiveStatus(r.tender)
                 return (
                   <tr key={r.tender.id} className="border-b border-zinc-800/60 align-top">
-                    <td className="py-3 pr-4">
+                    <td data-full="" className="py-3 pr-4">
                       <div className="text-zinc-200">{r.tender.category}</div>
                       <div className="text-xs text-zinc-500">
                         {formatEventDate(r.tender.event_date)} · {r.tender.location}
                       </div>
                     </td>
-                    <td className="py-3 pr-4 text-zinc-300">{r.clientName}</td>
-                    <td className="py-3 pr-4 text-zinc-300">{formatEuro(r.tender.budget)}</td>
-                    <td className="py-3 pr-4 text-zinc-300">{r.offers}</td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Клиент" className="py-3 pr-4 text-zinc-300">{r.clientName}</td>
+                    <td data-label="Бюджет" className="py-3 pr-4 text-zinc-300">{formatEuro(r.tender.budget)}</td>
+                    <td data-label="Откликов" className="py-3 pr-4 text-zinc-300">{r.offers}</td>
+                    <td data-label="Статус" className="py-3 pr-4">
                       <span className={`inline-block px-2.5 py-1 rounded-full border text-[10px] ${TENDER_STATUS_STYLES[s]}`}>
                         {TENDER_STATUS_LABELS[s]}
                       </span>
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Исполнитель и цена" className="py-3 pr-4">
                       {r.price !== null ? (
                         <>
                           <Link href={`/specialist/${r.winnerId}`} className="text-zinc-200 hover:text-amber-300">
@@ -217,7 +217,7 @@ export default function AdminTenders() {
                         <span className="text-zinc-600">—</span>
                       )}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Комиссия" className="py-3 pr-4">
                       {r.price !== null ? (
                         <>
                           <div className="text-zinc-200">{formatEuro((r.price * TENDER_COMMISSION_PERCENT) / 100)}</div>
@@ -229,12 +229,12 @@ export default function AdminTenders() {
                         <span className="text-zinc-600">—</span>
                       )}
                     </td>
-                    <td className="py-3 text-right whitespace-nowrap space-x-3">
-                      <Link href={`/tenders/${r.tender.id}`} className="text-xs text-amber-400 hover:text-amber-300">
+                    <td data-actions="" className="py-3 text-right whitespace-nowrap space-x-3">
+                      <Link href={`/tenders/${r.tender.id}`} className="inline-block py-2 text-xs text-amber-400 hover:text-amber-300">
                         Открыть
                       </Link>
                       {s === 'open' && (
-                        <button type="button" onClick={() => cancel(r.tender.id)} className="text-xs text-zinc-500 hover:text-red-400">
+                        <button type="button" onClick={() => cancel(r.tender.id)} className="py-2 text-xs text-zinc-500 hover:text-red-400">
                           Отменить
                         </button>
                       )}

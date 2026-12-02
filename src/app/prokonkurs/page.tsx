@@ -66,7 +66,7 @@ export default function ProKonkursCatalog() {
       <div className="p-6 md:p-16 space-y-10 max-w-6xl mx-auto w-full">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
-            <Link href="/" className="text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
+            <Link href="/" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
               ← AZUKITA PRO
             </Link>
             <h1 className="text-4xl font-light tracking-wide text-amber-100 mt-3">ProKonkurs</h1>
