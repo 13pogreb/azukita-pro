@@ -549,14 +549,6 @@ export default function TenderPage({ params }: { params: Promise<{ id: string }>
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="px-4 py-6 md:p-16 space-y-8 max-w-3xl mx-auto w-full">
-        <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-6">
-          <Link href="/tenders" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-            ← Быстрый тендер
-          </Link>
-          <Link href="/dashboard" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-            Личный кабинет
-          </Link>
-        </div>
         <Suspense fallback={<div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-24">Загрузка...</div>}>
           <TenderContent params={params} />
         </Suspense>

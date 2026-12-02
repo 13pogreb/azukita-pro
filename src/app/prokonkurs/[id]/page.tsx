@@ -86,14 +86,6 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
-          <Link href={base} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            {isCourse ? '← Все курсы' : '← Все конкурсы'}
-          </Link>
-          <Link href={`${base}/my`} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            Мои покупки →
-          </Link>
-        </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl overflow-hidden shadow-2xl">
           {product.preview_image_url && (

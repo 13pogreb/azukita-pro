@@ -1,7 +1,6 @@
 'use client'
 
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
-import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
@@ -751,12 +750,6 @@ export default function DashboardPage() {
     }
   }
 
-  // Выход из аккаунта
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    window.location.href = '/auth'
-  }
-
   // Сразу записывает поля профиля в базу и проверяет, что строка действительно обновилась
   const persistProfileFields = async (fields: Record<string, unknown>) => {
     if (!userId) throw new Error('Пользователь не авторизован')
@@ -949,59 +942,6 @@ export default function DashboardPage() {
                 , и мы переведём аккаунт в специалисты.
               </p>
             )}
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {profile.role === 'specialist' && (
-              <Link
-                href="/dashboard/crm"
-                className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-medium transition"
-              >
-                CRM: мои клиенты
-              </Link>
-            )}
-            <Link
-              href="/tenders"
-              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
-            >
-              {profile.role === 'specialist' ? '⚡ Лента тендеров' : '⚡ Быстрый тендер'}
-            </Link>
-            <Link
-              href="/planner"
-              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
-            >
-              🎉 Планер праздника
-            </Link>
-            <Link
-              href="/prokonkurs/my"
-              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
-            >
-              {profile.role === 'specialist' ? 'ProKonkurs: мои товары' : 'ProKonkurs: покупки'}
-            </Link>
-            <Link
-              href="/courses/my"
-              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
-            >
-              🎓 Обучение: мои курсы
-            </Link>
-            <Link
-              href="/rules"
-              className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
-            >
-              Правила
-            </Link>
-            <Link
-              href="/"
-              className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
-            >
-              На главный сайт
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="px-5 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-full text-xs uppercase tracking-wider transition"
-            >
-              Выйти
-            </button>
           </div>
         </div>
 
@@ -1765,7 +1705,14 @@ export default function DashboardPage() {
           <div className="bg-zinc-900 md:border border-zinc-800 rounded-none md:rounded-3xl max-w-lg w-full h-[100dvh] md:h-[600px] md:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative">
             {/* Шапка чата */}
             <div className="p-4 md:p-5 border-b border-zinc-800 flex justify-between items-center gap-3 bg-zinc-950">
-              <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveChatRequest(null)}
+                className="md:hidden shrink-0 px-3 py-2 -ml-1 rounded-full border border-zinc-800 text-xs uppercase tracking-wider text-zinc-200"
+              >
+                ← Назад
+              </button>
+              <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-medium text-amber-100 truncate">
                   {activeChatRequest.specialist_id === userId
                     ? `Чат с клиентом: ${activeChatRequest.client_name}`
@@ -1783,7 +1730,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setActiveChatRequest(null)}
                 aria-label="Закрыть чат"
-                className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 text-lg"
+                className="hidden md:flex shrink-0 w-11 h-11 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 text-lg"
               >
                 ✕
               </button>

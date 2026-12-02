@@ -258,10 +258,7 @@ export default function PlannerPage() {
       <div className="px-4 py-6 md:px-10 md:py-12 space-y-8 max-w-6xl mx-auto w-full">
         <header className="flex flex-col md:flex-row md:items-end justify-between border-b border-zinc-800 pb-6 gap-5">
           <div>
-            <Link href="/" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-              ← AZUKITA PRO
-            </Link>
-            <div className="flex flex-wrap items-center gap-3 mt-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100">🎉 Планер праздника</h1>
               <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] uppercase tracking-widest">
                 бесплатно

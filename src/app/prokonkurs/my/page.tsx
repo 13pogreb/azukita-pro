@@ -237,14 +237,6 @@ export default function MyProKonkurs() {
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
-          <Link href={base} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            {isCourse ? '← Все курсы' : '← Каталог ProKonkurs'}
-          </Link>
-          <Link href="/dashboard" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            Личный кабинет →
-          </Link>
-        </div>
         <h1 className="text-3xl font-light text-amber-100">{isCourse ? 'Моё обучение' : 'Мой ProKonkurs'}</h1>
 
         {error && <div className="text-red-400 text-sm">{error}</div>}
