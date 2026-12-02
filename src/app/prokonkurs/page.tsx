@@ -67,10 +67,7 @@ export default function ProKonkursCatalog() {
       <div className="p-6 md:p-16 space-y-10 max-w-6xl mx-auto w-full">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
-            <Link href="/" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-              ← AZUKITA PRO
-            </Link>
-            <h1 className="text-4xl font-light tracking-wide text-amber-100 mt-3">ProKonkurs</h1>
+            <h1 className="text-4xl font-light tracking-wide text-amber-100">ProKonkurs</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Конкурсы, сценарии и интерактивы от ведущих
             </p>
@@ -81,12 +78,6 @@ export default function ProKonkursCatalog() {
               className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
             >
               Мои покупки и товары
-            </Link>
-            <Link
-              href="/dashboard"
-              className="px-6 py-3 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
-            >
-              Личный кабинет
             </Link>
           </div>
         </div>

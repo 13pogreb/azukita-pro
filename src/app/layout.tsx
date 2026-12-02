@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import SiteHeader from '@/components/nav/SiteHeader'
+import PageNav from '@/components/nav/PageNav'
+import { HeaderFallback } from '@/components/nav/HeaderFallback'
+import { Suspense } from 'react'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 
 const geistSans = Geist({
@@ -46,6 +50,12 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#0a0a0a] text-zinc-100">
         <GoogleAnalytics />
+        <Suspense fallback={<HeaderFallback />}>
+          <SiteHeader />
+        </Suspense>
+        <Suspense fallback={null}>
+          <PageNav />
+        </Suspense>
         {children}
       </body>
     </html>

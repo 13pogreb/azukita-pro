@@ -250,20 +250,6 @@ export default function SpecialistClient({
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
       <div className="max-w-4xl mx-auto space-y-10">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
-          >
-            ← Назад к каталогу
-          </Link>
-          <Link
-            href="/dashboard"
-            className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition"
-          >
-            Личный кабинет →
-          </Link>
-        </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import Footer from '@/components/Footer'
 
 export const metadata: Metadata = {
@@ -119,10 +118,7 @@ export default function RulesPage() {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="px-4 py-8 md:p-16 space-y-12 max-w-4xl mx-auto w-full">
         <header className="border-b border-zinc-800 pb-8">
-          <Link href="/" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-            ← AZUKITA PRO
-          </Link>
-          <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100 mt-3">Правила и возможности</h1>
+          <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100">Правила и возможности</h1>
           <p className="text-xs text-zinc-500 uppercase tracking-widest mt-2">Коротко и по делу: как работает сервис</p>
         </header>
 

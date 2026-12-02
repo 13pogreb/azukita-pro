@@ -401,9 +401,6 @@ export default function AdminPage() {
             <Link href="/dashboard" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
               Кабинет
             </Link>
-            <Link href="/" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
-              На главную сайт
-            </Link>
           </div>
         </div>
 

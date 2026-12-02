@@ -478,18 +478,6 @@ export default function SpecialistCrmPage() {
             <h1 className="text-2xl font-light tracking-wide text-amber-100">Мои клиенты</h1>
             <p className="text-xs text-zinc-400 uppercase tracking-widest mt-1">Кабинет специалиста · CRM</p>
           </div>
-          <nav className="flex flex-wrap gap-2" aria-label="Кабинет">
-            <Link href="/dashboard" className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider text-zinc-300 border border-zinc-800 hover:border-zinc-600 transition">
-              Профиль
-            </Link>
-            <span className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider bg-amber-400 text-zinc-950">CRM</span>
-            <Link href="/prokonkurs/my" className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider text-zinc-300 border border-zinc-800 hover:border-zinc-600 transition">
-              ProKonkurs
-            </Link>
-            <Link href="/courses/my" className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider text-zinc-300 border border-zinc-800 hover:border-zinc-600 transition">
-              Обучение
-            </Link>
-          </nav>
         </div>
 
         {tableMissing && (

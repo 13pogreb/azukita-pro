@@ -70,26 +70,17 @@ export default function CoursesCatalog() {
       <div className="p-6 md:p-16 space-y-10 max-w-6xl mx-auto w-full">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
-            <Link href="/" className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition">
-              ← AZUKITA PRO
-            </Link>
-            <h1 className="text-4xl font-light tracking-wide text-amber-100 mt-3">🎓 Обучение</h1>
+            <h1 className="text-4xl font-light tracking-wide text-amber-100">🎓 Обучение</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Онлайн и офлайн курсы от практиков ивент-индустрии
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap justify-center gap-3 w-full sm:w-auto">
             <Link
               href="/courses/my"
               className="px-6 py-3 text-center bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
             >
               Мои курсы
-            </Link>
-            <Link
-              href="/dashboard"
-              className="px-6 py-3 text-center bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
-            >
-              Личный кабинет
             </Link>
           </div>
         </div>
