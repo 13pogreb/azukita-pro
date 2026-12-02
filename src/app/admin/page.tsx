@@ -1,5 +1,6 @@
 'use client'
 
+import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
@@ -116,7 +117,7 @@ export default function AdminPage() {
 
       const { data: profilesData } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PROFILE_PUBLIC_COLUMNS)
         .order('created_at', { ascending: false })
 
       if (profilesData) setProfiles(profilesData as AdminProfile[])

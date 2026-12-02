@@ -1,5 +1,6 @@
 'use client'
 
+import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useCallback, useEffect, useState } from 'react'
 import { findContactFlags, MODERATION_FIELD_LABELS } from '@/lib/moderation'
@@ -94,7 +95,7 @@ export default function ModerationQueue({
 
   const load = useCallback(async () => {
     const [pendingRes, changesRes, servicesRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('role', 'specialist').eq('moderation_status', 'pending').order('created_at'),
+      supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('role', 'specialist').eq('moderation_status', 'pending').order('created_at'),
       supabase.from('profile_pending_changes').select('profile_id, changes, updated_at').order('updated_at'),
       supabase.from('services').select('*').eq('moderation_status', 'pending').order('created_at'),
     ])
@@ -110,12 +111,29 @@ export default function ModerationQueue({
     const ids = Array.from(new Set([...changeRows.map((c) => c.profile_id), ...serviceRows.map((s) => s.specialist_id)]))
     const owners: Record<string, QueueProfile> = {}
     if (ids.length > 0) {
-      const { data } = await supabase.from('profiles').select('*').in('id', ids)
-      ;((data || []) as QueueProfile[]).forEach((p) => (owners[p.id] = p))
+      const { data } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).in('id', ids)
+      ;((data || []) as unknown as QueueProfile[]).forEach((p) => (owners[p.id] = p))
+    }
+
+    // Телефон и e-mail закрыты в базе, администратор получает их отдельной функцией
+    const pendingProfiles = (pendingRes.data || []) as unknown as QueueProfile[]
+    const contactIds = Array.from(new Set([...pendingProfiles.map((p) => p.id), ...Object.keys(owners)]))
+    if (contactIds.length > 0) {
+      const { data: contacts } = await supabase.rpc('admin_profile_contacts', { p_ids: contactIds })
+      const byId: Record<string, { email: string | null; phone: string | null }> = {}
+      ;((contacts || []) as { id: string; email: string | null; phone: string | null }[]).forEach(
+        (c) => (byId[c.id] = c)
+      )
+      for (const p of [...pendingProfiles, ...Object.values(owners)]) {
+        if (byId[p.id]) {
+          p.email = byId[p.id].email
+          p.phone = byId[p.id].phone
+        }
+      }
     }
 
     setError('')
-    setNewProfiles((pendingRes.data || []) as QueueProfile[])
+    setNewProfiles(pendingProfiles)
     setChanged(
       changeRows
         .filter((c) => owners[c.profile_id])

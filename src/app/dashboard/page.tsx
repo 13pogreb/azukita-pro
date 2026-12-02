@@ -1,5 +1,6 @@
 'use client'
 
+import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
@@ -137,7 +138,7 @@ export default function DashboardPage() {
       // Загрузка профиля и роли
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PROFILE_PUBLIC_COLUMNS)
         .eq('id', user.id)
         .single()
 
