@@ -4,7 +4,7 @@ import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { LoyaltyBadge } from '@/components/Loyalty'
+import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
 
 export interface SpecialistProfile {
   id: string
@@ -314,6 +314,8 @@ export default function SpecialistClient({
               </p>
             </div>
           </div>
+
+          {loyaltyPercent != null && <CashbackBlock percent={loyaltyPercent} price={specialist.price} />}
 
           <div className="border-t border-zinc-800/80 pt-8 space-y-4">
             <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">О программе и услугах</h2>

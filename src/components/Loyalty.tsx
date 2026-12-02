@@ -295,7 +295,105 @@ export function LoyaltyBadge({ percent }: { percent: number }) {
       title={`Программа лояльности: ${percent}% от каждого заказа возвращается баллами. 1 балл = 1 € скидки у этого специалиста.`}
       className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30"
     >
-      💎 Баллы {percent}% за заказ
+      💰 {percent}% кэшбэк
     </span>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Кэшбэк: так программа лояльности называется для клиентов на публичных страницах
+// ---------------------------------------------------------------------------
+
+// Маленький значок в карточке каталога (размером как «✓ Проверен»)
+export function CashbackBadge({ percent }: { percent: number }) {
+  return (
+    <span
+      title={`Кэшбэк ${percent}%: вернётся баллами на следующий заказ у этого специалиста. 1 балл = 1 €.`}
+      className="bg-amber-500/15 text-amber-300 text-[10px] px-2.5 py-0.5 rounded-full border border-amber-500/40 inline-flex items-center gap-1 whitespace-nowrap shadow-sm font-medium"
+    >
+      💰 {percent}% кэшбэк
+    </span>
+  )
+}
+
+// Баннер на главной под шапкой
+export function CashbackBanner({ maxPercent, onShowCashback }: { maxPercent: number; onShowCashback?: () => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-zinc-900/70 to-zinc-900/40 px-6 py-6 md:px-10">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-5">
+        <div className="text-center md:text-left">
+          <div className="text-lg md:text-xl font-light text-amber-100">
+            💰 Кэшбэк до {maxPercent}% у специалистов AZUKITA
+          </div>
+          <p className="text-sm text-zinc-400 mt-1">Заказывайте снова и платите меньше.</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
+          >
+            {open ? 'Скрыть' : 'Как это работает'}
+          </button>
+          {onShowCashback && (
+            <button
+              type="button"
+              onClick={onShowCashback}
+              className="px-6 py-3 bg-zinc-950/80 border border-amber-500/40 hover:border-amber-400 text-amber-100 rounded-full text-xs uppercase tracking-wider transition"
+            >
+              Кто даёт кэшбэк
+            </button>
+          )}
+        </div>
+      </div>
+      {open && (
+        <ol className="grid gap-3 md:grid-cols-3 mt-5 text-sm">
+          {[
+            ['1', 'Выберите специалиста со значком «💰 кэшбэк»', 'Процент указан в карточке: от 1 до 20%.'],
+            ['2', 'Закажите и проведите праздник', 'Когда специалист отметит заказ выполненным, кэшбэк придёт баллами. 1 балл = 1 €.'],
+            ['3', 'Платите меньше в следующий раз', 'Потратьте баллы на новый заказ у того же специалиста. Баланс — в кабинете и в Telegram.'],
+          ].map(([n, title, text]) => (
+            <li key={n} className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 flex gap-3">
+              <span className="w-7 h-7 shrink-0 rounded-full bg-amber-500 text-zinc-950 font-bold flex items-center justify-center text-xs">
+                {n}
+              </span>
+              <span>
+                <span className="block text-amber-100">{title}</span>
+                <span className="block text-zinc-400 text-xs mt-1 leading-relaxed">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+// Блок на странице специалиста: «Закажете за 400 € и получите 80 € на следующий заказ»
+export function CashbackBlock({ percent, price }: { percent: number; price: string | null }) {
+  const example = parseAmount(price) || 500
+  const back = (example * percent) / 100
+  return (
+    <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-zinc-950 to-zinc-950 p-4 md:p-5 space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="text-2xl leading-none">💰</span>
+        <div>
+          <div className="text-amber-200 font-medium">Кэшбэк {percent}% у этого специалиста</div>
+          <div className="text-sm text-zinc-300 mt-0.5">
+            Закажете за {formatPoints(example)} € и получите{' '}
+            <span className="text-amber-300 font-semibold">{formatPoints(back)} €</span> на следующий заказ.
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {['1 балл = 1 €', 'Начисляется после заказа', 'Видно в Telegram'].map((t) => (
+          <span key={t} className="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
