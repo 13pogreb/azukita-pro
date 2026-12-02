@@ -334,7 +334,7 @@ export default function CrmPage() {
               href="/admin/prokonkurs"
               className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
             >
-              ProKonkurs
+              ProKonkurs и Обучение
             </Link>
             <Link
               href="/admin"

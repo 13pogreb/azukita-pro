@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/prokonkurs`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/tenders`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/rules`, changeFrequency: 'monthly', priority: 0.4 },
     ...specialists.map((s) => ({
@@ -17,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     ...products.map((p) => ({
-      url: `${SITE_URL}/prokonkurs/${p.id}`,
+      url: `${SITE_URL}/${p.kind === 'course' ? 'courses' : 'prokonkurs'}/${p.id}`,
       lastModified: new Date(p.created_at),
       changeFrequency: 'monthly' as const,
       priority: 0.5,

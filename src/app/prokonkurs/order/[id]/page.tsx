@@ -3,18 +3,22 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
   PK_STATUS_LABEL,
   PK_STATUS_STYLE,
   formatPrice,
   notifyPk,
   pkError,
+  productHref,
+  sectionBase,
   type PkMessage,
   type PkOrder,
 } from '@/lib/prokonkurs'
 
 function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const pathname = usePathname()
   const supabase = useMemo(
     () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
     []
@@ -159,7 +163,7 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 p-6">
         <div className="text-red-400 text-sm">{error}</div>
-        <Link href="/prokonkurs/my" className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
+        <Link href={`${pathname?.startsWith('/courses') ? '/courses' : '/prokonkurs'}/my`} className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
           Мои заказы
         </Link>
       </div>
@@ -167,6 +171,8 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const isBuyer = userId === order.buyer_id
+  const isCourse = order.product_kind === 'course'
+  const base = sectionBase(order.product_kind)
   const isSeller = userId === order.seller_id
   const open = order.status === 'pending_payment' || order.status === 'payment_sent'
   const canChat = isBuyer || isSeller
@@ -177,11 +183,11 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-12">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/prokonkurs/my" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
+          <Link href={`${base}/my`} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
             ← Мои заказы
           </Link>
-          <Link href="/prokonkurs" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            ProKonkurs →
+          <Link href={base} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
+            {isCourse ? 'Обучение →' : 'ProKonkurs →'}
           </Link>
         </div>
 
@@ -191,7 +197,7 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
               <p className="text-[10px] uppercase tracking-widest text-zinc-500">
                 Заказ от {new Date(order.created_at).toLocaleDateString('ru-RU')}
               </p>
-              <Link href={`/prokonkurs/${order.product_id}`} className="text-2xl font-light text-amber-100 hover:text-amber-300">
+              <Link href={productHref(order.product_kind, order.product_id)} className="text-2xl font-light text-amber-100 hover:text-amber-300">
                 {order.product_title}
               </Link>
               <p className="text-sm text-zinc-400 mt-1">
@@ -210,7 +216,11 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
           {order.status === 'paid' && materialUrl ? (
             <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 space-y-3">
               <p className="text-sm text-emerald-200">
-                {isBuyer ? '🎉 Оплата подтверждена! Ваш материал:' : 'Материал открыт покупателю:'}
+                {isBuyer
+                  ? isCourse
+                    ? '🎉 Оплата подтверждена! Доступ к курсу:'
+                    : '🎉 Оплата подтверждена! Ваш материал:'
+                  : 'Ссылка открыта покупателю:'}
               </p>
               <a
                 href={materialUrl}
@@ -218,19 +228,29 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
                 rel="noopener noreferrer"
                 className="inline-block px-6 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs uppercase tracking-widest"
               >
-                Открыть материал
+                {isCourse ? 'Открыть курс' : 'Открыть материал'}
               </a>
               <p className="text-xs text-zinc-400 break-all">{materialUrl}</p>
             </div>
+          ) : order.status === 'paid' && isCourse ? (
+            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-sm text-emerald-200">
+              {isBuyer
+                ? '🎉 Оплата подтверждена, вы записаны на курс! Адрес, время и детали автор пришлёт в чате ниже.'
+                : 'Оплата подтверждена. Напишите ученику в чате адрес, время и все детали курса.'}
+            </div>
           ) : isBuyer && open ? (
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-zinc-300 space-y-1">
-              <p>🔒 Ссылка на материал откроется здесь сразу после того, как продавец подтвердит оплату.</p>
+              <p>
+                {isCourse
+                  ? '🔒 Доступ к курсу и все детали откроются здесь сразу после того, как автор подтвердит оплату.'
+                  : '🔒 Ссылка на материал откроется здесь сразу после того, как продавец подтвердит оплату.'}
+              </p>
               <p className="text-zinc-500 text-xs">
                 Договоритесь об оплате в чате ниже, переведите деньги продавцу и нажмите «Я оплатил».
               </p>
             </div>
           ) : (isSeller || !isBuyer) && materialUrl && open ? (
-            <p className="text-xs text-zinc-500 break-all">Ссылка на материал (покупатель её пока не видит): {materialUrl}</p>
+            <p className="text-xs text-zinc-500 break-all">Ссылка (покупатель её пока не видит): {materialUrl}</p>
           ) : null}
 
           {/* Действия */}
@@ -254,7 +274,12 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
                   type="button"
                   disabled={busy}
                   onClick={() =>
-                    setStatus('paid', 'Подтвердите, что деньги поступили. Покупателю сразу откроется ссылка на материал.')
+                    setStatus(
+                      'paid',
+                      isCourse
+                        ? 'Подтвердите, что деньги поступили. Покупателю сразу откроется доступ к курсу.'
+                        : 'Подтвердите, что деньги поступили. Покупателю сразу откроется ссылка на материал.'
+                    )
                   }
                   className="px-6 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 font-bold text-xs uppercase tracking-widest"
                 >

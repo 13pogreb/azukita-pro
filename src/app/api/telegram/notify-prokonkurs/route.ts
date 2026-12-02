@@ -4,12 +4,13 @@ import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/t
 const COOLDOWN_MS = 5 * 60 * 1000
 const FRESH_MS = 10 * 60 * 1000
 
+// {s} — название раздела: «ProKonkurs» или «Обучение»
 const TEXTS = {
-  new_order: '🛒 У вас новый заказ в ProKonkurs на сайте AZUKITA PRO!\n\nОткройте заказ и напишите покупателю, как принять оплату.',
-  payment_sent: '💸 Покупатель отметил оплату заказа в ProKonkurs.\n\nПроверьте поступление и нажмите «Оплата получена».',
-  paid: '✅ Продавец подтвердил оплату. Материал по вашему заказу в ProKonkurs уже доступен!',
-  cancelled: '❌ Заказ в ProKonkurs отменён.',
-  message: '🔔 У вас новое сообщение по заказу в ProKonkurs на сайте AZUKITA PRO.',
+  new_order: '🛒 У вас новый заказ в разделе {s} на сайте AZUKITA PRO!\n\nОткройте заказ и напишите покупателю, как принять оплату.',
+  payment_sent: '💸 Покупатель отметил оплату заказа в разделе {s}.\n\nПроверьте поступление и нажмите «Оплата получена».',
+  paid: '✅ Автор подтвердил оплату. Доступ по вашему заказу в разделе {s} уже открыт!',
+  cancelled: '❌ Заказ в разделе {s} отменён.',
+  message: '🔔 У вас новое сообщение по заказу в разделе {s} на сайте AZUKITA PRO.',
 } as const
 type Event = keyof typeof TEXTS
 
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
 
   const { data: order } = await supabase
     .from('pk_orders')
-    .select('id, buyer_id, seller_id, status, created_at, payment_sent_at, paid_at, cancelled_at')
+    .select('*')
     .eq('id', orderId)
     .maybeSingle()
   if (!order || ![order.buyer_id, order.seller_id].includes(user.id)) {
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
     if (!last || !fresh(last.created_at)) return Response.json({ sent: false, reason: 'not_fresh' })
   }
 
+  const isCourse = order.product_kind === 'course'
   const recipientId = user.id === order.buyer_id ? order.seller_id : order.buyer_id
   const db = adminDb()
   const { data: link } = await db
@@ -87,9 +89,11 @@ export async function POST(request: NextRequest) {
   try {
     await telegramApi('sendMessage', {
       chat_id: link.chat_id,
-      text: TEXTS[event],
+      text: TEXTS[event].replace('{s}', isCourse ? '«Обучение»' : 'ProKonkurs'),
       reply_markup: {
-        inline_keyboard: [[{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/prokonkurs/order/${order.id}` }]],
+        inline_keyboard: [
+          [{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/${isCourse ? 'courses' : 'prokonkurs'}/order/${order.id}` }],
+        ],
       },
     })
   } catch (e) {

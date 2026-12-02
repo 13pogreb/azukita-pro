@@ -130,39 +130,43 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
-        {/* Шапка сайта */}
-        <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-6 py-10 md:px-12 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+        {/* Шапка сайта: название и «by МОЇ ЛЮДИ» сверху, под ними кнопки разделов */}
+        <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-5 py-6 md:px-12 md:py-10 flex flex-col justify-between gap-10">
           <WeddingVideo />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
-          <span className="absolute top-5 left-6 md:top-6 md:left-12 text-[10px] uppercase tracking-[0.3em] text-amber-200/70">
-            by МОЇ ЛЮДИ
-          </span>
-          <div className="relative text-center md:text-left">
-            <h1 className="text-4xl md:text-5xl font-light tracking-wide text-amber-100">AZUKITA PRO</h1>
-            <p className="text-xs text-zinc-400 uppercase tracking-widest mt-1">
-              Ивент-специалисты и артисты
-            </p>
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">AZUKITA PRO</h1>
+              <p className="text-[10px] md:text-xs text-zinc-300/80 uppercase tracking-widest mt-2">
+                Ивент-специалисты и артисты
+              </p>
+            </div>
+            <span className="shrink-0 pt-1.5 md:pt-2 text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] sm:tracking-[0.3em] text-amber-200/80 text-right whitespace-nowrap">
+              by МОЇ ЛЮДИ
+            </span>
           </div>
-          <div className="relative flex flex-wrap justify-center items-center gap-3">
-            <Link
-              href="/tenders"
-              className="px-6 py-3 bg-zinc-900/90 border border-amber-500/50 hover:border-amber-400 rounded-full text-xs uppercase tracking-wider text-amber-200 font-bold transition shadow-lg"
-            >
-              ⚡ Быстрый тендер
-            </Link>
-            <Link
-              href="/prokonkurs"
-              className="px-6 py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
-            >
-              🎲 ProKonkurs
-            </Link>
+          <nav aria-label="Разделы сайта" className="relative grid grid-cols-2 md:flex md:flex-wrap md:justify-center gap-2.5 md:gap-3">
+            {[
+              { href: '#catalog', label: '👥 Каталог' },
+              { href: '/tenders', label: '⚡ Тендеры' },
+              { href: '/prokonkurs', label: '🎲 ProKonkurs' },
+              { href: '/courses', label: '🎓 Обучение' },
+            ].map((b) => (
+              <Link
+                key={b.href}
+                href={b.href}
+                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg"
+              >
+                {b.label}
+              </Link>
+            ))}
             <Link
               href="/dashboard"
-              className="px-6 py-3 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition shadow-lg"
+              className="col-span-2 flex items-center justify-center px-6 py-3.5 md:py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
             >
               Личный кабинет
             </Link>
-          </div>
+          </nav>
         </div>
 
         {/* Блок партнерских акций */}
@@ -279,7 +283,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         </div>
 
         {/* Каталог специалистов */}
-        <div className="space-y-6">
+        <div id="catalog" className="space-y-6 scroll-mt-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="text-sm uppercase tracking-[0.2em] text-zinc-400 font-medium">
               Каталог специалистов

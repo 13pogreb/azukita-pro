@@ -3,12 +3,15 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { Suspense, use, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { formatPrice, notifyPk, pkError, type PkProduct } from '@/lib/prokonkurs'
+import { usePathname, useRouter } from 'next/navigation'
+import { formatPrice, notifyPk, orderHref, pkError, sectionBase, type PkProduct } from '@/lib/prokonkurs'
+
+// Одна страница и для конкурса ProKonkurs (/prokonkurs/[id]), и для курса (/courses/[id])
 
 function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = useMemo(
     () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
     []
@@ -52,7 +55,7 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
       return
     }
     notifyPk(data as string, 'new_order')
-    router.push(`/prokonkurs/order/${data}`)
+    router.push(orderHref(product?.kind, data as string))
   }
 
   if (loading) {
@@ -63,11 +66,13 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
     )
   }
 
+  const urlBase = pathname?.startsWith('/courses') ? '/courses' : '/prokonkurs'
+
   if (error || !product) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 p-6">
         <div className="text-red-400 text-sm">{error}</div>
-        <Link href="/prokonkurs" className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
+        <Link href={urlBase} className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
           В каталог
         </Link>
       </div>
@@ -75,15 +80,17 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const isOwn = userId === product.seller_id
+  const isCourse = product.kind === 'course'
+  const base = sectionBase(product.kind)
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
-          <Link href="/prokonkurs" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
-            ← Все конкурсы
+          <Link href={base} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
+            {isCourse ? '← Все курсы' : '← Все конкурсы'}
           </Link>
-          <Link href="/prokonkurs/my" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
+          <Link href={`${base}/my`} className="inline-block py-3 -my-3 text-xs uppercase tracking-widest text-zinc-400 hover:text-amber-400 transition">
             Мои покупки →
           </Link>
         </div>
@@ -98,8 +105,13 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
                 {product.category}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">
-                {product.format}
+                {isCourse ? (product.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн') : product.format}
               </span>
+              {product.city && (
+                <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">
+                  {product.city}
+                </span>
+              )}
               {!product.is_active && (
                 <span className="text-[10px] uppercase tracking-widest text-red-300 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/30">
                   Снят с продажи
@@ -124,10 +136,10 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
               <span className="text-3xl font-light text-amber-300">{formatPrice(product.price, product.currency)}</span>
               {isOwn ? (
                 <Link
-                  href="/prokonkurs/my"
+                  href={`${base}/my`}
                   className="px-8 py-3 rounded-full border border-zinc-700 text-xs uppercase tracking-widest text-zinc-300 hover:border-amber-500/50 text-center"
                 >
-                  Это ваш товар — редактировать
+                  {isCourse ? 'Это ваш курс — редактировать' : 'Это ваш товар — редактировать'}
                 </Link>
               ) : (
                 <button
@@ -136,13 +148,22 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
                   disabled={buying || !product.is_active}
                   className="px-10 py-3 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold text-xs uppercase tracking-widest"
                 >
-                  {buying ? 'Оформляем...' : userId ? 'Купить' : 'Войти и купить'}
+                  {buying
+                    ? 'Оформляем...'
+                    : isCourse
+                      ? userId
+                        ? 'Записаться'
+                        : 'Войти и записаться'
+                      : userId
+                        ? 'Купить'
+                        : 'Войти и купить'}
                 </button>
               )}
             </div>
             <p className="text-xs text-zinc-500 leading-relaxed">
-              Оплата идёт напрямую автору. После нажатия «Купить» откроется чат: автор напишет, как оплатить. Когда он
-              подтвердит оплату, ссылка на материал сразу появится на странице заказа.
+              {isCourse
+                ? 'Оплата идёт напрямую автору курса. После нажатия «Записаться» откроется чат: автор напишет, как оплатить. Когда он подтвердит оплату, доступ к курсу и все детали появятся на странице заказа.'
+                : 'Оплата идёт напрямую автору. После нажатия «Купить» откроется чат: автор напишет, как оплатить. Когда он подтвердит оплату, ссылка на материал сразу появится на странице заказа.'}
             </p>
           </div>
         </div>

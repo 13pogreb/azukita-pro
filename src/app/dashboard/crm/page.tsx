@@ -481,6 +481,9 @@ export default function SpecialistCrmPage() {
             <Link href="/prokonkurs/my" className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider text-zinc-300 border border-zinc-800 hover:border-zinc-600 transition">
               ProKonkurs
             </Link>
+            <Link href="/courses/my" className="px-4 py-2.5 rounded-full text-xs uppercase tracking-wider text-zinc-300 border border-zinc-800 hover:border-zinc-600 transition">
+              Обучение
+            </Link>
           </nav>
         </div>
 
