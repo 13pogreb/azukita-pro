@@ -25,6 +25,7 @@ interface CrmRequest {
   status: string | null
   created_at: string
   updated_at: string | null
+  loyalty_discount?: number | string | null // скидка баллами программы лояльности, €
 }
 
 interface CrmData {
@@ -66,10 +67,15 @@ function stageOf(r: CrmRequest, crm?: CrmData): Stage {
   return 'new'
 }
 
-function commissionOf(crm?: CrmData) {
+// Скидку баллами оплачивает специалист, поэтому комиссия считается от суммы после скидки
+function discountOf(r: CrmRequest) {
+  return Number(r.loyalty_discount || 0)
+}
+
+function commissionOf(crm: CrmData | undefined, discount = 0) {
   if (!crm?.deal_amount) return 0
   const pct = crm.commission_percent ?? DEFAULT_PERCENT
-  return Math.round(crm.deal_amount * pct) / 100
+  return Math.round(Math.max(crm.deal_amount - discount, 0) * pct) / 100
 }
 
 // Почему заявка «зависла» (пусто — всё в порядке)
@@ -292,7 +298,7 @@ export default function CrmPage() {
       }
       if (r.status === 'completed') {
         s.done++
-        const fee = commissionOf(c)
+        const fee = commissionOf(c, discountOf(r))
         if (!c?.deal_amount) noAmount++
         if (c?.commission_paid) {
           received += fee
@@ -528,7 +534,7 @@ export default function CrmPage() {
                             {(stage.id === 'done' || stage.id === 'paid') && (
                               <div className="text-[11px] text-emerald-400">
                                 {c?.deal_amount
-                                  ? `Комиссия: ${money(commissionOf(c))}`
+                                  ? `Комиссия: ${money(commissionOf(c, discountOf(r)))}${discountOf(r) > 0 ? ` · 💎 −${money(discountOf(r))} €` : ''}`
                                   : 'Сумма сделки не указана'}
                               </div>
                             )}
@@ -599,7 +605,7 @@ export default function CrmPage() {
                               {r.status === 'completed' ? (
                                 c?.deal_amount ? (
                                   <span className={c.commission_paid ? 'text-emerald-400' : 'text-violet-300'}>
-                                    {money(commissionOf(c))} {c.commission_paid ? '✓' : '(должен)'}
+                                    {money(commissionOf(c, discountOf(r)))} {c.commission_paid ? '✓' : '(должен)'}
                                   </span>
                                 ) : (
                                   <span className="text-zinc-500">не указана</span>
@@ -794,7 +800,9 @@ function RequestPanel({
 
   const amountNum = Number(amount.replace(',', '.').replace(/\s/g, ''))
   const percentNum = Number(percent.replace(',', '.'))
-  const fee = amountNum > 0 && percentNum >= 0 ? Math.round(amountNum * percentNum) / 100 : 0
+  const discount = discountOf(r)
+  const fee =
+    amountNum > 0 && percentNum >= 0 ? Math.round(Math.max(amountNum - discount, 0) * percentNum) / 100 : 0
 
   const save = async () => {
     setSaving(true)
@@ -899,7 +907,7 @@ function RequestPanel({
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Комиссия</div>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-400 space-y-1">
-              <span>Сумма сделки</span>
+              <span>{discount > 0 ? 'Сумма сделки (до скидки)' : 'Сумма сделки'}</span>
               <input
                 inputMode="decimal"
                 value={amount}
@@ -918,6 +926,12 @@ function RequestPanel({
               />
             </label>
           </div>
+          {discount > 0 && (
+            <div className="text-[11px] text-amber-300">
+              💎 Клиент списал {money(discount)} баллов (скидку оплачивает специалист). Комиссия считается от{' '}
+              {amountNum > 0 ? `${money(Math.max(amountNum - discount, 0))} €` : 'суммы после скидки'}.
+            </div>
+          )}
           <div className="flex items-center justify-between text-sm">
             <span className="text-zinc-400">
               К получению: <span className="text-emerald-400">{money(fee)}</span>
