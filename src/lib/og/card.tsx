@@ -16,22 +16,20 @@ export const OG_COLORS = {
 
 // Montserrat (SIL Open Font License) — нужен шрифт с кириллицей, встроенный её не содержит.
 export async function loadOgFonts() {
-  const dir = join(process.cwd(), 'src/lib/og')
+  // Пути записаны полностью, чтобы Vercel точно положил файлы шрифтов в сборку.
   // Латиница и кириллица лежат в разных файлах, поэтому у них разные имена (см. OG_FONT_FAMILY).
-  const files = [
-    ['montserrat-latin-300-normal.woff', 'Montserrat', 300],
-    ['montserrat-cyrillic-300-normal.woff', 'MontserratCyr', 300],
-    ['montserrat-latin-600-normal.woff', 'Montserrat', 600],
-    ['montserrat-cyrillic-600-normal.woff', 'MontserratCyr', 600],
-  ] as const
-  return Promise.all(
-    files.map(async ([file, name, weight]) => ({
-      name,
-      data: await readFile(join(dir, file)),
-      weight,
-      style: 'normal' as const,
-    }))
-  )
+  const [latin300, cyr300, latin600, cyr600] = await Promise.all([
+    readFile(join(process.cwd(), 'src/lib/og/montserrat-latin-300-normal.woff')),
+    readFile(join(process.cwd(), 'src/lib/og/montserrat-cyrillic-300-normal.woff')),
+    readFile(join(process.cwd(), 'src/lib/og/montserrat-latin-600-normal.woff')),
+    readFile(join(process.cwd(), 'src/lib/og/montserrat-cyrillic-600-normal.woff')),
+  ])
+  return [
+    { name: 'Montserrat', data: latin300, weight: 300 as const, style: 'normal' as const },
+    { name: 'MontserratCyr', data: cyr300, weight: 300 as const, style: 'normal' as const },
+    { name: 'Montserrat', data: latin600, weight: 600 as const, style: 'normal' as const },
+    { name: 'MontserratCyr', data: cyr600, weight: 600 as const, style: 'normal' as const },
+  ]
 }
 
 export function Brand({ size = 28 }: { size?: number }) {
