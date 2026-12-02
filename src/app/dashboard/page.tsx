@@ -727,6 +727,14 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            {profile.role === 'specialist' && (
+              <Link
+                href="/dashboard/crm"
+                className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-medium transition"
+              >
+                CRM: мои клиенты
+              </Link>
+            )}
             <Link
               href="/prokonkurs/my"
               className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
