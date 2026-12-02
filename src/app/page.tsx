@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
+import WeddingVideo from '@/components/WeddingVideo'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 
 const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
@@ -34,6 +35,8 @@ function parseNumericPrice(priceStr: string | null): number | null {
 }
 
 export default function Home() {
+  // Временный выбор варианта видео для превью (?v=1|2|3)
+
   const [specialists, setSpecialists] = useState<SpecialistCard[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -126,17 +129,19 @@ export default function Home() {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
         {/* Шапка сайта */}
-        <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
-          <div>
+        <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-6 py-10 md:px-12 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+          <WeddingVideo />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
+          <div className="relative text-center md:text-left">
             <span className="text-[10px] uppercase tracking-[0.3em] text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 font-medium">
               Costa Blanca Events by МОЇ ЛЮДИ
             </span>
-            <h1 className="text-4xl font-light tracking-wide text-amber-100 mt-3">AZUKITA PRO</h1>
+            <h1 className="text-4xl md:text-5xl font-light tracking-wide text-amber-100 mt-3">AZUKITA PRO</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Ивент-специалисты и артисты
             </p>
           </div>
-          <div className="flex flex-wrap justify-center items-center gap-3">
+          <div className="relative flex flex-wrap justify-center items-center gap-3">
             <Link
               href="/prokonkurs"
               className="px-6 py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
