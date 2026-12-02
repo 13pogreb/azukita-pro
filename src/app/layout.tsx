@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import { SITE_NAME, SITE_URL } from '@/lib/site'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -13,10 +14,24 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
+const DEFAULT_TITLE = 'AZUKITA PRO — ведущие, DJ и ивент-специалисты на Costa Blanca'
+const DEFAULT_DESCRIPTION =
+  'Ведущие, DJ, фотографы, видеографы, организаторы, декораторы и артисты на Costa Blanca: Аликанте, Бенидорм, Торревьеха. Подбор специалистов, пакеты услуг и заявки онлайн.'
+
 export const metadata: Metadata = {
-  title: 'AZUKITA PRO — Маркетплейс ивент-специалистов и артистов',
-  description:
-    'Ведущие, DJ, фотографы, видеографы, организаторы, декораторы и артисты на Costa Blanca. Подбор специалистов, пакеты услуг и заявки онлайн.',
+  metadataBase: new URL(SITE_URL),
+  title: { default: DEFAULT_TITLE, template: `%s | ${SITE_NAME}` },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'ru_RU',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: '/',
+  },
+  twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
 }
 
 export default function RootLayout({
