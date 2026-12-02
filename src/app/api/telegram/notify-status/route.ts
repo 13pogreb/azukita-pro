@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
 import { statusChangeText } from '@/lib/requestStatus'
+import { earnedForRequest } from '@/lib/server/loyaltyBot'
+import { formatPoints, pointsText } from '@/lib/loyalty'
 
 // Вызывается сайтом сразу после того, как участник заявки поменял её статус.
 // Сообщает второй стороне в Telegram новый статус (без личных данных).
@@ -39,10 +41,20 @@ export async function POST(request: NextRequest) {
   if (!link) return Response.json({ sent: false, reason: 'not_linked' })
 
   const forClient = recipientId === req.client_id
+
+  // Программа лояльности: сообщаем клиенту, сколько баллов начислено за выполненный заказ
+  let pointsNote = ''
+  if (forClient && req.status === 'completed') {
+    const earned = await earnedForRequest(db, req.id).catch(() => null)
+    if (earned && earned.points > 0) {
+      pointsNote = `\n\n💎 Вам начислено ${pointsText(earned.points)}. Баланс у этого специалиста: ${formatPoints(earned.balance)} € — их можно потратить на следующий заказ у него.`
+    }
+  }
+
   try {
     await telegramApi('sendMessage', {
       chat_id: link.chat_id,
-      text: statusChangeText(req.status, forClient) + '\n\nПодробности в личном кабинете.',
+      text: statusChangeText(req.status, forClient) + pointsNote + '\n\nПодробности в личном кабинете.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть заявки', url: `${request.nextUrl.origin}/dashboard` }]] },
     })
   } catch (e) {

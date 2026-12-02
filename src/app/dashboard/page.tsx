@@ -8,6 +8,14 @@ import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
+import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
+import {
+  orderAmount,
+  formatPoints,
+  pointsText,
+  type LoyaltyEntry,
+  type LoyaltyProgram,
+} from '@/lib/loyalty'
 
 interface RequestItem {
   id: string
@@ -23,6 +31,7 @@ interface RequestItem {
   message: string | null
   status: string
   created_at: string
+  loyalty_discount?: number | string | null
 }
 
 interface ServiceItem {
@@ -103,12 +112,43 @@ export default function DashboardPage() {
     linked: false,
   })
   const [telegramBusy, setTelegramBusy] = useState(false)
+
+  // Программа лояльности (если SQL ещё не запущен в Supabase, блоки просто не показываются)
+  const [loyaltyReady, setLoyaltyReady] = useState(false)
+  const [myLoyalty, setMyLoyalty] = useState<LoyaltyProgram | null>(null)
+  const [loyaltyEntries, setLoyaltyEntries] = useState<LoyaltyEntry[]>([])
+  const [loyaltyPrograms, setLoyaltyPrograms] = useState<Record<string, LoyaltyProgram>>({})
   const [telegramWaiting, setTelegramWaiting] = useState(false)
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
+
+  // Баллы: мои движения (как клиента и как специалиста) и настройки программ специалистов
+  const loadLoyalty = async (uid: string, specialistIds: string[]) => {
+    const [ledgerRes, programsRes] = await Promise.all([
+      supabase
+        .from('loyalty_ledger')
+        .select('*')
+        .or(`client_id.eq.${uid},specialist_id.eq.${uid}`)
+        .order('created_at', { ascending: false }),
+      supabase.from('loyalty_programs').select('specialist_id, enabled, percent').in('specialist_id', specialistIds),
+    ])
+    if (ledgerRes.error || programsRes.error) {
+      setLoyaltyReady(false)
+      return
+    }
+    setLoyaltyReady(true)
+    setLoyaltyEntries((ledgerRes.data || []) as LoyaltyEntry[])
+    const map: Record<string, LoyaltyProgram> = {}
+    ;((programsRes.data || []) as LoyaltyProgram[]).forEach((p) => {
+      map[p.specialist_id] = p
+    })
+    setLoyaltyPrograms(map)
+    setMyLoyalty(map[uid] || null)
+  }
+
 
   // Загружает статус проверки анкеты и изменения, которые ждут одобрения администратора
   const loadModeration = async (uid: string) => {
@@ -199,6 +239,8 @@ export default function DashboardPage() {
         })
         setSpecialistNames(map)
       }
+
+      await loadLoyalty(user.id, [...specialistIds, user.id])
 
       setLoading(false)
     }
@@ -412,6 +454,66 @@ export default function DashboardPage() {
     }
   }
 
+  const reloadLoyalty = async () => {
+    if (!userId) return
+    await loadLoyalty(userId, [...new Set([...requests.map((r) => r.specialist_id), userId])])
+  }
+
+  const handleSaveLoyalty = async (next: { enabled: boolean; percent: number }) => {
+    if (!userId) return false
+    const { data, error } = await supabase
+      .from('loyalty_programs')
+      .upsert({ specialist_id: userId, enabled: next.enabled, percent: next.percent }, { onConflict: 'specialist_id' })
+      .select('specialist_id, enabled, percent')
+      .single()
+    if (error || !data) {
+      alert('Не получилось сохранить программу лояльности: ' + (error?.message || 'попробуйте ещё раз'))
+      return false
+    }
+    setMyLoyalty(data as LoyaltyProgram)
+    setLoyaltyPrograms((prev) => ({ ...prev, [userId]: data as LoyaltyProgram }))
+    return true
+  }
+
+  // Клиент списывает баллы в заявке (0 — вернуть баллы)
+  const handleApplyPoints = async (req: RequestItem, points: number) => {
+    if (!userId) return false
+    const before = Number(req.loyalty_discount || 0)
+    const { data, error } = await supabase.rpc('loyalty_apply', {
+      p_request_id: req.id,
+      p_points: points,
+    })
+    if (error) {
+      alert(error.message)
+      return false
+    }
+    const discount = Number(data || 0)
+    setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, loyalty_discount: discount } : r)))
+    await reloadLoyalty()
+
+    // Пишем в чат заявки, чтобы специалист сразу увидел скидку (и получил уведомление в Telegram)
+    if (discount !== before) {
+      const body =
+        discount > 0
+          ? `💎 Клиент списал ${pointsText(discount)} по программе лояльности: скидка ${formatPoints(discount)} € в этой заявке.`
+          : '💎 Клиент вернул баллы: скидки по программе лояльности в этой заявке больше нет.'
+      const { data: saved } = await supabase
+        .from('messages')
+        .insert([{ request_id: req.id, sender_id: userId, receiver_id: req.specialist_id, body }])
+        .select('id')
+        .single()
+      if (saved?.id) {
+        fetch('/api/telegram/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messageId: saved.id }),
+          keepalive: true,
+        }).catch(() => {})
+      }
+    }
+    return true
+  }
+
   const handleUpdateRequestStatus = async (requestId: string, nextStatus: string) => {
     const target = requests.find((r) => r.id === requestId)
     // Цену предлагает только специалист; клиент меняет лишь статус (отмена)
@@ -419,6 +521,19 @@ export default function DashboardPage() {
     const customPrice = iAmSpecialist
       ? offeredPrices[requestId]?.trim() || null
       : target?.offered_price ?? null
+
+    // Программа лояльности: баллы считаются от цены, поэтому она должна быть указана цифрами
+    if (
+      nextStatus === 'completed' &&
+      iAmSpecialist &&
+      myLoyalty?.enabled &&
+      target?.client_id &&
+      orderAmount({ offered_price: customPrice, budget: target.budget }) == null
+    ) {
+      alert('Укажите итоговую цену заказа цифрами (например, 500), чтобы клиенту начислились баллы.')
+      return
+    }
+
     const { error } = await supabase
       .from('requests')
       .update({
@@ -438,6 +553,11 @@ export default function DashboardPage() {
         r.id === requestId ? { ...r, status: nextStatus, offered_price: customPrice } : r
       )
     )
+
+    // Статус влияет на баллы (начисление при «Выполнена», возврат при отмене)
+    if (loyaltyReady && ['completed', 'cancelled', 'rejected'].includes(nextStatus)) {
+      reloadLoyalty()
+    }
 
     // Сообщаем второй стороне в Telegram (если привязан); ошибки не мешают работе
     fetch('/api/telegram/notify-status', {
@@ -1110,6 +1230,29 @@ export default function DashboardPage() {
           </>
         )}
 
+        {/* Программа лояльности */}
+        {loyaltyReady && profile.role === 'specialist' && (
+          <LoyaltySettings
+            program={myLoyalty}
+            entries={loyaltyEntries.filter((e) => e.specialist_id === userId)}
+            clientNames={Object.fromEntries(
+              requests
+                .filter((r) => r.specialist_id === userId && r.client_id)
+                .map((r) => [r.client_id as string, r.client_name])
+            )}
+            onSave={handleSaveLoyalty}
+          />
+        )}
+        {loyaltyReady &&
+          (profile.role !== 'specialist' || loyaltyEntries.some((e) => e.client_id === userId)) && (
+            <MyPoints
+              entries={loyaltyEntries.filter((e) => e.client_id === userId)}
+              specialistNames={specialistNames}
+              programs={loyaltyPrograms}
+              telegramHint={telegram.available}
+            />
+          )}
+
         {/* Секция заявок, статусов и чатов */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
@@ -1276,6 +1419,23 @@ export default function DashboardPage() {
                           )}
                         </div>
                       </div>
+                    )}
+
+                    {loyaltyReady && (
+                      <RequestPoints
+                        req={req}
+                        iAmSpecialist={iAmSpecialist}
+                        available={
+                          Math.round(
+                            (loyaltyEntries
+                              .filter((e) => e.client_id === userId && e.specialist_id === req.specialist_id)
+                              .reduce((s, e) => s + Number(e.points || 0), 0) +
+                              Number(req.loyalty_discount || 0)) *
+                              100
+                          ) / 100
+                        }
+                        onApply={(points) => handleApplyPoints(req, points)}
+                      />
                     )}
 
                     {reviewForRequestId === req.id && (

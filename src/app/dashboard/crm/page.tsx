@@ -43,6 +43,7 @@ interface RequestDbRow {
   message: string | null
   status: string
   created_at: string
+  loyalty_discount?: number | string | null
 }
 
 interface Row {
@@ -56,6 +57,7 @@ interface Row {
   date: Date | null
   amount: number | null
   prepayment: number | null
+  discount: number // скидка баллами программы лояльности (списал клиент), €
   note: string
   stage: Stage
   waitingHours: number | null // сколько часов новая заявка ждёт ответа
@@ -195,6 +197,7 @@ export default function SpecialistCrmPage() {
         date: c.event_at ? new Date(c.event_at) : null,
         amount: c.amount == null ? null : Number(c.amount),
         prepayment: c.prepayment == null ? null : Number(c.prepayment),
+        discount: Number(req?.loyalty_discount || 0),
         note: c.note || '',
         stage: c.stage,
         waitingHours: waiting(req, c.stage),
@@ -222,6 +225,7 @@ export default function SpecialistCrmPage() {
           date,
           amount: parseMoney(r.offered_price) ?? parseMoney(r.budget),
           prepayment: null,
+          discount: Number(r.loyalty_discount || 0),
           note: r.message || '',
           stage,
           waitingHours: waiting(r, stage),
@@ -349,6 +353,7 @@ export default function SpecialistCrmPage() {
       date,
       amount: parseMoney(form.amount),
       prepayment: parseMoney(form.prepayment),
+      discount: 0, // не сохраняется: скидку баллами меняет только клиент в заявке
       note: form.note,
       stage: form.stage,
       waitingHours: null,
@@ -651,7 +656,10 @@ export default function SpecialistCrmPage() {
                           {stageLabel(r.stage)}
                         </span>
                       </td>
-                      <td data-label="Сумма" className="px-3 py-3.5 text-amber-100 whitespace-nowrap">{money(r.amount)}</td>
+                      <td data-label="Сумма" className="px-3 py-3.5 text-amber-100 whitespace-nowrap">
+                        {money(r.amount)}
+                        {r.discount > 0 && <div className="text-[11px] text-amber-300">💎 −{money(r.discount)} баллами</div>}
+                      </td>
                       <td data-label="Предоплата" className="px-3 py-3.5">
                         {r.prepayment ? (
                           <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-900/40 text-emerald-300">{money(r.prepayment)}</span>
@@ -729,6 +737,9 @@ export default function SpecialistCrmPage() {
                           <div className="font-medium">{r.name}</div>
                           <div className="text-sm text-amber-100 whitespace-nowrap">{money(r.amount)}</div>
                         </div>
+                        {r.discount > 0 && (
+                          <div className="text-[11px] text-amber-300">💎 Скидка баллами −{money(r.discount)}</div>
+                        )}
                         {r.event && <div className="text-sm text-zinc-300">{r.event}</div>}
                         <div className="text-xs text-zinc-400">{fmtDate(r.date)}</div>
                         <div className="flex justify-between items-center pt-2 border-t border-zinc-800 text-[11px]">

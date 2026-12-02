@@ -4,6 +4,7 @@ import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { LoyaltyBadge } from '@/components/Loyalty'
 
 export interface SpecialistProfile {
   id: string
@@ -83,6 +84,17 @@ export default function SpecialistClient({
       if (user) setCurrentUserId(user.id)
     })
   }, [])
+
+  // Программа лояльности специалиста (значок «Баллы X%»)
+  const [loyaltyPercent, setLoyaltyPercent] = useState<number | null>(null)
+  useEffect(() => {
+    supabase
+      .from('loyalty_programs')
+      .select('enabled, percent')
+      .eq('specialist_id', id)
+      .maybeSingle()
+      .then(({ data }) => setLoyaltyPercent(data?.enabled ? data.percent : null))
+  }, [id])
 
   useEffect(() => {
     if (initial) return
@@ -294,6 +306,7 @@ export default function SpecialistClient({
                     ✓ Проверен Azukita
                   </span>
                 )}
+                {loyaltyPercent != null && <LoyaltyBadge percent={loyaltyPercent} />}
               </div>
 
               <p className="text-emerald-400 font-bold text-lg pt-1 font-mono">
