@@ -725,7 +725,13 @@ export default function DashboardPage() {
                 : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/prokonkurs/my"
+              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
+            >
+              {profile.role === 'specialist' ? 'ProKonkurs: мои товары' : 'ProKonkurs: покупки'}
+            </Link>
             <Link
               href="/"
               className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
