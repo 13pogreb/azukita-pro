@@ -331,6 +331,12 @@ export default function CrmPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/admin/prokonkurs"
+              className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition"
+            >
+              ProKonkurs
+            </Link>
+            <Link
               href="/admin"
               className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
             >

@@ -136,7 +136,13 @@ export default function Home() {
               Ивент-специалисты и артисты
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap justify-center items-center gap-3">
+            <Link
+              href="/prokonkurs"
+              className="px-6 py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
+            >
+              🎲 ProKonkurs
+            </Link>
             <Link
               href="/dashboard"
               className="px-6 py-3 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition shadow-lg"
