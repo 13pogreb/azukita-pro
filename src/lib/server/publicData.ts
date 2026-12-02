@@ -145,13 +145,18 @@ export async function getPublicSpecialist(id: string): Promise<{
 }
 
 /** Активные товары ПроКонкурса для карты сайта и заголовков. */
-export async function getPublicPkProducts(): Promise<{ id: string; created_at: string }[]> {
+export async function getPublicPkProducts(): Promise<{ id: string; created_at: string; kind?: string }[]> {
   cacheLife('hours')
   const supabase = client()
   if (!supabase) return []
   try {
-    const { data } = await supabase.from('pk_products').select('id, created_at').eq('is_active', true)
-    return data || []
+    // select('*'), чтобы карта сайта работала и до запуска supabase/courses.sql (тогда поля kind ещё нет)
+    const { data } = await supabase.from('pk_products').select('*').eq('is_active', true)
+    return (data || []).map((p: { id: string; created_at: string; kind?: string }) => ({
+      id: p.id,
+      created_at: p.created_at,
+      kind: p.kind,
+    }))
   } catch {
     return []
   }

@@ -24,6 +24,7 @@ export default function ProKonkursCatalog() {
       const { data, error } = await supabase
         .from('pk_products')
         .select('*')
+        .eq('kind', 'konkurs')
         .eq('is_active', true)
         .order('created_at', { ascending: false })
       if (error) {

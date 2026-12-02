@@ -5,6 +5,35 @@ export const PK_FORMATS = ['Офлайн', 'Онлайн', 'Детский', 'С
 
 export const PK_COMMISSION = 0.1 // 10% платформе
 
+// Раздел «Обучение» использует те же таблицы и ту же схему покупки, что и ProKonkurs.
+// kind = 'konkurs' — конкурс ProKonkurs, kind = 'course' — курс.
+export type PkKind = 'konkurs' | 'course'
+
+export const COURSE_FORMATS = ['Онлайн', 'Офлайн']
+export const COURSE_DIRECTIONS = [
+  'Ведущий',
+  'DJ',
+  'Танцы',
+  'Музыка и вокал',
+  'Кальян',
+  'Кейтеринг и бар',
+  'Фото и видео',
+  'Декор и флористика',
+  'Организация событий',
+  'Другое',
+]
+
+// Адреса разделов: курсы открываются в /courses, конкурсы в /prokonkurs
+export function sectionBase(kind: PkKind | null | undefined) {
+  return kind === 'course' ? '/courses' : '/prokonkurs'
+}
+export function productHref(kind: PkKind | null | undefined, id: string) {
+  return `${sectionBase(kind)}/${id}`
+}
+export function orderHref(kind: PkKind | null | undefined, id: string) {
+  return `${sectionBase(kind)}/order/${id}`
+}
+
 export type PkStatus = 'pending_payment' | 'payment_sent' | 'paid' | 'cancelled'
 
 export const PK_STATUS_LABEL: Record<PkStatus, string> = {
@@ -24,6 +53,8 @@ export const PK_STATUS_STYLE: Record<PkStatus, string> = {
 export interface PkProduct {
   id: string
   seller_id: string
+  kind?: PkKind
+  city?: string | null
   title: string
   category: string
   format: string
@@ -41,6 +72,7 @@ export interface PkOrder {
   product_id: string
   buyer_id: string
   seller_id: string
+  product_kind?: PkKind
   product_title: string
   price: number
   currency: string
@@ -85,6 +117,6 @@ export function notifyPk(orderId: string, event: PkEvent) {
 export function pkError(e: { message?: string } | null | undefined) {
   const m = e?.message || 'Неизвестная ошибка'
   if (m.includes('does not exist') || m.includes('schema cache'))
-    return 'Раздел ещё не включён: нужно выполнить скрипт supabase/prokonkurs.sql в Supabase.'
+    return 'Раздел ещё не включён: нужно выполнить скрипты supabase/prokonkurs.sql и supabase/courses.sql в Supabase.'
   return m
 }
