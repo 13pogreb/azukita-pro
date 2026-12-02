@@ -354,43 +354,22 @@ export default function AdminPage() {
   }
 
   // Безопасное удаление специалиста со сбросом связанных заявок и сообщений
+  // Полное удаление аккаунта: заявки, переписка, отзывы и сам вход (функция admin_delete_user в базе)
   const handleDeleteProfile = async (id: string) => {
-    if (!window.confirm('Вы уверены, что хотите полностью удалить этого специалиста?')) return
+    if (!window.confirm('Удалить этот аккаунт полностью? Анкета, входящие заявки и переписка будут удалены, войти в кабинет будет нельзя. Отменить нельзя.')) return
 
-    try {
-      const { data: requestsToDelete } = await supabase
-        .from('requests')
-        .select('id')
-        .eq('specialist_id', id)
-
-      if (requestsToDelete && requestsToDelete.length > 0) {
-        const requestIds = requestsToDelete.map(r => r.id)
-
-        await supabase
-          .from('messages')
-          .delete()
-          .in('request_id', requestIds)
-
-        await supabase
-          .from('requests')
-          .delete()
-          .eq('specialist_id', id)
-      }
-
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', id)
-
-      if (profileError) throw profileError
-
-      setProfiles(profiles.filter(p => p.id !== id))
-      setRequests(requests.filter(r => r.specialist_id !== id))
-      alert('Анкета и все связанные данные успешно удалены')
-
-    } catch (error: unknown) {
-      alert('Ошибка при удалении: ' + getErrorMessage(error))
+    const { error } = await supabase.rpc('admin_delete_user', { p_id: id })
+    if (error) {
+      const hint = /admin_delete_user/.test(error.message)
+        ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-delete-user.sql)'
+        : ''
+      alert('Ошибка при удалении: ' + getErrorMessage(error) + hint)
+      return
     }
+
+    setProfiles((prev) => prev.filter((p) => p.id !== id))
+    setRequests((prev) => prev.filter((r) => r.specialist_id !== id))
+    alert('Аккаунт и все связанные данные удалены')
   }
 
   // В списке специалистов только специалисты; клиенты отдельным списком ниже
@@ -756,13 +735,22 @@ export default function AdminPage() {
                       </div>
                     )}
                   </div>
+                  <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => handleMakeSpecialist(p.id)}
-                    className="self-start md:self-auto px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                    className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                   >
                     Сделать специалистом
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteProfile(p.id)}
+                    className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                  >
+                    Удалить
+                  </button>
+                  </div>
                 </li>
               ))}
             </ul>
