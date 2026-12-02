@@ -145,6 +145,12 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
           </div>
           <div className="relative flex flex-wrap justify-center items-center gap-3">
             <Link
+              href="/tenders"
+              className="px-6 py-3 bg-zinc-900/90 border border-amber-500/50 hover:border-amber-400 rounded-full text-xs uppercase tracking-wider text-amber-200 font-bold transition shadow-lg"
+            >
+              ⚡ Быстрый тендер
+            </Link>
+            <Link
               href="/prokonkurs"
               className="px-6 py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
             >
@@ -161,6 +167,22 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
 
         {/* Блок партнерских акций */}
         <PromoScroll />
+
+        {/* Быстрый тендер */}
+        <Link
+          href="/tenders"
+          className="group flex flex-col md:flex-row items-center justify-between gap-5 rounded-3xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 via-zinc-900/60 to-zinc-900/40 px-6 py-6 md:px-10 hover:border-amber-500/50 transition"
+        >
+          <div className="text-center md:text-left">
+            <div className="text-lg font-light text-amber-100">⚡ Не хотите искать сами? Запустите быстрый тендер</div>
+            <p className="text-sm text-zinc-400 mt-1">
+              Укажите дату, город и бюджет — свободные специалисты пришлют свои предложения, а вы выберете лучшее.
+            </p>
+          </div>
+          <span className="shrink-0 px-6 py-3 bg-amber-500 group-hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
+            Запустить тендер
+          </span>
+        </Link>
 
         {/* Поиск и фильтры */}
         <div className="bg-zinc-900/40 p-6 md:p-8 rounded-3xl border border-zinc-800/80 space-y-6">

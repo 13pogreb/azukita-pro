@@ -6,6 +6,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import { uploadImage } from '@/lib/uploadImage'
 import ModerationQueue from '@/components/ModerationQueue'
+import AdminTenders from '@/components/AdminTenders'
 
 interface AdminProfile {
   id: string
@@ -376,6 +377,9 @@ export default function AdminPage() {
             <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               CRM заявок
             </Link>
+            <Link href="/tenders" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
+              Тендеры
+            </Link>
             <Link href="/admin/prokonkurs" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
               ProKonkurs
             </Link>
@@ -394,6 +398,9 @@ export default function AdminPage() {
             setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, moderation_status: status } : p)))
           }
         />
+
+        {/* Быстрые тендеры: сделки и комиссия */}
+        <AdminTenders />
 
         {/* БЛОК УПРАВЛЕНИЯ GOOGLE АНАЛИТИКОЙ И РЕКЛАМОЙ */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-8 backdrop-blur-sm space-y-6">
