@@ -72,6 +72,7 @@ export default function AdminPage() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
   const [requests, setRequests] = useState<AdminRequest[]>([])
   const [promos, setPromos] = useState<AdminPromo[]>([])
+  const [clientEmails, setClientEmails] = useState<Record<string, string>>({})
 
   // Переписка по заявкам (только просмотр, для контроля сделок)
   const [messageCounts, setMessageCounts] = useState<Record<string, number>>({})
@@ -122,7 +123,19 @@ export default function AdminPage() {
         .select(PROFILE_PUBLIC_COLUMNS)
         .order('created_at', { ascending: false })
 
-      if (profilesData) setProfiles(profilesData as AdminProfile[])
+      if (profilesData) {
+        setProfiles(profilesData as AdminProfile[])
+        // E-mail клиентов закрыт в базе, администратор получает его отдельной функцией
+        const clientIds = (profilesData as AdminProfile[]).filter((p) => p.role !== 'specialist').map((p) => p.id)
+        if (clientIds.length > 0) {
+          const { data: contacts } = await supabase.rpc('admin_profile_contacts', { p_ids: clientIds })
+          const map: Record<string, string> = {}
+          ;((contacts || []) as { id: string; email: string | null }[]).forEach((c) => {
+            if (c.email) map[c.id] = c.email
+          })
+          setClientEmails(map)
+        }
+      }
 
       const { data: requestsData } = await supabase
         .from('requests')
@@ -327,6 +340,19 @@ export default function AdminPage() {
     if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_top: newStatus } : p))
   }
 
+  // Перевод аккаунта клиента в специалисты (если человек по ошибке выбрал «Клиент» при регистрации).
+  // Анкета получает статус «Не заполнена»: специалист заполняет её в кабинете, и она уходит на проверку.
+  const handleMakeSpecialist = async (id: string) => {
+    if (!confirm('Сделать этот аккаунт специалистом? Человек увидит в кабинете анкету специалиста и сможет отправить её на проверку.')) return
+    const changes = { role: 'specialist', moderation_status: 'draft', is_verified: false, is_active: true }
+    const { error } = await supabase.from('profiles').update(changes).eq('id', id)
+    if (error) {
+      alert('Не получилось: ' + error.message)
+      return
+    }
+    setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...changes } : p)))
+  }
+
   // Безопасное удаление специалиста со сбросом связанных заявок и сообщений
   const handleDeleteProfile = async (id: string) => {
     if (!window.confirm('Вы уверены, что хотите полностью удалить этого специалиста?')) return
@@ -366,6 +392,10 @@ export default function AdminPage() {
       alert('Ошибка при удалении: ' + getErrorMessage(error))
     }
   }
+
+  // В списке специалистов только специалисты; клиенты отдельным списком ниже
+  const specialistProfiles = profiles.filter((p) => p.role === 'specialist')
+  const clientProfiles = profiles.filter((p) => p.role !== 'specialist')
 
   if (loading) {
     return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">Загрузка панели админа...</div>
@@ -616,7 +646,7 @@ export default function AdminPage() {
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Специалисты платформы</h2>
-            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {profiles.length}</span>
+            <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">Всего: {specialistProfiles.length}</span>
           </div>
 
           <div className="overflow-x-auto">
@@ -630,7 +660,7 @@ export default function AdminPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
-                {profiles.map((p) => {
+                {specialistProfiles.map((p) => {
                   const isActive = p.is_active !== false
                   const isVerified = p.is_verified === true
                   const isTop = p.is_top === true
@@ -700,6 +730,43 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        {/* Клиенты */}
+        <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Клиенты</h2>
+            <span className="text-xs px-3 py-1 bg-zinc-800 text-zinc-400 rounded-full border border-zinc-700">Всего: {clientProfiles.length}</span>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Если специалист при регистрации случайно выбрал «Клиент», нажмите «Сделать специалистом». Ему откроется анкета специалиста, и после заполнения она придёт к вам на проверку.
+          </p>
+          {clientProfiles.length === 0 ? (
+            <div className="text-center py-4 text-zinc-500 text-xs uppercase tracking-widest">Клиентов пока нет</div>
+          ) : (
+            <ul className="divide-y divide-zinc-800/60">
+              {clientProfiles.map((p) => (
+                <li key={p.id} className="py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                  <div>
+                    <div className="text-sm text-amber-100">{p.full_name || 'Без имени'}</div>
+                    {clientEmails[p.id] && <div className="text-xs text-zinc-400">{clientEmails[p.id]}</div>}
+                    {p.created_at && (
+                      <div className="text-xs text-zinc-500">
+                        Зарегистрирован {new Date(p.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleMakeSpecialist(p.id)}
+                    className="self-start md:self-auto px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                  >
+                    Сделать специалистом
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Все заявки */}
