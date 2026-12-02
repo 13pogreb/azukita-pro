@@ -100,6 +100,14 @@ export default function DashboardPage() {
     description: '',
   })
   const [creatingService, setCreatingService] = useState(false)
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null)
+  const [editService, setEditService] = useState({
+    title: '',
+    city: '',
+    price_label: '',
+    description: '',
+  })
+  const [savingService, setSavingService] = useState(false)
 
   // Состояния для заявок, статусов, отзывов и чата
   const [requests, setRequests] = useState<RequestItem[]>([])
@@ -458,6 +466,54 @@ export default function DashboardPage() {
       setServices((prev) =>
         prev.map((s) => (s.id === service.id ? { ...s, is_active: nextActive } : s))
       )
+    }
+  }
+
+  const startEditService = (service: ServiceItem) => {
+    setEditingServiceId(service.id)
+    setEditService({
+      title: service.title || '',
+      city: service.city || '',
+      price_label: service.price_label || '',
+      description: service.description || '',
+    })
+  }
+
+  const cancelEditService = () => {
+    setEditingServiceId(null)
+  }
+
+  const handleSaveService = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingServiceId || !editService.title.trim()) return
+
+    setSavingService(true)
+    try {
+      const { data, error } = await supabase
+        .from('services')
+        .update({
+          title: editService.title.trim(),
+          city: editService.city.trim() || 'Costa Blanca',
+          price_label: editService.price_label.trim() || 'По запросу',
+          description: editService.description.trim() || null,
+        })
+        .eq('id', editingServiceId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      if (data) {
+        setServices((prev) =>
+          prev.map((s) => (s.id === editingServiceId ? (data as ServiceItem) : s))
+        )
+      }
+      setEditingServiceId(null)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Ошибка сохранения пакета'
+      alert('Не получилось сохранить пакет: ' + msg)
+    } finally {
+      setSavingService(false)
     }
   }
 
@@ -1212,7 +1268,64 @@ export default function DashboardPage() {
 
               {services.length > 0 && (
                 <div className="space-y-3 pt-2">
-                  {services.map((srv) => (
+                  {services.map((srv) =>
+                    editingServiceId === srv.id ? (
+                    <form
+                      key={srv.id}
+                      onSubmit={handleSaveService}
+                      className="bg-zinc-950 border border-amber-500/40 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3"
+                    >
+                      <input
+                        type="text"
+                        required
+                        value={editService.title}
+                        onChange={(e) => setEditService({ ...editService, title: e.target.value })}
+                        placeholder="Название пакета"
+                        className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={editService.price_label}
+                        onChange={(e) => setEditService({ ...editService, price_label: e.target.value })}
+                        placeholder="Цена (например, от 600 €)"
+                        className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={editService.city}
+                        onChange={(e) => setEditService({ ...editService, city: e.target.value })}
+                        placeholder="Город / регион"
+                        className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                      />
+                      <textarea
+                        rows={8}
+                        value={editService.description}
+                        onChange={(e) => setEditService({ ...editService, description: e.target.value })}
+                        placeholder="Что входит в пакет..."
+                        className="md:col-span-3 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none resize-y"
+                      />
+                      <p className="md:col-span-3 text-xs text-zinc-500">
+                        После сохранения пакет снова уйдёт на проверку администратору.
+                      </p>
+                      <div className="md:col-span-3 flex items-center gap-2 justify-end">
+                        <button
+                          type="button"
+                          onClick={cancelEditService}
+                          disabled={savingService}
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                        >
+                          Отмена
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingService}
+                          className="px-4 py-2.5 md:px-4 md:py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs rounded-xl transition"
+                        >
+                          {savingService ? 'Сохранение...' : 'Сохранить'}
+                        </button>
+                      </div>
+                    </form>
+                    ) : (
                     <div
                       key={srv.id}
                       className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -1259,6 +1372,13 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
+                          onClick={() => startEditService(srv)}
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
+                        >
+                          Редактировать
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleToggleServiceActive(srv)}
                           className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                         >
@@ -1273,7 +1393,8 @@ export default function DashboardPage() {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    )
+                  )}
                 </div>
               )}
             </section>
