@@ -14,7 +14,7 @@ export default function AuthPage() {
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<'client' | 'specialist'>('client')
+  const [role, setRole] = useState<'client' | 'specialist' | null>(null)
   const [inviteCode, setInviteCode] = useState('')
   const [rulesAccepted, setRulesAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -47,6 +47,12 @@ export default function AuthPage() {
       }
 
       if (!isLogin) {
+        // Роль выбирают явно: раньше по умолчанию стоял «Клиент», и специалисты
+        // регистрировались клиентами, не заметив переключатель.
+        if (!role) {
+          throw new Error('Выберите, кто вы: клиент или специалист')
+        }
+
         if (!rulesAccepted) {
           throw new Error('Подтвердите, что ознакомились с правилами сервиса')
         }
@@ -89,7 +95,11 @@ export default function AuthPage() {
 
         if (authData.user) {
           setInviteCode('')
-          setMessage('Регистрация успешна! Теперь вы можете войти.')
+          setMessage(
+            role === 'specialist'
+              ? 'Регистрация успешна! Войдите и заполните анкету в личном кабинете. После сохранения она уйдёт на проверку администратору.'
+              : 'Регистрация успешна! Теперь вы можете войти.'
+          )
           setIsLogin(true)
         }
         return
@@ -142,6 +152,8 @@ export default function AuthPage() {
 
         <form onSubmit={handleAuth} className="space-y-4">
           {!isLogin && !isForgotPassword && (
+            <div className="space-y-2">
+            <p className="text-sm text-slate-300 text-center">Кто вы?</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -165,6 +177,14 @@ export default function AuthPage() {
               >
                 Специалист
               </button>
+            </div>
+            <p className="text-xs text-slate-500 text-center">
+              {role === 'specialist'
+                ? 'Вы предлагаете услуги на сайте. Нужен инвайт-код от администратора.'
+                : role === 'client'
+                ? 'Вы ищете и заказываете услуги специалистов.'
+                : 'Специалистам нужен инвайт-код от администратора.'}
+            </p>
             </div>
           )}
 

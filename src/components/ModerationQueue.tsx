@@ -88,16 +88,19 @@ export default function ModerationQueue({
   )
   const [loading, setLoading] = useState(true)
   const [newProfiles, setNewProfiles] = useState<QueueProfile[]>([])
+  // Специалисты, которые зарегистрировались, но ещё не сохранили анкету (статус draft)
+  const [drafts, setDrafts] = useState<QueueProfile[]>([])
   const [changed, setChanged] = useState<{ profile: QueueProfile; changes: Record<string, Json> }[]>([])
   const [services, setServices] = useState<(QueueService & { owner: string })[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    const [pendingRes, changesRes, servicesRes] = await Promise.all([
+    const [pendingRes, changesRes, servicesRes, draftsRes] = await Promise.all([
       supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('role', 'specialist').eq('moderation_status', 'pending').order('created_at'),
       supabase.from('profile_pending_changes').select('profile_id, changes, updated_at').order('updated_at'),
       supabase.from('services').select('*').eq('moderation_status', 'pending').order('created_at'),
+      supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('role', 'specialist').eq('moderation_status', 'draft').order('created_at', { ascending: false }),
     ])
 
     if (pendingRes.error || changesRes.error || servicesRes.error) {
@@ -117,14 +120,17 @@ export default function ModerationQueue({
 
     // Телефон и e-mail закрыты в базе, администратор получает их отдельной функцией
     const pendingProfiles = (pendingRes.data || []) as unknown as QueueProfile[]
-    const contactIds = Array.from(new Set([...pendingProfiles.map((p) => p.id), ...Object.keys(owners)]))
+    const draftProfiles = (draftsRes.data || []) as unknown as QueueProfile[]
+    const contactIds = Array.from(
+      new Set([...pendingProfiles.map((p) => p.id), ...draftProfiles.map((p) => p.id), ...Object.keys(owners)])
+    )
     if (contactIds.length > 0) {
       const { data: contacts } = await supabase.rpc('admin_profile_contacts', { p_ids: contactIds })
       const byId: Record<string, { email: string | null; phone: string | null }> = {}
       ;((contacts || []) as { id: string; email: string | null; phone: string | null }[]).forEach(
         (c) => (byId[c.id] = c)
       )
-      for (const p of [...pendingProfiles, ...Object.values(owners)]) {
+      for (const p of [...pendingProfiles, ...draftProfiles, ...Object.values(owners)]) {
         if (byId[p.id]) {
           p.email = byId[p.id].email
           p.phone = byId[p.id].phone
@@ -134,6 +140,7 @@ export default function ModerationQueue({
 
     setError('')
     setNewProfiles(pendingProfiles)
+    setDrafts(draftProfiles)
     setChanged(
       changeRows
         .filter((c) => owners[c.profile_id])
@@ -236,6 +243,33 @@ export default function ModerationQueue({
 
       {!loading && !error && total === 0 && (
         <div className="text-center py-6 text-zinc-500 text-xs uppercase tracking-widest">Новых анкет и изменений нет</div>
+      )}
+
+      {/* Зарегистрировались как специалисты, но анкету ещё не сохранили */}
+      {!loading && !error && drafts.length > 0 && (
+        <div className="border border-zinc-800 rounded-2xl p-5 space-y-3 bg-zinc-950/40">
+          <div>
+            <div className="text-[10px] uppercase tracking-widest text-zinc-400">
+              Зарегистрировались, но ещё не заполнили анкету: {drafts.length}
+            </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Проверять пока нечего. Анкета появится здесь сама, когда специалист заполнит её в кабинете и нажмёт «Сохранить».
+            </p>
+          </div>
+          <ul className="space-y-1.5">
+            {drafts.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span className="text-amber-100">{p.full_name || 'Без имени'}</span>
+                <span className="text-xs text-zinc-500">{p.email || 'e-mail не найден'}</span>
+                {p.created_at && (
+                  <span className="text-xs text-zinc-600">
+                    с {new Date(p.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* Новые анкеты */}

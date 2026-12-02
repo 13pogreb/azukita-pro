@@ -935,6 +935,20 @@ export default function DashboardPage() {
                 ? 'Управление вашим профилем, пакетами, фото и заявками'
                 : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
             </p>
+            {profile.role !== 'specialist' && (
+              <p className="text-xs text-zinc-500 mt-2">
+                Вы специалист и хотите разместить анкету?{' '}
+                <a
+                  href="https://wa.me/34641551245?text=Здравствуйте!%20Я%20специалист,%20но%20зарегистрировался%20как%20клиент%20на%20Azukita%20Pro.%20Переведите,%20пожалуйста,%20мой%20аккаунт%20в%20специалисты."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber-300 hover:text-amber-200 underline"
+                >
+                  Напишите администратору
+                </a>
+                , и мы переведём аккаунт в специалисты.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {profile.role === 'specialist' && (
