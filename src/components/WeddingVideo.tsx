@@ -28,8 +28,9 @@ export default function WeddingVideo({ className = '' }: { className?: string })
       poster="/video/hero-poster.jpg"
       aria-hidden="true"
     >
-      <source src="/video/hero.webm" type="video/webm" />
-      <source src="/video/hero.mp4" type="video/mp4" />
+      {/* На телефонах лёгкая версия 720p (~2.8 МБ), на компьютерах 1080p (~5.6 МБ) */}
+      <source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" />
+      <source src="/video/hero-1080.mp4" type="video/mp4" />
     </video>
   )
 }

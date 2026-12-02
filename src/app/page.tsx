@@ -36,13 +36,6 @@ function parseNumericPrice(priceStr: string | null): number | null {
 
 export default function Home() {
   // Временный выбор варианта видео для превью (?v=1|2|3)
-  // Главная сначала показывает экран загрузки, поэтому чтение URL здесь не ломает гидратацию
-  const [videoVariant, setVideoVariant] = useState(() => {
-    if (typeof window === 'undefined') return 1
-    const v = Number(new URLSearchParams(window.location.search).get('v'))
-    return v >= 1 && v <= 3 ? v : 1
-  })
-  const showVariantSwitch = typeof window !== 'undefined'
 
   const [specialists, setSpecialists] = useState<SpecialistCard[]>([])
   const [loading, setLoading] = useState(true)
@@ -136,19 +129,9 @@ export default function Home() {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
         {/* Шапка сайта */}
-        <div
-          className={
-            videoVariant === 1
-              ? 'relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-6 py-10 md:px-12 flex flex-col md:flex-row items-center md:items-end justify-between gap-6'
-              : 'flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6'
-          }
-        >
-          {videoVariant === 1 && (
-            <>
-              <WeddingVideo />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
-            </>
-          )}
+        <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-6 py-10 md:px-12 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+          <WeddingVideo />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
           <div className="relative text-center md:text-left">
             <span className="text-[10px] uppercase tracking-[0.3em] text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 font-medium">
               Costa Blanca Events by МОЇ ЛЮДИ
@@ -173,18 +156,6 @@ export default function Home() {
             </Link>
           </div>
         </div>
-
-        {videoVariant === 2 && (
-          <div className="relative overflow-hidden rounded-3xl border border-zinc-800 aspect-[4/5] sm:aspect-[16/9] md:aspect-[21/9]">
-            <WeddingVideo />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-amber-400">Costa Blanca</p>
-              <p className="text-2xl md:text-4xl font-light text-amber-50 mt-2">Свадьбы и праздники в Испании</p>
-              <p className="text-xs md:text-sm text-zinc-300 mt-2 max-w-md">Фотографы, ведущие, декораторы и артисты в одном месте</p>
-            </div>
-          </div>
-        )}
 
         {/* Блок партнерских акций */}
         <PromoScroll />
@@ -397,39 +368,9 @@ export default function Home() {
             </div>
           )}
         </div>
-        {videoVariant === 3 && (
-          <div className="relative overflow-hidden rounded-3xl border border-zinc-800 aspect-[4/5] sm:aspect-[16/9] md:aspect-[21/9]">
-            <WeddingVideo />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-amber-400">Costa Blanca</p>
-              <p className="text-2xl md:text-4xl font-light text-amber-50 mt-2">Свадьбы и праздники в Испании</p>
-              <p className="text-xs md:text-sm text-zinc-300 mt-2 max-w-md">Фотографы, ведущие, декораторы и артисты в одном месте</p>
-            </div>
-          </div>
-        )}
       </div>
 
       <Footer />
-
-      {showVariantSwitch && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex gap-1 bg-zinc-900/95 border border-amber-500/40 rounded-full p-1 shadow-xl">
-          {[1, 2, 3].map((n) => (
-            <button
-              key={n}
-              onClick={() => {
-                setVideoVariant(n)
-                window.history.replaceState(null, '', `?v=${n}`)
-              }}
-              className={`px-4 py-2 rounded-full text-xs uppercase tracking-wider ${
-                videoVariant === n ? 'bg-amber-500 text-zinc-950 font-bold' : 'text-zinc-300'
-              }`}
-            >
-              Вариант {n}
-            </button>
-          ))}
-        </div>
-      )}
     </main>
   )
 }
