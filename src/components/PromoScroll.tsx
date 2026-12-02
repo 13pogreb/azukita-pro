@@ -118,14 +118,14 @@ export default function PromoScroll() {
             <button
               type="button"
               onClick={() => scroll('left')}
-              className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
+              className="w-10 h-10 md:w-7 md:h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
             >
               ←
             </button>
             <button
               type="button"
               onClick={() => scroll('right')}
-              className="w-7 h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
+              className="w-10 h-10 md:w-7 md:h-7 rounded-full bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-center text-zinc-300 transition text-xs active:scale-95 shadow-md"
             >
               →
             </button>

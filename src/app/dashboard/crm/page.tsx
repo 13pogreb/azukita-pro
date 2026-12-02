@@ -598,7 +598,7 @@ export default function SpecialistCrmPage() {
             </div>
 
             <div className="bg-zinc-950 border border-zinc-800 rounded-3xl overflow-x-auto">
-              <table className="w-full min-w-[920px] text-sm">
+              <table className="m-cards w-full md:min-w-[920px] text-sm">
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wider text-zinc-400">
                     <th className="px-5 py-4 font-medium">Клиент</th>
@@ -625,13 +625,13 @@ export default function SpecialistCrmPage() {
                       onClick={() => openEdit(r)}
                       className="border-t border-zinc-900 hover:bg-zinc-900/60 cursor-pointer"
                     >
-                      <td className="px-5 py-3.5">
+                      <td data-full="" className="px-5 py-3.5">
                         <div className="font-medium">{r.name}</div>
                         <div className={`text-[11px] mt-0.5 ${r.source === 'site' ? 'text-amber-400' : 'text-zinc-500'}`}>
                           {r.source === 'site' ? 'с сайта' : 'добавлен вручную'}
                         </div>
                       </td>
-                      <td className="px-3 py-3.5 text-zinc-300 whitespace-nowrap">
+                      <td data-label="Телефон" className="px-3 py-3.5 text-zinc-300 whitespace-nowrap">
                         {r.phone ? (
                           <a href={`tel:${r.phone}`} onClick={(e) => e.stopPropagation()} className="hover:text-amber-300">
                             {r.phone}
@@ -640,23 +640,23 @@ export default function SpecialistCrmPage() {
                           '—'
                         )}
                       </td>
-                      <td className="px-3 py-3.5">{r.event || '—'}</td>
-                      <td className="px-3 py-3.5 text-zinc-300 whitespace-nowrap">{fmtDate(r.date)}</td>
-                      <td className="px-3 py-3.5">
+                      <td data-label="Событие" className="px-3 py-3.5">{r.event || '—'}</td>
+                      <td data-label="Дата" className="px-3 py-3.5 text-zinc-300 whitespace-nowrap">{fmtDate(r.date)}</td>
+                      <td data-label="Статус" className="px-3 py-3.5">
                         <span className="inline-flex items-center gap-1.5 text-xs text-zinc-300">
                           <span className={`w-2 h-2 rounded-full ${STAGES.find((s) => s.id === r.stage)?.dot}`} />
                           {stageLabel(r.stage)}
                         </span>
                       </td>
-                      <td className="px-3 py-3.5 text-amber-100 whitespace-nowrap">{money(r.amount)}</td>
-                      <td className="px-3 py-3.5">
+                      <td data-label="Сумма" className="px-3 py-3.5 text-amber-100 whitespace-nowrap">{money(r.amount)}</td>
+                      <td data-label="Предоплата" className="px-3 py-3.5">
                         {r.prepayment ? (
                           <span className="px-2.5 py-1 rounded-full text-xs bg-emerald-900/40 text-emerald-300">{money(r.prepayment)}</span>
                         ) : (
                           <span className="px-2.5 py-1 rounded-full text-xs bg-zinc-800 text-zinc-400">нет</span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-zinc-400 max-w-[220px] truncate">{r.note || ''}</td>
+                      <td data-label="Заметка" className="px-5 py-3.5 text-zinc-400 max-w-[220px] truncate">{r.note || ''}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -677,8 +677,11 @@ export default function SpecialistCrmPage() {
         {/* ---------- Доска ---------- */}
         {view === 'board' && (
           <div className="overflow-x-auto pb-2">
-            <p className="text-xs text-zinc-500 mb-3">Перетащите карточку в другую колонку, чтобы сменить статус.</p>
-            <div className="grid grid-cols-4 gap-3 min-w-[1000px]">
+            <p className="text-xs text-zinc-500 mb-3">
+              <span className="hidden md:inline">Перетащите карточку в другую колонку, чтобы сменить статус.</span>
+              <span className="md:hidden">Листайте колонки вбок. Статус меняется прямо в карточке.</span>
+            </p>
+            <div className="grid grid-cols-[repeat(4,82vw)] md:grid-cols-4 gap-3 md:min-w-[1000px] snap-x snap-mandatory md:snap-none">
               {STAGES.filter((s) => s.id !== 'cancelled').map((stage) => {
                 const cards = filtered.filter((r) => r.stage === stage.id)
                 const sum = cards.reduce((s, r) => s + (r.amount || 0), 0)
@@ -696,7 +699,7 @@ export default function SpecialistCrmPage() {
                       if (dragKey) changeStage(dragKey, stage.id)
                       setDragKey(null)
                     }}
-                    className={`rounded-3xl border p-3 min-h-[480px] flex flex-col gap-2.5 transition ${
+                    className={`snap-start rounded-3xl border p-3 min-h-[240px] md:min-h-[480px] flex flex-col gap-2.5 transition ${
                       dragOver === stage.id ? 'border-amber-400 bg-amber-500/5' : 'border-zinc-800 bg-zinc-950'
                     }`}
                   >
@@ -741,6 +744,21 @@ export default function SpecialistCrmPage() {
                                 : ''}
                           </span>
                         </div>
+                        {!tableMissing && (
+                          <select
+                            value={r.stage}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => changeStage(r.key, e.target.value as Stage)}
+                            aria-label="Сменить статус"
+                            className="md:hidden w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-zinc-200 focus:outline-none focus:border-amber-500/50"
+                          >
+                            {STAGES.map((st) => (
+                              <option key={st.id} value={st.id}>
+                                {st.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </article>
                     ))}
                   </section>

@@ -134,12 +134,12 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-6 py-10 md:px-12 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
           <WeddingVideo />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
+          <span className="absolute top-5 left-6 md:top-6 md:left-12 text-[10px] uppercase tracking-[0.3em] text-amber-200/70">
+            by МОЇ ЛЮДИ
+          </span>
           <div className="relative text-center md:text-left">
-            <span className="text-[10px] uppercase tracking-[0.3em] text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 font-medium">
-              Costa Blanca Events by МОЇ ЛЮДИ
-            </span>
-            <h1 className="text-4xl md:text-5xl font-light tracking-wide text-amber-100 mt-3">AZUKITA PRO</h1>
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
+            <h1 className="text-4xl md:text-5xl font-light tracking-wide text-amber-100">AZUKITA PRO</h1>
+            <p className="text-xs text-zinc-400 uppercase tracking-widest mt-1">
               Ивент-специалисты и артисты
             </p>
           </div>
@@ -198,20 +198,21 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-6 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-sm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-zinc-500 hover:text-zinc-300 text-sm"
+                aria-label="Очистить поиск"
               >
                 ✕
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap justify-center gap-3 w-full">
+          <div className="-mx-6 px-6 md:mx-0 md:px-0 flex flex-nowrap md:flex-wrap md:justify-center gap-2 md:gap-3 overflow-x-auto no-scrollbar snap-x scroll-px-6 md:scroll-px-0 py-1 w-auto md:w-full">
             {CATEGORIES.map((category) => (
               <button
                 type="button"
                 key={category}
                 onClick={() => setActiveCategory(category)}
-                className={`px-5 py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
+                className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
                   activeCategory === category
                     ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
                     : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-amber-500/50 hover:text-amber-100'
@@ -224,7 +225,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
             <button
               type="button"
               onClick={() => setOnlyVerified((prev) => !prev)}
-              className={`px-5 py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
+              className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
                 onlyVerified
                   ? 'bg-blue-500 text-white font-bold border-blue-500 shadow-md shadow-blue-500/20'
                   : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-blue-500/50 hover:text-blue-300'
@@ -240,7 +241,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               value={budgetFilter}
               onChange={(e) => setBudgetFilter(e.target.value as BudgetFilter)}
               aria-label="Фильтр по бюджету"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
+              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
             >
               <option value="all">Бюджет: любой</option>
               <option value="up_to_300">До 300 €</option>
@@ -252,7 +253,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Сортировка"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
+              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
             >
               <option value="default">Сортировка: ТОП и новые</option>
               <option value="price_asc">Цена: по возрастанию</option>

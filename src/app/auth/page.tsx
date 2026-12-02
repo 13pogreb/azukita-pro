@@ -199,7 +199,7 @@ export default function AuthPage() {
                     setIsForgotPassword(true)
                     setMessage('')
                   }}
-                  className="text-xs text-rose-400 hover:text-rose-300 transition"
+                  className="py-2 -my-2 text-xs text-rose-400 hover:text-rose-300 transition"
                 >
                   Забыли пароль?
                 </button>
@@ -230,7 +230,7 @@ export default function AuthPage() {
                 setIsForgotPassword(false)
                 setMessage('')
               }}
-              className="text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
             >
               ← Вернуться к входу
             </button>
@@ -241,7 +241,7 @@ export default function AuthPage() {
                 setIsLogin(!isLogin)
                 setMessage('')
               }}
-              className="text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
             >
               {isLogin ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
             </button>
