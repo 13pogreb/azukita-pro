@@ -3,7 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { uploadImage } from '@/lib/uploadImage'
+import { toJpeg, uploadImage } from '@/lib/uploadImage'
 import {
   PK_CATEGORIES,
   PK_FORMATS,
@@ -148,7 +148,8 @@ export default function MyProKonkurs() {
     if (!userId) return
     setUploading(true)
     try {
-      const url = await uploadImage(supabase, 'portfolio', file, userId)
+      // Хранилище обложек принимает только JPEG, поэтому PNG/WebP и т.п. сначала переводим в JPEG
+      const url = await uploadImage(supabase, 'portfolio', await toJpeg(file), userId)
       setForm((f) => (f ? { ...f, preview_image_url: url } : f))
     } catch (e) {
       alert('Не удалось загрузить обложку: ' + (e as Error).message)
@@ -316,7 +317,11 @@ export default function MyProKonkurs() {
                     <input
                       type="file"
                       accept="image/*,.heic,.heif"
-                      onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) uploadCover(f)
+                        e.target.value = ''
+                      }}
                       className="text-xs text-zinc-400"
                     />
                     {uploading && <span className="text-xs text-zinc-500">Загрузка...</span>}
