@@ -31,8 +31,18 @@ interface RequestItem {
   message: string | null
   status: string
   created_at: string
+  proposed_date?: string | null
+  proposed_price?: string | null
+  proposal_note?: string | null
+  reject_reason?: string | null
+  deal_amount?: number | null
   loyalty_discount?: number | string | null
 }
+
+// Что специалист сейчас заполняет по заявке: отказ, другое предложение или завершение
+type RequestAction = { id: string; kind: 'reject' | 'propose' | 'complete' }
+
+const REJECT_REASONS = ['Занят на эту дату', 'Не мой формат', 'Слишком далеко', 'Другое']
 
 interface ServiceItem {
   id: string
@@ -95,6 +105,12 @@ export default function DashboardPage() {
   // Состояния для заявок, статусов, отзывов и чата
   const [requests, setRequests] = useState<RequestItem[]>([])
   const [offeredPrices, setOfferedPrices] = useState<Record<string, string>>({})
+  const [requestAction, setRequestAction] = useState<RequestAction | null>(null)
+  const [actionReason, setActionReason] = useState(REJECT_REASONS[0])
+  const [actionText, setActionText] = useState('')
+  const [actionDate, setActionDate] = useState('')
+  const [actionPrice, setActionPrice] = useState('')
+  const [actionBusy, setActionBusy] = useState(false)
   const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -514,7 +530,11 @@ export default function DashboardPage() {
     return true
   }
 
-  const handleUpdateRequestStatus = async (requestId: string, nextStatus: string) => {
+  const handleUpdateRequestStatus = async (
+    requestId: string,
+    nextStatus: string,
+    extra: Partial<RequestItem> = {}
+  ): Promise<boolean> => {
     const target = requests.find((r) => r.id === requestId)
     // Цену предлагает только специалист; клиент меняет лишь статус (отмена)
     const iAmSpecialist = target?.specialist_id === userId
@@ -528,10 +548,10 @@ export default function DashboardPage() {
       iAmSpecialist &&
       myLoyalty?.enabled &&
       target?.client_id &&
-      orderAmount({ offered_price: customPrice, budget: target.budget }) == null
+      orderAmount({ offered_price: extra.offered_price ?? customPrice, budget: target.budget }) == null
     ) {
       alert('Укажите итоговую цену заказа цифрами (например, 500), чтобы клиенту начислились баллы.')
-      return
+      return false
     }
 
     const { error } = await supabase
@@ -539,18 +559,23 @@ export default function DashboardPage() {
       .update({
         status: nextStatus,
         ...(iAmSpecialist ? { offered_price: customPrice } : {}),
+        ...extra,
         updated_at: new Date().toISOString(),
       })
       .eq('id', requestId)
 
     if (error) {
-      alert('Ошибка обновления статуса: ' + error.message)
-      return
+      alert(
+        'Ошибка обновления статуса: ' +
+          error.message +
+          (error.message.includes('column') ? ' (нужно выполнить SQL-скрипт в Supabase)' : '')
+      )
+      return false
     }
 
     setRequests((prev) =>
       prev.map((r) =>
-        r.id === requestId ? { ...r, status: nextStatus, offered_price: customPrice } : r
+        r.id === requestId ? { ...r, status: nextStatus, offered_price: customPrice, ...extra } : r
       )
     )
 
@@ -565,6 +590,71 @@ export default function DashboardPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ requestId }),
     }).catch(() => {})
+    return true
+  }
+
+  const openRequestAction = (req: RequestItem, kind: RequestAction['kind']) => {
+    if (requestAction?.id === req.id && requestAction.kind === kind) {
+      setRequestAction(null)
+      return
+    }
+    setRequestAction({ id: req.id, kind })
+    setActionReason(REJECT_REASONS[0])
+    setActionText('')
+    setActionDate(req.event_date || '')
+    setActionPrice(
+      kind === 'complete' ? String(orderAmount(req) ?? '') : req.offered_price || req.budget || ''
+    )
+  }
+
+  const submitRequestAction = async () => {
+    if (!requestAction) return
+    const { id, kind } = requestAction
+    const req = requests.find((r) => r.id === id)
+    if (!req) return
+    let ok = false
+    setActionBusy(true)
+    if (kind === 'reject') {
+      const reason =
+        actionReason === 'Другое' ? actionText.trim() || 'Другое' : actionReason + (actionText.trim() ? `: ${actionText.trim()}` : '')
+      ok = await handleUpdateRequestStatus(id, 'rejected', { reject_reason: reason })
+    } else if (kind === 'propose') {
+      const dateChanged = actionDate && actionDate !== req.event_date
+      const price = actionPrice.trim()
+      if (!dateChanged && !price) {
+        alert('Укажите другую дату или цену')
+        setActionBusy(false)
+        return
+      }
+      ok = await handleUpdateRequestStatus(id, 'review', {
+        proposed_date: dateChanged ? actionDate : null,
+        proposed_price: price || null,
+        proposal_note: actionText.trim() || null,
+      })
+    } else {
+      const amount = Number(actionPrice.replace(',', '.').replace(/\s/g, ''))
+      if (!(amount > 0)) {
+        alert('Укажите сумму сделки числом, например 1500')
+        setActionBusy(false)
+        return
+      }
+      // Итоговая сумма становится и ценой заказа: от неё считаются баллы лояльности
+      ok = await handleUpdateRequestStatus(id, 'completed', { deal_amount: amount, offered_price: String(amount) })
+    }
+    setActionBusy(false)
+    if (ok) setRequestAction(null)
+  }
+
+  // Клиент отвечает на предложение специалиста
+  const answerProposal = async (req: RequestItem, agree: boolean) => {
+    if (agree) {
+      await handleUpdateRequestStatus(req.id, 'accepted', {
+        ...(req.proposed_date ? { event_date: req.proposed_date } : {}),
+        ...(req.proposed_price ? { offered_price: req.proposed_price } : {}),
+      })
+    } else if (window.confirm('Отказаться от предложения? Заявка будет отменена.')) {
+      await handleUpdateRequestStatus(req.id, 'cancelled')
+    }
   }
 
   const handleSubmitReview = async (e: React.FormEvent, reqItem: RequestItem) => {
@@ -1356,68 +1446,236 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    {iAmSpecialist && (
-                      <div className="border-t border-zinc-800/80 pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <input
-                          type="text"
-                          value={offeredPrices[req.id] || ''}
-                          onChange={(e) =>
-                            setOfferedPrices((prev) => ({
-                              ...prev,
-                              [req.id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Предложить цену"
-                          className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none w-full sm:max-w-xs"
-                        />
+                    {/* Предложение специалиста: клиент соглашается или отказывается */}
+                    {req.status === 'review' && (req.proposed_date || req.proposed_price) && (
+                      <div className="border-t border-zinc-800/80 pt-3 space-y-2">
+                        <div className="text-xs text-sky-300">
+                          {iAmSpecialist ? 'Вы предложили клиенту:' : 'Специалист предлагает другие условия:'}
+                        </div>
+                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-300">
+                          {req.proposed_date && (
+                            <span>
+                              Дата: <span className="font-mono text-zinc-100">{req.proposed_date}</span>
+                            </span>
+                          )}
+                          {req.proposed_price && (
+                            <span>
+                              Цена: <span className="font-mono text-emerald-400">{req.proposed_price}</span>
+                            </span>
+                          )}
+                        </div>
+                        {req.proposal_note && <p className="text-xs text-zinc-400 italic">«{req.proposal_note}»</p>}
+                        {iAmSpecialist ? (
+                          <p className="text-[11px] text-zinc-500">Ждём ответа клиента.</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => answerProposal(req, true)}
+                              className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30"
+                            >
+                              Согласиться
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => answerProposal(req, false)}
+                              className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20"
+                            >
+                              Отказаться
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                        <div className="flex flex-wrap gap-2">
-                          {isOpen && (
-                            <>
+                    {req.status === 'rejected' && req.reject_reason && (
+                      <div className="border-t border-zinc-800/80 pt-3 text-xs text-zinc-400">
+                        Причина отказа: <span className="text-zinc-200">{req.reject_reason}</span>
+                      </div>
+                    )}
+
+                    {iAmSpecialist && (
+                      <div className="border-t border-zinc-800/80 pt-3 space-y-3">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                          {isOpen ? (
+                            <input
+                              type="text"
+                              value={offeredPrices[req.id] || ''}
+                              onChange={(e) =>
+                                setOfferedPrices((prev) => ({
+                                  ...prev,
+                                  [req.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Ваша цена"
+                              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none w-full sm:max-w-xs"
+                            />
+                          ) : (
+                            <span className="text-xs text-zinc-500">
+                              {isCompleted && req.deal_amount ? `Сумма сделки: ${req.deal_amount}` : ''}
+                            </span>
+                          )}
+
+                          <div className="flex flex-wrap gap-2">
+                            {isOpen && req.status !== 'review' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
+                                  className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30"
+                                >
+                                  Принять
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openRequestAction(req, 'propose')}
+                                  className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-500/30"
+                                >
+                                  Предложить другую дату или цену
+                                </button>
+                              </>
+                            )}
+                            {isOpen && (
                               <button
                                 type="button"
-                                onClick={() => handleUpdateRequestStatus(req.id, 'accepted')}
-                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs rounded-xl transition"
-                              >
-                                Принять
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (window.confirm('Отклонить заявку? Клиент получит уведомление.'))
-                                    handleUpdateRequestStatus(req.id, 'rejected')
-                                }}
-                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                                onClick={() => openRequestAction(req, 'reject')}
+                                className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20"
                               >
                                 Отклонить
                               </button>
-                            </>
-                          )}
-                          {!isOpen && !isClosed && !isCompleted && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleUpdateRequestStatus(req.id, 'completed')}
-                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs rounded-xl transition"
-                              >
-                                Выполнена
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (window.confirm('Отменить заявку? Клиент получит уведомление.'))
-                                    handleUpdateRequestStatus(req.id, 'cancelled')
-                                }}
-                                className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
-                              >
-                                Отменить
-                              </button>
-                            </>
-                          )}
-                          {(isClosed || isCompleted) && (
-                            <span className="text-xs text-zinc-500 py-1.5">Заявка закрыта</span>
-                          )}
+                            )}
+                            {!isOpen && !isClosed && !isCompleted && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openRequestAction(req, 'complete')}
+                                  className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border-blue-500/30"
+                                >
+                                  Выполнена
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (window.confirm('Отменить заявку? Клиент получит уведомление.'))
+                                      handleUpdateRequestStatus(req.id, 'cancelled')
+                                  }}
+                                  className="px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20"
+                                >
+                                  Отменить
+                                </button>
+                              </>
+                            )}
+                            {(isClosed || isCompleted) && (
+                              <span className="text-xs text-zinc-500 py-1.5">Заявка закрыта</span>
+                            )}
+                          </div>
                         </div>
+
+                        {requestAction?.id === req.id && (
+                          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-3">
+                            {requestAction.kind === 'reject' && (
+                              <>
+                                <div className="text-xs text-zinc-400">Почему не можете взять заказ?</div>
+                                <div className="flex flex-wrap gap-2">
+                                  {REJECT_REASONS.map((r) => (
+                                    <button
+                                      key={r}
+                                      type="button"
+                                      onClick={() => setActionReason(r)}
+                                      className={`px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition border ${
+                                        actionReason === r
+                                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                                          : 'bg-zinc-950 text-zinc-400 border-zinc-800'
+                                      }`}
+                                    >
+                                      {r}
+                                    </button>
+                                  ))}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={actionText}
+                                  onChange={(e) => setActionText(e.target.value)}
+                                  placeholder={actionReason === 'Другое' ? 'Напишите причину' : 'Комментарий (необязательно)'}
+                                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none"
+                                />
+                              </>
+                            )}
+                            {requestAction.kind === 'propose' && (
+                              <>
+                                <div className="text-xs text-zinc-400">
+                                  Предложите клиенту другую дату и/или цену. Он сможет согласиться или отказаться.
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  <label className="text-xs text-zinc-500 space-y-1">
+                                    <span>Дата</span>
+                                    <input
+                                      type="date"
+                                      value={actionDate}
+                                      onChange={(e) => setActionDate(e.target.value)}
+                                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200"
+                                    />
+                                  </label>
+                                  <label className="text-xs text-zinc-500 space-y-1">
+                                    <span>Цена</span>
+                                    <input
+                                      type="text"
+                                      value={actionPrice}
+                                      onChange={(e) => setActionPrice(e.target.value)}
+                                      placeholder="например 1500"
+                                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none"
+                                    />
+                                  </label>
+                                </div>
+                                <input
+                                  type="text"
+                                  value={actionText}
+                                  onChange={(e) => setActionText(e.target.value)}
+                                  placeholder="Комментарий для клиента (необязательно)"
+                                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none"
+                                />
+                              </>
+                            )}
+                            {requestAction.kind === 'complete' && (
+                              <>
+                                <div className="text-xs text-zinc-400">
+                                  Укажите итоговую сумму, которую заплатил клиент.
+                                </div>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={actionPrice}
+                                  onChange={(e) => setActionPrice(e.target.value)}
+                                  placeholder="Сумма сделки, например 1500"
+                                  className="w-full sm:max-w-xs bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amber-500 outline-none"
+                                />
+                              </>
+                            )}
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={submitRequestAction}
+                                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-xl transition disabled:opacity-60"
+                              >
+                                {actionBusy
+                                  ? 'Сохранение…'
+                                  : requestAction.kind === 'reject'
+                                    ? 'Отклонить заявку'
+                                    : requestAction.kind === 'propose'
+                                      ? 'Отправить предложение'
+                                      : 'Отметить выполненной'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRequestAction(null)}
+                                className="px-4 py-2 text-zinc-400 hover:text-zinc-200 text-xs"
+                              >
+                                Отмена
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 

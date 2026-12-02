@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   // Читаем заявку от имени пользователя: так база сама проверит, что он её участник
   const { data: req } = await supabase
     .from('requests')
-    .select('id, client_id, specialist_id, status, updated_at')
+    .select('id, client_id, specialist_id, status, updated_at, reject_reason')
     .eq('id', requestId)
     .maybeSingle()
   if (!req || (user.id !== req.client_id && user.id !== req.specialist_id)) {
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     await telegramApi('sendMessage', {
       chat_id: link.chat_id,
-      text: statusChangeText(req.status, forClient) + pointsNote + '\n\nПодробности в личном кабинете.',
+      text: statusChangeText(req.status, forClient, req.reject_reason) + pointsNote + '\n\nПодробности в личном кабинете.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть заявки', url: `${request.nextUrl.origin}/dashboard` }]] },
     })
   } catch (e) {
