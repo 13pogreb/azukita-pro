@@ -382,13 +382,16 @@ export function CashbackBlock({ percent, price }: { percent: number; price: stri
         <div>
           <div className="text-amber-200 font-medium">Кэшбэк {percent}% у этого специалиста</div>
           <div className="text-sm text-zinc-300 mt-0.5">
-            Закажете за {formatPoints(example)} € и получите{' '}
+            С каждого заказа на любую сумму {percent}% вернётся вам баллами на следующий заказ.
+          </div>
+          <div className="text-xs text-zinc-400 mt-1">
+            Например: заказ за {formatPoints(example)} € →{' '}
             <span className="text-amber-300 font-semibold">{formatPoints(back)} €</span> на следующий заказ.
           </div>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {['1 балл = 1 €', 'Начисляется после заказа', 'Видно в Telegram'].map((t) => (
+        {['Любая сумма заказа', '1 балл = 1 €', 'Начисляется после заказа', 'Видно в Telegram'].map((t) => (
           <span key={t} className="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
             {t}
           </span>
