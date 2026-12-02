@@ -7,6 +7,7 @@ import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
+import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 
 const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
 
@@ -54,6 +55,9 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
     return () => cancelAnimationFrame(id)
   }, [])
   const [onlyVerified, setOnlyVerified] = useState(false)
+  const [onlyCashback, setOnlyCashback] = useState(false)
+  // Кэшбэк (программа лояльности): id специалиста → процент. Пусто, если SQL ещё не запущен.
+  const [cashback, setCashback] = useState<Record<string, number>>({})
   const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all')
   const [sortBy, setSortBy] = useState<SortOption>('default')
 
@@ -61,6 +65,20 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
+
+  useEffect(() => {
+    supabase
+      .from('loyalty_programs')
+      .select('specialist_id, percent')
+      .eq('enabled', true)
+      .then(({ data }) => {
+        const map: Record<string, number> = {}
+        ;(data || []).forEach((p: { specialist_id: string; percent: number }) => {
+          map[p.specialist_id] = p.percent
+        })
+        setCashback(map)
+      })
+  }, [])
 
   useEffect(() => {
     if (initialSpecialists) return
@@ -96,6 +114,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         spec.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         spec.description?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesVerified = !onlyVerified || spec.is_verified === true
+      const matchesCashback = !onlyCashback || cashback[spec.id] != null
 
       const numericPrice = parseNumericPrice(spec.price)
       let matchesBudget = true
@@ -111,7 +130,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         }
       }
 
-      return matchesCategory && matchesSearch && matchesVerified && matchesBudget
+      return matchesCategory && matchesSearch && matchesVerified && matchesCashback && matchesBudget
     })
     .sort((a, b) => {
       if (sortBy === 'default') return 0
@@ -127,6 +146,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
     searchQuery.trim() !== '' ||
     activeCategory !== 'Все' ||
     onlyVerified ||
+    onlyCashback ||
     budgetFilter !== 'all' ||
     sortBy !== 'default'
 
@@ -190,6 +210,17 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
             </div>
           </nav>
         </div>
+
+        {/* Кэшбэк у специалистов */}
+        {Object.keys(cashback).length > 0 && (
+          <CashbackBanner
+            maxPercent={Math.max(...Object.values(cashback))}
+            onShowCashback={() => {
+              setOnlyCashback(true)
+              document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+        )}
 
         {/* Блок партнерских акций */}
         <PromoScroll />
@@ -259,6 +290,20 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
             >
               ✓ Только проверенные
             </button>
+
+            {Object.keys(cashback).length > 0 && (
+              <button
+                type="button"
+                onClick={() => setOnlyCashback((prev) => !prev)}
+                className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
+                  onlyCashback
+                    ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
+                    : 'bg-zinc-950 text-amber-300 border-amber-500/40 hover:border-amber-500 hover:text-amber-200'
+                }`}
+              >
+                💰 С кэшбэком
+              </button>
+            )}
           </div>
 
           {/* Бюджет и сортировка */}
@@ -293,6 +338,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                   setSearchQuery('')
                   setActiveCategory('Все')
                   setOnlyVerified(false)
+                  setOnlyCashback(false)
                   setBudgetFilter('all')
                   setSortBy('default')
                 }}
@@ -327,6 +373,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                   setSearchQuery('')
                   setActiveCategory('Все')
                   setOnlyVerified(false)
+                  setOnlyCashback(false)
                   setBudgetFilter('all')
                   setSortBy('default')
                 }}
@@ -398,9 +445,12 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                     </div>
 
                     <div className="border-t border-zinc-800/80 pt-4 flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-emerald-400 font-mono truncate">
-                        {spec.price || 'Цена по запросу'}
-                      </span>
+                      <div className="flex flex-col items-start gap-1.5 min-w-0">
+                        <span className="text-sm font-bold text-emerald-400 font-mono truncate max-w-full">
+                          {spec.price || 'Цена по запросу'}
+                        </span>
+                        {cashback[spec.id] != null && <CashbackBadge percent={cashback[spec.id]} />}
+                      </div>
 
                       <Link
                         href={`/specialist/${spec.id}`}
