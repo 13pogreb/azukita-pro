@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import Script from 'next/script'
+import { cleanGaId } from '@/lib/analyticsIds'
 
 export default function GoogleAnalytics() {
   const [gaId, setGaId] = useState<string | null>(null)
@@ -29,7 +30,8 @@ export default function GoogleAnalytics() {
           return
         }
 
-        const cleanId = data?.value?.trim()
+        // Только настоящий номер вида G-XXXXXXX: значение вставляется в скрипт
+        const cleanId = cleanGaId(data?.value)
         if (cleanId) {
           setGaId(cleanId)
         } else {
@@ -65,7 +67,7 @@ export default function GoogleAnalytics() {
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', '${gaId}');
+            gtag('config', ${JSON.stringify(gaId)});
           `,
         }}
       />

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import { uploadImage } from '@/lib/uploadImage'
+import { cleanAdsId, cleanGaId } from '@/lib/analyticsIds'
 import ModerationQueue from '@/components/ModerationQueue'
 import AdminTenders from '@/components/AdminTenders'
 
@@ -187,15 +188,20 @@ export default function AdminPage() {
     setSettingsMessage('')
 
     try {
+      const ga = gaId.trim() ? cleanGaId(gaId) : ''
+      const ads = adsId.trim() ? cleanAdsId(adsId) : ''
+      if (ga === null) throw new Error('Номер Google Analytics должен выглядеть так: G-XXXXXXXXXX')
+      if (ads === null) throw new Error('Номер Google Ads должен выглядеть так: AW-1234567890')
+
       const { error: gaError } = await supabase
         .from('site_settings')
-        .upsert({ key: 'ga_measurement_id', value: gaId.trim() }, { onConflict: 'key' })
+        .upsert({ key: 'ga_measurement_id', value: ga }, { onConflict: 'key' })
 
       if (gaError) throw gaError
 
       const { error: adsError } = await supabase
         .from('site_settings')
-        .upsert({ key: 'google_ads_id', value: adsId.trim() }, { onConflict: 'key' })
+        .upsert({ key: 'google_ads_id', value: ads }, { onConflict: 'key' })
 
       if (adsError) throw adsError
 
