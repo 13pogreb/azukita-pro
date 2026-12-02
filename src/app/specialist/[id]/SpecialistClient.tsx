@@ -1,5 +1,6 @@
 'use client'
 
+import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -93,7 +94,7 @@ export default function SpecialistClient({
 
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
-          .select('*')
+          .select(PROFILE_PUBLIC_COLUMNS)
           .eq('id', id)
           .single()
 
