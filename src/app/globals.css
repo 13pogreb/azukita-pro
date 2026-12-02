@@ -122,3 +122,23 @@ html {
     text-align: center !important;
   }
 }
+
+/* Кнопка «Планер праздника» на главной: мягкое свечение, чтобы бросалась в глаза */
+.planner-glow {
+  box-shadow: 0 0 0 1px rgb(244 114 182 / 0.4), 0 0 24px rgb(236 72 153 / 0.45);
+  animation: planner-glow 2.6s ease-in-out infinite;
+}
+@keyframes planner-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgb(244 114 182 / 0.4), 0 0 18px rgb(236 72 153 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgb(251 191 36 / 0.5), 0 0 32px rgb(245 158 11 / 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planner-glow {
+    animation: none;
+  }
+}

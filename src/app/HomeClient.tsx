@@ -162,22 +162,32 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               { href: '/tenders', label: '⚡ Тендеры' },
               { href: '/prokonkurs', label: '🎲 ProKonkurs' },
               { href: '/courses', label: '🎓 Обучение' },
-              { href: '/planner', label: '🎉 Планер праздника' },
             ].map((b) => (
               <Link
                 key={b.href}
                 href={b.href}
-                className={`${b.href === '/planner' ? 'col-span-2 ' : ''}flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg`}
+                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg"
               >
                 {b.label}
               </Link>
             ))}
-            <Link
-              href="/dashboard"
-              className="col-span-2 flex items-center justify-center px-6 py-3.5 md:py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
-            >
-              Личный кабинет
-            </Link>
+            <div className="col-span-2 grid grid-cols-2 gap-2.5 md:flex md:gap-3">
+              <Link
+                href="/planner"
+                className="planner-glow relative flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-white font-bold bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 hover:brightness-110 transition"
+              >
+                🎉 Планер праздника
+                <span className="absolute -top-2 -right-1 md:-right-2 px-2 py-0.5 rounded-full bg-emerald-400 text-zinc-950 text-[9px] font-bold tracking-wider shadow">
+                  бесплатно
+                </span>
+              </Link>
+              <Link
+                href="/dashboard"
+                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
+              >
+                Личный кабинет
+              </Link>
+            </div>
           </nav>
         </div>
 
