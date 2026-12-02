@@ -748,6 +748,12 @@ export default function DashboardPage() {
               {profile.role === 'specialist' ? 'ProKonkurs: мои товары' : 'ProKonkurs: покупки'}
             </Link>
             <Link
+              href="/rules"
+              className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
+            >
+              Правила
+            </Link>
+            <Link
               href="/"
               className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition"
             >

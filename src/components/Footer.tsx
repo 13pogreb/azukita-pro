@@ -199,6 +199,15 @@ export default function Footer() {
           </div>
         </div>
 
+        <div>
+          <a
+            href="/rules"
+            className="inline-block py-2 text-[11px] uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition"
+          >
+            Правила и возможности сервиса
+          </a>
+        </div>
+
       </div>
     </footer>
   )
