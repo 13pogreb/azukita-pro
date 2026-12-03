@@ -179,6 +179,7 @@ function Dashboard() {
     linked: false,
   })
   const [telegramBusy, setTelegramBusy] = useState(false)
+  const [telegramChecked, setTelegramChecked] = useState(false)
 
   // Программа лояльности (если SQL ещё не запущен в Supabase, блоки просто не показываются)
   const [loyaltyReady, setLoyaltyReady] = useState(false)
@@ -374,6 +375,7 @@ function Dashboard() {
         if (data) setTelegram(data)
       })
       .catch(() => {})
+      .finally(() => setTelegramChecked(true))
   }, [])
 
   // Пока человек подключает бота в Telegram, проверяем, не появилась ли привязка
@@ -1036,6 +1038,16 @@ function Dashboard() {
               <span className="ml-auto text-xs text-amber-300">Открыть заявки →</span>
             )}
           </Link>
+        )}
+
+        {/* Специалист: Telegram не настроен на этом сайте — говорим об этом, а не прячем блок */}
+        {isSpec && tab === 'settings' && telegramChecked && !telegram.available && (
+          <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Уведомления в Telegram</h2>
+            <p className="text-sm text-zinc-400">
+              Сейчас недоступны: на этой версии сайта не подключён Telegram-бот. На основном сайте всё работает.
+            </p>
+          </section>
         )}
 
         {/* Уведомления о новых сообщениях в Telegram */}
