@@ -393,6 +393,9 @@ export default function AdminPage() {
             <Link href="/admin/club" className="px-5 py-2.5 bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               👑 Топ и PRO
             </Link>
+            <Link href="/admin/referrals" className="px-5 py-2.5 bg-zinc-900 border border-emerald-500/40 hover:border-emerald-500 rounded-full text-xs uppercase tracking-wider text-emerald-200 transition">
+              🤝 Ссылки
+            </Link>
             <Link href="/tenders" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
               Тендеры
             </Link>
