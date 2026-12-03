@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useMemo, useState } from 'react'
+import { pairKey } from '@/lib/referrals'
 import {
   REQUEST_STATUS_LABELS,
   OPEN_STATUSES,
@@ -31,6 +32,7 @@ interface CrmRequest {
   reject_reason?: string | null
   deal_amount?: number | null // сумму указывает специалист при «Выполнена»
   loyalty_discount?: number | string | null // скидка баллами программы лояльности, €
+  own_client?: boolean // клиент пришёл по реферальной ссылке этого специалиста: комиссия 0%
 }
 
 interface CrmData {
@@ -66,7 +68,8 @@ const STAGES: { id: Stage; title: string; accent: string }[] = [
 
 function stageOf(r: CrmRequest, crm?: CrmData): Stage {
   const s = r.status || 'new'
-  if (s === 'completed') return crm?.commission_paid ? 'paid' : 'done'
+  // Со «своего клиента» специалиста комиссии нет, ждать нечего
+  if (s === 'completed') return crm?.commission_paid || r.own_client ? 'paid' : 'done'
   if (IN_WORK_STATUSES.includes(s)) return 'work'
   if (CLOSED_STATUSES.includes(s)) return 'closed'
   return 'new'
@@ -85,7 +88,7 @@ function discountOf(r: CrmRequest) {
 function commissionOf(r: CrmRequest, crm?: CrmData) {
   const amount = dealAmountOf(r, crm)
   if (!amount) return 0
-  const pct = crm?.commission_percent ?? DEFAULT_PERCENT
+  const pct = crm?.commission_percent ?? (r.own_client ? 0 : DEFAULT_PERCENT)
   return Math.round(Math.max(amount - discountOf(r), 0) * pct) / 100
 }
 
@@ -104,7 +107,7 @@ function problemsOf(r: CrmRequest, crm: CrmData | undefined, now: number): strin
     const eventEnd = new Date(r.event_date + 'T23:59:59').getTime()
     if (eventEnd < now) out.push('Дата мероприятия прошла, а заявка не закрыта')
   }
-  if (s === 'completed' && !crm?.commission_paid) {
+  if (s === 'completed' && !crm?.commission_paid && commissionOf(r, crm) > 0) {
     const since = new Date(r.updated_at || r.created_at).getTime()
     if (now - since > 7 * DAY) out.push('Комиссия не оплачена больше недели')
   }
@@ -169,14 +172,21 @@ export default function CrmPage() {
         return
       }
 
-      const [reqRes, profRes, crmRes] = await Promise.all([
+      const [reqRes, profRes, crmRes, refRes] = await Promise.all([
         supabase.from('requests').select('*').order('created_at', { ascending: false }),
         supabase.from('profiles').select('id, full_name, category'),
         supabase.from('request_crm').select('*'),
+        // Свои клиенты специалистов (supabase/referrals.sql); если SQL не запущен — пусто
+        supabase.from('referrals').select('client_id, specialist_id'),
       ])
 
       setNow(Date.now())
-      setRequests((reqRes.data || []) as CrmRequest[])
+      const own = new Set(
+        ((refRes.data || []) as { client_id: string; specialist_id: string }[]).map((x) => pairKey(x.client_id, x.specialist_id))
+      )
+      setRequests(
+        ((reqRes.data || []) as CrmRequest[]).map((r) => ({ ...r, own_client: own.has(pairKey(r.client_id, r.specialist_id)) }))
+      )
       const pmap: Record<string, Person> = {}
       ;((profRes.data || []) as Person[]).forEach((p) => (pmap[p.id] = p))
       setPeople(pmap)
@@ -540,7 +550,10 @@ export default function CrmPage() {
                               problems.length ? 'border-red-500/50' : 'border-zinc-800'
                             }`}
                           >
-                            <div className="text-sm text-amber-100 font-medium truncate">{r.client_name}</div>
+                            <div className="text-sm text-amber-100 font-medium truncate">
+                              {r.client_name}
+                              {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
+                            </div>
                             <div className="text-xs text-zinc-400 truncate">→ {specialistName(r.specialist_id)}</div>
                             <div className="flex flex-wrap gap-x-3 text-[11px] text-zinc-500">
                               <span>Событие: {r.event_date ? fmtDate(r.event_date) : '—'}</span>
@@ -601,7 +614,10 @@ export default function CrmPage() {
                           >
                             <td data-label="Создана" className="py-3 pr-3 text-xs text-zinc-500 font-mono">{fmtDate(r.created_at)}</td>
                             <td data-label="Клиент" className="py-3 pr-3">
-                              <div className="text-amber-100">{r.client_name}</div>
+                              <div className="text-amber-100">
+                                {r.client_name}
+                                {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
+                              </div>
                               <div className="text-xs font-mono text-emerald-400">{r.client_phone}</div>
                             </td>
                             <td data-label="Специалист" className="py-3 pr-3 text-xs text-amber-300">{specialistName(r.specialist_id)}</td>
@@ -805,7 +821,7 @@ function RequestPanel({
   const initialAmount = crm?.deal_amount ?? r.deal_amount
   const [amount, setAmount] = useState(initialAmount != null ? String(initialAmount) : '')
   const [percent, setPercent] = useState(
-    crm?.commission_percent != null ? String(crm.commission_percent) : String(DEFAULT_PERCENT)
+    crm?.commission_percent != null ? String(crm.commission_percent) : String(r.own_client ? 0 : DEFAULT_PERCENT)
   )
   const [paid, setPaid] = useState(Boolean(crm?.commission_paid))
   const [note, setNote] = useState(crm?.admin_note || '')
@@ -938,6 +954,11 @@ function RequestPanel({
         {/* Комиссия и заметка */}
         <div className="space-y-3 rounded-2xl border border-zinc-800 p-4">
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Комиссия</div>
+          {r.own_client && (
+            <p className="text-xs text-emerald-300">
+              🤝 Свой клиент специалиста: зарегистрировался по его ссылке, комиссия 0%.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-400 space-y-1">
               <span>

@@ -8,6 +8,7 @@ import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
+import ReferralCard from '@/components/ReferralCard'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import {
   orderAmount,
@@ -121,6 +122,8 @@ export default function DashboardPage() {
   const [actionPrice, setActionPrice] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
+  // Клиенты, пришедшие по моей реферальной ссылке (без комиссии)
+  const [ownClients, setOwnClients] = useState<Set<string>>(new Set())
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -266,6 +269,12 @@ export default function DashboardPage() {
       }
 
       await loadLoyalty(user.id, [...specialistIds, user.id])
+
+      // Свои клиенты (пришли по реферальной ссылке): заявки от них без комиссии
+      if (currentRole === 'specialist') {
+        const { data: refs } = await supabase.from('referrals').select('client_id').eq('specialist_id', user.id)
+        setOwnClients(new Set(((refs || []) as { client_id: string }[]).map((r) => r.client_id)))
+      }
 
       setLoading(false)
     }
@@ -1410,6 +1419,9 @@ export default function DashboardPage() {
           </>
         )}
 
+        {/* Реферальная ссылка: свои клиенты без комиссии */}
+        {profile.role === 'specialist' && userId && <ReferralCard specialistId={userId} />}
+
         {/* Программа лояльности */}
         {loyaltyReady && profile.role === 'specialist' && (
           <LoyaltySettings
@@ -1478,6 +1490,11 @@ export default function DashboardPage() {
                           {profile.role === 'specialist' && (
                             <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
                               {iAmSpecialist ? 'Входящая' : 'Моя заявка'}
+                            </span>
+                          )}
+                          {iAmSpecialist && req.client_id && ownClients.has(req.client_id) && (
+                            <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                              🤝 Ваш клиент · без комиссии
                             </span>
                           )}
                           {req.kind === 'marketing' && (
