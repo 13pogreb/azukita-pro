@@ -6,6 +6,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { cacheLife } from 'next/cache'
+import { fetchMemberships, sortByStatus, type MembershipMap } from '@/lib/membership'
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -71,13 +72,22 @@ export async function getPublicSpecialists(): Promise<PublicCard[] | null> {
       .eq('is_active', true)
       .eq('role', 'specialist')
       .eq('moderation_status', 'approved')
-      .order('is_top', { ascending: false })
       .order('created_at', { ascending: false })
     if (error || !data) return null
-    return (data as PublicCard[]).filter((p) => hasRealName(p.full_name))
+    const list = (data as PublicCard[]).filter((p) => hasRealName(p.full_name))
+    // PRO и Топ — первыми (статусы в отдельной таблице memberships)
+    return sortByStatus(list, await fetchMemberships(supabase))
   } catch {
     return null
   }
+}
+
+/** Статусы Топ и PRO для плашек в каталоге. Пусто, если SQL ещё не запущен. */
+export async function getPublicMemberships(): Promise<MembershipMap> {
+  cacheLife('minutes')
+  const supabase = client()
+  if (!supabase) return {}
+  return fetchMemberships(supabase)
 }
 
 /** Опубликованные анкеты для карты сайта. */

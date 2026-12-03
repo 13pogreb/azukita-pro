@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
 import { parseCategories } from '@/lib/categories'
 import { formatEuro } from '@/lib/tenders'
+import { fetchMemberships, isPro, isTop } from '@/lib/membership'
 
 const FRESH_MS = 10 * 60 * 1000
 const BID_COOLDOWN_MS = 15 * 60 * 1000
@@ -64,9 +65,21 @@ export async function POST(request: NextRequest) {
   // От имени пользователя: база сама проверит, что он может видеть этот тендер
   const { data: tender } = await supabase
     .from('quick_tenders')
-    .select('id, client_id, category, event_date, location, status, created_at, selected_at, selected_bid_id')
+    // '*' — чтобы работало и до запуска top-pro-club.sql (тогда поля pro_only ещё нет)
+    .select('*')
     .eq('id', tenderId)
-    .maybeSingle()
+    .maybeSingle<{
+      id: string
+      client_id: string
+      category: string
+      event_date: string
+      location: string
+      status: string
+      created_at: string
+      selected_at: string | null
+      selected_bid_id: string | null
+      pro_only?: boolean
+    }>()
   if (!tender) return Response.json({ error: 'not_found' }, { status: 404 })
 
   const db = adminDb()
@@ -86,20 +99,52 @@ export async function POST(request: NextRequest) {
       .select('id')
     if (!claimed?.length) return Response.json({ sent: false, reason: 'already_sent' })
 
+    // Закрытый проект — всем участникам PRO (любой категории)
+    if (tender.pro_only) {
+      const memberships = await fetchMemberships(db)
+      const proIds = Object.values(memberships).filter(isPro).map((m) => m.specialist_id)
+      const { data: specs } = proIds.length
+        ? await db.from('profiles').select('id, is_active').eq('moderation_status', 'approved').in('id', proIds)
+        : { data: [] as { id: string; is_active: boolean | null }[] }
+      const ids = (specs || []).filter((p) => p.is_active !== false).map((p) => p.id as string)
+      const sent = await sendToUsers(
+        db,
+        ids,
+        `🔒 Закрытый проект AZUKITA PRO\n\n${summary}\n\nПроект видят только участники клуба. Откройте его и предложите свою цену.`,
+        'Открыть проект',
+        url
+      )
+      return Response.json({ sent: sent > 0, count: sent })
+    }
+
     const { data: specs } = await db
       .from('profiles')
       .select('id, category, is_active')
       .eq('role', 'specialist')
       .eq('moderation_status', 'approved')
       .ilike('category', `%${tender.category}%`)
-    const ids = (specs || [])
+    let ids = (specs || [])
       .filter((p) => p.is_active !== false && parseCategories(p.category).includes(tender.category))
       .map((p) => p.id as string)
       .filter((id) => id !== tender.client_id)
+    // Ранний доступ: первые 24 часа тендер видят только Топ и PRO (то же правило в базе).
+    // Исключения: мероприятие в ближайшие 3 дня или в категории нет ни одного Топ/PRO.
+    const urgent = new Date(tender.event_date).getTime() - Date.now() <= 3 * 86_400_000
+    let early = false
+    if (!urgent && ids.length) {
+      const memberships = await fetchMemberships(db, ids)
+      const topIds = ids.filter((id) => isTop(memberships[id]))
+      if (topIds.length) {
+        ids = topIds
+        early = true
+      }
+    }
     const sent = await sendToUsers(
       db,
       ids,
-      `⚡ Новый быстрый тендер на AZUKITA PRO!\n\n${summary}\n\nЕсли вы свободны в эту дату, откройте тендер и предложите свою цену.`,
+      early
+        ? `⭐ Ранний доступ Топ: новый тендер на AZUKITA PRO!\n\n${summary}\n\nОстальные специалисты увидят его через 24 часа. Откройте тендер и предложите свою цену первым.`
+        : `⚡ Новый быстрый тендер на AZUKITA PRO!\n\n${summary}\n\nЕсли вы свободны в эту дату, откройте тендер и предложите свою цену.`,
       'Открыть тендер',
       url
     )

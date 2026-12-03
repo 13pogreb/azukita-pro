@@ -8,6 +8,7 @@ import { uploadImage } from '@/lib/uploadImage'
 import { cleanAdsId, cleanGaId } from '@/lib/analyticsIds'
 import ModerationQueue from '@/components/ModerationQueue'
 import AdminTenders from '@/components/AdminTenders'
+import { fetchMemberships, isPro as isProMember, isTop as isTopMember, type MembershipMap } from '@/lib/membership'
 
 interface AdminProfile {
   id: string
@@ -70,6 +71,8 @@ function getErrorMessage(error: unknown): string {
 
 export default function AdminPage() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
+  // Статусы Топ и PRO (меняются на странице /admin/club)
+  const [memberships, setMemberships] = useState<MembershipMap>({})
   const [marketerPending, setMarketerPending] = useState(0)
   const [requests, setRequests] = useState<AdminRequest[]>([])
   const [promos, setPromos] = useState<AdminPromo[]>([])
@@ -126,6 +129,7 @@ export default function AdminPage() {
 
       if (profilesData) {
         setProfiles(profilesData as AdminProfile[])
+        fetchMemberships(supabase).then(setMemberships)
         // E-mail клиентов закрыт в базе, администратор получает его отдельной функцией
         const clientIds = (profilesData as AdminProfile[]).filter((p) => p.role !== 'specialist').map((p) => p.id)
         if (clientIds.length > 0) {
@@ -334,22 +338,7 @@ export default function AdminPage() {
     if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_active: newStatus } : p))
   }
 
-  // Переключение статуса "Проверенный"
-  const handleToggleVerified = async (id: string, currentStatus: boolean) => {
-    const newStatus = !currentStatus
-    const { error } = await supabase.from('profiles').update({ is_verified: newStatus }).eq('id', id)
-    if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_verified: newStatus } : p))
-  }
-
-  // Переключение статуса "Топ / VIP"
-  const handleToggleTop = async (id: string, currentStatus: boolean) => {
-    const newStatus = !currentStatus
-    const { error } = await supabase.from('profiles').update({ is_top: newStatus }).eq('id', id)
-    if (!error) setProfiles(profiles.map(p => p.id === id ? { ...p, is_top: newStatus } : p))
-  }
-
-  // Перевод аккаунта клиента в специалисты (если человек по ошибке выбрал «Клиент» при регистрации).
-  // Анкета получает статус «Не заполнена»: специалист заполняет её в кабинете, и она уходит на проверку.
+  // Перевести клиента в специалисты
   const handleMakeSpecialist = async (id: string) => {
     if (!confirm('Сделать этот аккаунт специалистом? Человек увидит в кабинете анкету специалиста и сможет отправить её на проверку.')) return
     const changes = { role: 'specialist', moderation_status: 'draft', is_verified: false, is_active: true }
@@ -395,11 +384,14 @@ export default function AdminPage() {
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-6 gap-4">
           <div>
             <h1 className="text-2xl font-light tracking-wide text-amber-100">Панель администратора AZUKITA</h1>
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, статусами Топ/Проверен и заявками</p>
+            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, заявками, Топом и клубом PRO</p>
           </div>
           <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4">
             <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               CRM заявок
+            </Link>
+            <Link href="/admin/club" className="px-5 py-2.5 bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
+              👑 Топ и PRO
             </Link>
             <Link href="/tenders" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
               Тендеры
@@ -644,14 +636,13 @@ export default function AdminPage() {
                   <th className="pb-3 font-medium">Специалист</th>
                   <th className="pb-3 font-medium">Категория</th>
                   <th className="pb-3 font-medium">Статусы</th>
-                  <th className="pb-3 font-medium text-right">Управление (Топ / Проверен / Активность / Удалить)</th>
+                  <th className="pb-3 font-medium text-right">Управление (Активность / Удалить)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
                 {specialistProfiles.map((p) => {
                   const isActive = p.is_active !== false
-                  const isVerified = p.is_verified === true
-                  const isTop = p.is_top === true
+                  const isTop = isTopMember(memberships[p.id])
                   return (
                     <tr key={p.id} className="hover:bg-zinc-800/20 transition">
                       <td data-full="" className="py-4 flex items-center gap-3">
@@ -659,20 +650,22 @@ export default function AdminPage() {
                         <div>
                           <div className="font-medium text-amber-100 flex items-center gap-1.5">
                             {p.full_name || 'Без имени'}
-                            {isVerified && <span className="text-blue-400 text-xs" title="Проверенный специалист">✓</span>}
-                            {isTop && <span className="text-amber-400 text-xs" title="Топ специалист">⭐</span>}
+                            {isProMember(memberships[p.id]) ? (
+                              <span className="text-xs" title="AZUKITA PRO">👑</span>
+                            ) : isTop ? (
+                              <span className="text-amber-400 text-xs" title="Топ специалист">⭐</span>
+                            ) : null}
                           </div>
                           <div className="text-xs text-zinc-500">{p.price || 'Цена не указана'}</div>
                         </div>
                       </td>
                       <td data-label="Категория" className="py-4 text-xs text-zinc-400 uppercase tracking-wider">{p.category || '—'}</td>
                       <td data-label="Статусы" className="py-4 space-x-1">
-                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isTop ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
-                          {isTop ? 'ТОП' : 'обычный'}
-                        </span>
-                        <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isVerified ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' : 'bg-zinc-800 text-zinc-600 border-zinc-700'}`}>
-                          {isVerified ? 'Проверен' : 'не проверен'}
-                        </span>
+                        {isProMember(memberships[p.id]) ? (
+                          <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-300 text-zinc-950 border-amber-200 font-bold">PRO</span>
+                        ) : isTop ? (
+                          <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-500/10 text-amber-400 border-amber-500/30">ТОП</span>
+                        ) : null}
                         {p.role === 'specialist' && p.moderation_status && (
                           <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${MODERATION_BADGE[p.moderation_status]?.cls || 'bg-zinc-800 text-zinc-500 border-zinc-700'}`}>
                             {MODERATION_BADGE[p.moderation_status]?.label || p.moderation_status}
@@ -683,20 +676,6 @@ export default function AdminPage() {
                         </span>
                       </td>
                       <td data-actions="" className="py-4 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTop(p.id, isTop)}
-                          className={`px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition ${isTop ? 'bg-amber-500 text-zinc-950 font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
-                        >
-                          {isTop ? '⭐ Убрать Топ' : '⭐ В Топ'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVerified(p.id, isVerified)}
-                          className={`px-4 py-2.5 md:px-3 md:py-1.5 text-xs rounded-xl transition ${isVerified ? 'bg-blue-600 text-white font-bold' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'}`}
-                        >
-                          {isVerified ? '✓ Снять галочку' : '✓ Проверить'}
-                        </button>
                         <button
                           type="button"
                           onClick={() => handleToggleActive(p.id, isActive)}

@@ -8,6 +8,8 @@ import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
+import StatusBadges from '@/components/StatusBadges'
+import { fetchMemberships, isPro, isTop as isTopMember, sortByStatus, type MembershipMap } from '@/lib/membership'
 
 const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
 
@@ -37,7 +39,13 @@ function parseNumericPrice(priceStr: string | null): number | null {
 
 // initialSpecialists приходит с сервера, чтобы каталог был виден Google.
 // Если сервер не смог загрузить список (null), загружаем его в браузере, как раньше.
-export default function HomeClient({ initialSpecialists }: { initialSpecialists: SpecialistCard[] | null }) {
+export default function HomeClient({
+  initialSpecialists,
+  initialMemberships = {},
+}: {
+  initialSpecialists: SpecialistCard[] | null
+  initialMemberships?: MembershipMap
+}) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
   const [loading, setLoading] = useState(!initialSpecialists)
 
@@ -54,7 +62,11 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
     })
     return () => cancelAnimationFrame(id)
   }, [])
-  const [onlyVerified, setOnlyVerified] = useState(false)
+  const [onlyTop, setOnlyTop] = useState(false)
+  // Статусы Топ и PRO (таблица memberships). Пусто, если SQL ещё не запущен.
+  const [memberships, setMemberships] = useState<MembershipMap>(initialMemberships)
+  // «Рекомендуем»: случайные Топ и PRO, каждый раз в новом порядке
+  const [recommendedIds, setRecommendedIds] = useState<string[]>([])
   const [onlyCashback, setOnlyCashback] = useState(false)
   // Кэшбэк (программа лояльности): id специалиста → процент. Пусто, если SQL ещё не запущен.
   const [cashback, setCashback] = useState<Record<string, number>>({})
@@ -81,6 +93,22 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
   }, [])
 
   useEffect(() => {
+    fetchMemberships(supabase).then((m) => {
+      if (Object.keys(m).length > 0) setMemberships(m)
+    })
+  }, [])
+
+  useEffect(() => {
+    const ids = specialists.filter((s) => isTopMember(memberships[s.id])).map((s) => s.id)
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    }
+    const id = requestAnimationFrame(() => setRecommendedIds(ids.slice(0, 3)))
+    return () => cancelAnimationFrame(id)
+  }, [specialists, memberships])
+
+  useEffect(() => {
     if (initialSpecialists) return
 
     const fetchData = async () => {
@@ -90,7 +118,6 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         .eq('is_active', true)
         .eq('role', 'specialist')
         .eq('moderation_status', 'approved')
-        .order('is_top', { ascending: false })
         .order('created_at', { ascending: false })
 
       if (!error && data) {
@@ -105,7 +132,11 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
     fetchData()
   }, [])
 
-  const filteredSpecialists = specialists
+  const recommended = recommendedIds
+    .map((id) => specialists.find((s) => s.id === id))
+    .filter((s): s is SpecialistCard => Boolean(s))
+
+  const filteredSpecialists = sortByStatus(specialists, memberships)
     .filter((spec) => {
       const matchesCategory = activeCategory === 'Все' || parseCategories(spec.category).includes(activeCategory)
       const matchesSearch =
@@ -113,7 +144,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         spec.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         spec.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         spec.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      const matchesVerified = !onlyVerified || spec.is_verified === true
+      const matchesTop = !onlyTop || isTopMember(memberships[spec.id])
       const matchesCashback = !onlyCashback || cashback[spec.id] != null
 
       const numericPrice = parseNumericPrice(spec.price)
@@ -130,7 +161,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
         }
       }
 
-      return matchesCategory && matchesSearch && matchesVerified && matchesCashback && matchesBudget
+      return matchesCategory && matchesSearch && matchesTop && matchesCashback && matchesBudget
     })
     .sort((a, b) => {
       if (sortBy === 'default') return 0
@@ -145,7 +176,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     activeCategory !== 'Все' ||
-    onlyVerified ||
+    onlyTop ||
     onlyCashback ||
     budgetFilter !== 'all' ||
     sortBy !== 'default'
@@ -241,6 +272,40 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
           </span>
         </Link>
 
+        {/* Рекомендуем: Топ и PRO по очереди */}
+        {recommended.length > 0 && (
+          <section aria-labelledby="recommended-title" className="space-y-4">
+            <div className="flex items-center justify-between px-2">
+              <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
+                ⭐ Рекомендуем
+              </h2>
+              <Link href="/pro" className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-amber-300 transition">
+                Что такое AZUKITA PRO →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {recommended.map((spec) => (
+                <Link
+                  key={spec.id}
+                  href={`/specialist/${spec.id}`}
+                  className="group flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-900/40 p-4 hover:border-amber-400/70 transition"
+                >
+                  {spec.avatar_url ? (
+                    <img src={spec.avatar_url} alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-zinc-800 border-2 border-amber-400/60 shrink-0" />
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-sm text-zinc-100 font-medium truncate group-hover:text-amber-100">{spec.full_name}</div>
+                    <div className="text-[10px] uppercase tracking-widest text-amber-400/80 truncate">{spec.category || 'Специалист'}</div>
+                    <StatusBadges membership={memberships[spec.id]} verified={false} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Поиск и фильтры */}
         <div className="bg-zinc-900/40 p-6 md:p-8 rounded-3xl border border-zinc-800/80 space-y-6">
           <div className="w-full max-w-3xl mx-auto relative">
@@ -281,14 +346,14 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
 
             <button
               type="button"
-              onClick={() => setOnlyVerified((prev) => !prev)}
+              onClick={() => setOnlyTop((prev) => !prev)}
               className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
-                onlyVerified
-                  ? 'bg-blue-500 text-white font-bold border-blue-500 shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-blue-500/50 hover:text-blue-300'
+                onlyTop
+                  ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
+                  : 'bg-zinc-950 text-amber-300 border-amber-500/40 hover:border-amber-500 hover:text-amber-200'
               }`}
             >
-              ✓ Только проверенные
+              ⭐ Топ и PRO
             </button>
 
             {Object.keys(cashback).length > 0 && (
@@ -326,7 +391,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
               aria-label="Сортировка"
               className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
             >
-              <option value="default">Сортировка: ТОП и новые</option>
+              <option value="default">Сортировка: PRO, Топ и новые</option>
               <option value="price_asc">Цена: по возрастанию</option>
               <option value="price_desc">Цена: по убыванию</option>
             </select>
@@ -337,7 +402,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                 onClick={() => {
                   setSearchQuery('')
                   setActiveCategory('Все')
-                  setOnlyVerified(false)
+                  setOnlyTop(false)
                   setOnlyCashback(false)
                   setBudgetFilter('all')
                   setSortBy('default')
@@ -372,7 +437,7 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                 onClick={() => {
                   setSearchQuery('')
                   setActiveCategory('Все')
-                  setOnlyVerified(false)
+                  setOnlyTop(false)
                   setOnlyCashback(false)
                   setBudgetFilter('all')
                   setSortBy('default')
@@ -385,8 +450,9 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredSpecialists.map((spec) => {
-                const isTop = spec.is_top === true
-                const isVerified = spec.is_verified === true
+                const membership = memberships[spec.id]
+                const isTop = isTopMember(membership)
+                const pro = isPro(membership)
 
                 return (
                   <div
@@ -398,8 +464,14 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                     }`}
                   >
                     {isTop && (
-                      <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-amber-400 text-zinc-950 font-bold text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-lg z-10">
-                        ⭐ ТОП ПРОФИЛЬ
+                      <div
+                        className={`absolute top-0 right-0 font-bold text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-lg z-10 ${
+                          pro
+                            ? 'bg-gradient-to-l from-amber-300 via-yellow-200 to-amber-400 text-zinc-950'
+                            : 'bg-gradient-to-l from-amber-500 to-amber-400 text-zinc-950'
+                        }`}
+                      >
+                        {pro ? '👑 AZUKITA PRO' : '⭐ ТОП ПРОФИЛЬ'}
                       </div>
                     )}
 
@@ -428,14 +500,9 @@ export default function HomeClient({ initialSpecialists }: { initialSpecialists:
                             {spec.full_name}
                           </h3>
 
-                          {isVerified && (
-                            <span
-                              className="mt-2 bg-blue-500/20 text-blue-400 text-[10px] px-2.5 py-0.5 rounded-full border border-blue-500/30 inline-flex items-center gap-1 whitespace-nowrap shadow-sm"
-                              title="Проверенный специалист"
-                            >
-                              ✓ Проверен
-                            </span>
-                          )}
+                          <div className="mt-2">
+                            <StatusBadges membership={membership} />
+                          </div>
                         </div>
                       </div>
 

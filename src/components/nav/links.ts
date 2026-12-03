@@ -1,5 +1,6 @@
 // Единый список разделов сайта: из него строятся шапка, меню кабинета и хлебные крошки.
 import type { CurrentUser } from '@/lib/useCurrentUser'
+import { isPro } from '@/lib/membership'
 
 export type NavLink = { href: string; label: string; icon?: string; exact?: boolean }
 
@@ -13,6 +14,8 @@ export const MAIN_LINKS: NavLink[] = [
 export const PLANNER_LINK: NavLink = { href: '/planner', label: 'Планер', icon: '🎉' }
 
 const isSpecialist = (u: CurrentUser | null) => u?.role === 'specialist'
+// Закрытые разделы клуба видят участники PRO и администратор
+const inClub = (u: CurrentUser | null) => Boolean(u?.is_admin) || (isSpecialist(u) && isPro(u?.membership))
 const isMarketer = (u: CurrentUser | null) => u?.role === 'marketer'
 // Раздел «Продвижение» (блогеры, таргетологи…) видят специалисты и рестораны, клиенты — нет
 export const canSeePromotion = (u: CurrentUser | null) => u?.role === 'specialist' || u?.role === 'restaurant'
@@ -30,6 +33,14 @@ export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string 
   return [
     { href: '/dashboard', label: 'Профиль', short: 'Профиль', icon: '👤', exact: true },
     ...(isSpecialist(u) ? [{ href: '/dashboard/crm', label: 'CRM: клиенты', short: 'CRM', icon: '📋' }] : []),
+    ...(isSpecialist(u) ? [{ href: '/dashboard/top', label: 'Топ', short: 'Топ', icon: '⭐' }] : []),
+    ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', short: 'PRO', icon: '👑', exact: true }] : []),
+    ...(inClub(u)
+      ? [
+          { href: '/dashboard/pro/projects', label: 'Закрытые проекты', short: 'Проекты', icon: '🔒' },
+          { href: '/dashboard/pro/members', label: 'Участники клуба', short: 'Клуб', icon: '🤝' },
+        ]
+      : []),
     ...(canSeePromotion(u) ? [PROMOTION_LINK] : []),
     { href: '/tenders', label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры', short: 'Тендеры', icon: '⚡' },
     { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
@@ -56,6 +67,8 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
   return [
     { href: '/dashboard', label: 'Профиль', icon: '👤' },
     ...(isSpecialist(u) ? [{ href: '/dashboard/crm', label: 'CRM: мои клиенты', icon: '📋' }] : []),
+    ...(isSpecialist(u) ? [{ href: '/dashboard/top', label: 'Топ', icon: '⭐' }] : []),
+    ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', icon: '👑' }] : []),
     ...(canSeePromotion(u) ? [{ href: PROMOTION_LINK.href, label: 'Продвижение', icon: '📣' }] : []),
     { href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' },
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
@@ -87,6 +100,13 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
   switch (a) {
     case 'dashboard':
       if (b === 'crm') return [home, cabinet, { label: 'CRM' }]
+      if (b === 'top') return [home, cabinet, { label: 'Топ' }]
+      if (b === 'pro') {
+        const club: Crumb = { label: 'PRO-клуб', href: '/dashboard/pro' }
+        if (c === 'projects') return [home, cabinet, club, { label: 'Закрытые проекты' }]
+        if (c === 'members') return [home, cabinet, club, { label: 'Участники клуба' }]
+        return [home, cabinet, { label: 'PRO-клуб' }]
+      }
       if (b === 'promotion') return [home, cabinet, { label: 'Продвижение' }]
       return [home, { label: 'Кабинет' }]
     case 'tenders':
@@ -106,11 +126,14 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       return [home, { label: 'Планер праздника' }]
     case 'rules':
       return [home, { label: 'Правила' }]
+    case 'pro':
+      return [home, { label: 'AZUKITA PRO' }]
     case 'specialist':
       return [home, { label: 'Каталог', href: '/#catalog' }, { label: 'Анкета специалиста' }]
     case 'admin': {
       const admin: Crumb = { label: 'Админка', href: '/admin' }
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]
+      if (b === 'club') return [home, admin, { label: 'Топ и PRO' }]
       if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и Обучение' }]
       if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
       return [home, { label: 'Админка' }]

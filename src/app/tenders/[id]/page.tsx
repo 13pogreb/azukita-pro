@@ -18,7 +18,10 @@ import {
   type Tender,
   type TenderBid,
   type TenderOffer,
+  earlyHoursLeft,
 } from '@/lib/tenders'
+import { useCurrentUser } from '@/lib/useCurrentUser'
+import { isTop } from '@/lib/membership'
 
 interface Me {
   id: string
@@ -69,6 +72,7 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
   const [pitch, setPitch] = useState('')
   const [bidSaved, setBidSaved] = useState(false)
 
+  const { user: currentUser } = useCurrentUser()
   const isOwner = Boolean(me && tender && me.id === tender.client_id)
   const isAdmin = Boolean(me?.is_admin)
   const status = tender ? effectiveStatus(tender) : 'open'
@@ -114,7 +118,7 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
       return
     }
     if (!t) {
-      setError('Тендер не найден: он уже закрыт или не относится к вашей категории.')
+      setError('Тендер не найден: он уже закрыт, не относится к вашей категории или первые 24 часа открыт только для Топ и PRO.')
       setLoading(false)
       return
     }
@@ -247,8 +251,11 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
     !isOwner &&
     me?.role === 'specialist' &&
     me.moderation_status === 'approved' &&
-    parseCategories(me.category).includes(tender.category)
+    (parseCategories(me.category).includes(tender.category) || Boolean(tender.pro_only))
   const wonOffer = offers.find((o) => o.status === 'won')
+  // Ранний доступ Топ и PRO: первые 24 часа тендер видят только они
+  const earlyLeft = earlyHoursLeft(tender.created_at)
+  const showEarly = specialistCanBid && !tender.pro_only && open && earlyLeft > 0 && isTop(currentUser?.membership)
   const minPrice = Number(tender.min_price_threshold)
 
   return (
@@ -263,7 +270,14 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
       {/* Карточка тендера */}
       <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-6 md:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-amber-200 tracking-wide">⚡ {categoryLabel(tender.category)}</span>
+          <span className="text-amber-200 tracking-wide">
+            {tender.pro_only && (
+              <span className="mr-2 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold">
+                🔒 Закрытый проект · только PRO
+              </span>
+            )}
+            ⚡ {categoryLabel(tender.category)}
+          </span>
           <span className={`inline-block px-3 py-1 rounded-full border text-[10px] uppercase tracking-widest ${TENDER_STATUS_STYLES[status]}`}>
             {TENDER_STATUS_LABELS[status]}
             {open ? ` · ${timeLeft(tender.expires_at)}` : ''}
@@ -284,6 +298,12 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
       </div>
+
+      {showEarly && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">
+          ⭐ Ранний доступ Топ: вы видите этот тендер раньше остальных специалистов. Им он откроется примерно через {earlyLeft} ч.
+        </div>
+      )}
 
       {actionError && (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-300">{actionError}</div>
