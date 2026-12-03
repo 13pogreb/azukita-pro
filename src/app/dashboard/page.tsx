@@ -8,6 +8,7 @@ import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
+import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import {
   orderAmount,
   formatPoints,
@@ -36,6 +37,7 @@ interface RequestItem {
   reject_reason?: string | null
   deal_amount?: number | null
   loyalty_discount?: number | string | null
+  kind?: string | null
 }
 
 // Что специалист сейчас заполняет по заявке: отказ, другое предложение или завершение
@@ -977,14 +979,18 @@ export default function DashboardPage() {
             <h1 className="text-2xl font-light tracking-wide text-amber-100">
               {profile.role === 'specialist'
                 ? 'Личный кабинет специалиста'
-                : 'Личный кабинет клиента'}
+                : profile.role === 'marketer'
+                  ? 'Кабинет: реклама и продвижение'
+                  : 'Личный кабинет клиента'}
             </h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               {profile.role === 'specialist'
                 ? 'Управление вашим профилем, пакетами, фото и заявками'
-                : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
+                : profile.role === 'marketer'
+                  ? 'Анкета, пакеты и заявки от специалистов'
+                  : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
             </p>
-            {profile.role !== 'specialist' && (
+            {profile.role === 'client' && (
               <p className="text-xs text-zinc-500 mt-2">
                 Вы специалист и хотите разместить анкету?{' '}
                 <a
@@ -1037,6 +1043,9 @@ export default function DashboardPage() {
             )}
           </section>
         )}
+
+        {/* Рекламщик: своя анкета и пакеты */}
+        {profile.role === 'marketer' && userId && <MarketerCabinet userId={userId} />}
 
         {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
         {profile.role === 'specialist' && (
@@ -1415,7 +1424,7 @@ export default function DashboardPage() {
           />
         )}
         {loyaltyReady &&
-          (profile.role !== 'specialist' || loyaltyEntries.some((e) => e.client_id === userId)) && (
+          (profile.role === 'client' || loyaltyEntries.some((e) => e.client_id === userId)) && (
             <MyPoints
               entries={loyaltyEntries.filter((e) => e.client_id === userId)}
               specialistNames={specialistNames}
@@ -1428,7 +1437,7 @@ export default function DashboardPage() {
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
-              {profile.role === 'specialist'
+              {profile.role === 'specialist' || profile.role === 'marketer'
                 ? 'Заявки и чаты'
                 : 'Мои заявки и переписка с исполнителями'}
             </h2>
@@ -1439,7 +1448,7 @@ export default function DashboardPage() {
 
           {requests.length === 0 ? (
             <div className="text-center py-10 text-zinc-500 text-xs uppercase tracking-widest">
-              {profile.role === 'specialist'
+              {profile.role === 'specialist' || profile.role === 'marketer'
                 ? 'У вас пока нет входящих заявок'
                 : 'Вы еще не отправляли заявки специалистам'}
             </div>
@@ -1471,6 +1480,11 @@ export default function DashboardPage() {
                               {iAmSpecialist ? 'Входящая' : 'Моя заявка'}
                             </span>
                           )}
+                          {req.kind === 'marketing' && (
+                            <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-500/20">
+                              📣 Продвижение
+                            </span>
+                          )}
                           <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                             {statusLabel}
                           </span>
@@ -1481,7 +1495,7 @@ export default function DashboardPage() {
                           )}
                         </div>
                         <div className="text-xs text-zinc-400">
-                          Дата события:{' '}
+                          {req.kind === 'marketing' ? 'Желаемая дата:' : 'Дата события:'}{' '}
                           <span className="text-zinc-200 font-mono">{req.event_date}</span>
                         </div>
                         {req.message && (
