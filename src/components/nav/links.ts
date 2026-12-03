@@ -138,7 +138,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     return [
       { href: '/dashboard', label: 'Анкета и заявки', icon: '👤' },
       { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
-      { href: '/rules', label: 'Правила', icon: '📖' },
+      { href: '/rules?tab=specialists', label: 'Правила', icon: '📖' },
       ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
     ]
   }
@@ -152,7 +152,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
       { href: '/dashboard/pro', label: 'PRO-клуб', icon: '💎' },
       { href: '/dashboard?tab=settings', label: 'Настройки', icon: '⚙️' },
       { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', icon: '🎁' },
-      { href: '/rules', label: 'Правила', icon: '📖' },
+      { href: '/rules?tab=specialists', label: 'Правила', icon: '📖' },
       ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
     ]
   }
