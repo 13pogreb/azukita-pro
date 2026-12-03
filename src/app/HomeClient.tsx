@@ -64,7 +64,9 @@ export default function HomeClient({
   }, [])
   const [onlyTop, setOnlyTop] = useState(false)
   // Статусы Топ и PRO (таблица memberships). Пусто, если SQL ещё не запущен.
-  const [memberships, setMemberships] = useState<MembershipMap>(initialMemberships)
+  // Применяем только после загрузки страницы в браузере: статус Топ/PRO зависит от текущей даты,
+  // а при сборке сайта (prerender) Next.js запрещает читать время в клиентских компонентах.
+  const [memberships, setMemberships] = useState<MembershipMap>({})
   // «Рекомендуем»: случайные Топ и PRO, каждый раз в новом порядке
   const [recommendedIds, setRecommendedIds] = useState<string[]>([])
   const [onlyCashback, setOnlyCashback] = useState(false)
@@ -93,9 +95,17 @@ export default function HomeClient({
   }, [])
 
   useEffect(() => {
-    fetchMemberships(supabase).then((m) => {
-      if (Object.keys(m).length > 0) setMemberships(m)
+    let cancelled = false
+    const id = requestAnimationFrame(() => {
+      if (!cancelled && Object.keys(initialMemberships).length > 0) setMemberships(initialMemberships)
     })
+    fetchMemberships(supabase).then((m) => {
+      if (!cancelled && Object.keys(m).length > 0) setMemberships(m)
+    })
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(id)
+    }
   }, [])
 
   useEffect(() => {
