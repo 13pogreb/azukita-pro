@@ -12,6 +12,8 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  // Таблицы соглашений нет в базе (не запущен sql/3-agreements.sql)
+  const [missing, setMissing] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -20,7 +22,10 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
         .select('specialist_id, enabled, body')
         .eq('specialist_id', specialistId)
         .maybeSingle()
-      if (e) return // SQL ещё не запущен — блок не показываем
+      if (e) {
+        setMissing(true) // SQL ещё не запущен — показываем подсказку вместо настроек
+        return
+      }
       const t = data as AgreementTemplate | null
       if (t) {
         setEnabled(t.enabled)
@@ -31,6 +36,17 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
     void load()
   }, [specialistId])
 
+  if (missing) {
+    return (
+      <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">📝 Соглашение с клиентом</h2>
+        <p className="text-sm text-zinc-400">
+          Соглашения пока не подключены в базе. Администратору нужно один раз запустить SQL-скрипт соглашений в Supabase, и
+          здесь появится настройка.
+        </p>
+      </section>
+    )
+  }
   if (!ready) return null
 
   const save = async (nextEnabled = enabled) => {

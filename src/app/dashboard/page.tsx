@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
-import { useEffect, useState, useRef } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
@@ -13,6 +14,9 @@ import ReferralCard from '@/components/ReferralCard'
 import DealCheck from '@/components/DealCheck'
 import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
+import ChatWindow from '@/components/chat/ChatWindow'
+import PasswordInput from '@/components/PasswordInput'
+import { SPECIALIST_TABS, type SpecialistTab } from '@/components/nav/links'
 import {
   orderAmount,
   formatPoints,
@@ -62,17 +66,39 @@ interface ServiceItem {
   moderation_note?: string | null
 }
 
-interface ChatMessage {
-  id: string
-  request_id: string
-  sender_id: string
-  receiver_id: string | null
-  body: string
-  created_at: string
+
+
+// Заголовки вкладок кабинета специалиста
+const TAB_INFO: Record<SpecialistTab, { icon: string; title: string; hint: string }> = {
+  requests: { icon: '📥', title: 'Заявки и чаты', hint: 'Новые заявки, переписка с клиентами, подтверждения и соглашения' },
+  profile: { icon: '👤', title: 'Анкета', hint: 'Фото, имя, категории, цена, описание и портфолио' },
+  packages: { icon: '📦', title: 'Пакеты услуг', hint: 'Варианты ваших услуг с ценами. Нажмите на пакет, чтобы открыть описание' },
+  clients: { icon: '🤝', title: 'Клиенты и CRM', hint: 'Свои клиенты по ссылке, программа лояльности и история заказов' },
+  settings: { icon: '⚙️', title: 'Настройки', hint: 'Уведомления в Telegram, соглашение с клиентом и пароль' },
 }
 
-
+// useSearchParams требует Suspense вокруг страницы
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={<CabinetLoading />}>
+      <Dashboard />
+    </Suspense>
+  )
+}
+
+function CabinetLoading() {
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
+      Загрузка кабинета...
+    </div>
+  )
+}
+
+function Dashboard() {
+  const tabParam = useSearchParams().get('tab')
+  const tab: SpecialistTab = (SPECIALIST_TABS as readonly string[]).includes(tabParam || '')
+    ? (tabParam as SpecialistTab)
+    : 'requests'
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -114,6 +140,14 @@ export default function DashboardPage() {
     description: '',
   })
   const [savingService, setSavingService] = useState(false)
+  // Пакеты свёрнуты в строку; открытый пакет показывает описание и кнопки
+  const [openServiceId, setOpenServiceId] = useState<string | null>(null)
+  const [newServiceOpen, setNewServiceOpen] = useState(false)
+
+  // Смена пароля (вкладка «Настройки»)
+  const [newPassword, setNewPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordDone, setPasswordDone] = useState(false)
 
   // Состояния для заявок, статусов, отзывов и чата
   const [requests, setRequests] = useState<RequestItem[]>([])
@@ -133,9 +167,6 @@ export default function DashboardPage() {
   const [agreements, setAgreements] = useState<Record<string, { clientSigned: boolean }>>({})
   const [agreementOn, setAgreementOn] = useState(false)
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [newMessage, setNewMessage] = useState('')
-  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const [reviewForRequestId, setReviewForRequestId] = useState<string | null>(null)
   const [reviewRating, setReviewRating] = useState(5)
@@ -148,6 +179,7 @@ export default function DashboardPage() {
     linked: false,
   })
   const [telegramBusy, setTelegramBusy] = useState(false)
+  const [telegramChecked, setTelegramChecked] = useState(false)
 
   // Программа лояльности (если SQL ещё не запущен в Supabase, блоки просто не показываются)
   const [loyaltyReady, setLoyaltyReady] = useState(false)
@@ -323,78 +355,6 @@ export default function DashboardPage() {
     fetchProfileAndRequests()
   }, [])
 
-  // Загрузка сообщений при открытии чата: подписка Realtime + запасной опрос раз в 4 секунды
-  useEffect(() => {
-    if (!activeChatRequest) return
-    const requestId = activeChatRequest.id
-    let cancelled = false
-
-    // Объединяет сообщения с сервера с уже показанными: без дублей,
-    // временные (ещё не подтверждённые) сообщения заменяются настоящими.
-    const mergeMessages = (incoming: ChatMessage[]) => {
-      setMessages((prev) => {
-        const byId = new Map<string, ChatMessage>()
-        prev.forEach((m) => byId.set(m.id, m))
-        incoming.forEach((m) => {
-          if (m.request_id !== requestId) return
-          byId.set(m.id, m)
-          const temp = [...byId.values()].find(
-            (t) => t.id.startsWith('temp-') && t.sender_id === m.sender_id && t.body === m.body
-          )
-          if (temp) byId.delete(temp.id)
-        })
-        return [...byId.values()]
-          .filter((m) => m.request_id === requestId)
-          .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      })
-    }
-
-    const fetchMessages = async () => {
-      const { data } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('request_id', requestId)
-        .order('created_at', { ascending: true })
-
-      if (!cancelled && data) mergeMessages(data as ChatMessage[])
-    }
-
-    fetchMessages()
-
-    const channel = supabase
-      .channel(`chat_${requestId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-          filter: `request_id=eq.${requestId}`,
-        },
-        (payload) => {
-          mergeMessages([payload.new as ChatMessage])
-        }
-      )
-      .subscribe()
-
-    // Запасной вариант, если Realtime недоступен: тихо подтягиваем новые сообщения
-    const poll = setInterval(() => {
-      if (document.visibilityState === 'visible') fetchMessages()
-    }, 4000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') fetchMessages()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-
-    return () => {
-      cancelled = true
-      clearInterval(poll)
-      document.removeEventListener('visibilitychange', onVisible)
-      supabase.removeChannel(channel)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeChatRequest?.id])
-
   // Статус Telegram-уведомлений
   const loadTelegramStatus = async () => {
     try {
@@ -415,6 +375,7 @@ export default function DashboardPage() {
         if (data) setTelegram(data)
       })
       .catch(() => {})
+      .finally(() => setTelegramChecked(true))
   }, [])
 
   // Пока человек подключает бота в Telegram, проверяем, не появилась ли привязка
@@ -461,11 +422,6 @@ export default function DashboardPage() {
     }
   }
 
-  // Автопрокрутка чата вниз
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
-
   const handleCreateService = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!userId || !newService.title.trim()) return
@@ -492,6 +448,7 @@ export default function DashboardPage() {
 
       if (data) {
         setServices((prev) => [data as ServiceItem, ...prev])
+        setNewServiceOpen(false)
         setNewService({
           title: '',
           city: 'Costa Blanca',
@@ -798,66 +755,6 @@ export default function DashboardPage() {
     }
   }
 
-  // Отправка сообщения с оптимистичным обновлением
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newMessage.trim() || !userId || !activeChatRequest) return
-
-    const contentText = newMessage.trim()
-    setNewMessage('')
-
-    const receiverId =
-      activeChatRequest.client_id === userId
-        ? activeChatRequest.specialist_id
-        : activeChatRequest.client_id
-
-    const tempMessage: ChatMessage = {
-      id: 'temp-' + Date.now(),
-      request_id: activeChatRequest.id,
-      sender_id: userId,
-      receiver_id: receiverId,
-      body: contentText,
-      created_at: new Date().toISOString(),
-    }
-
-    setMessages((prev) => [...prev, tempMessage])
-
-    const { data: saved, error } = await supabase
-      .from('messages')
-      .insert([
-        {
-          request_id: activeChatRequest.id,
-          sender_id: userId,
-          receiver_id: receiverId,
-          body: contentText,
-        },
-      ])
-      .select()
-      .single()
-
-    if (error) {
-      alert('Ошибка отправки сообщения: ' + error.message)
-      setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id))
-      return
-    }
-
-    // Заменяем временное сообщение настоящим (если Realtime ещё не успел это сделать)
-    if (saved) {
-      const real = saved as ChatMessage
-      // Уведомляем получателя в Telegram (только факт сообщения, без текста)
-      fetch('/api/telegram/notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messageId: real.id }),
-        keepalive: true,
-      }).catch(() => {})
-      setMessages((prev) => {
-        const withoutTemp = prev.filter((m) => m.id !== tempMessage.id)
-        return withoutTemp.some((m) => m.id === real.id) ? withoutTemp : [...withoutTemp, real]
-      })
-    }
-  }
-
   // Сразу записывает поля профиля в базу и проверяет, что строка действительно обновилась
   const persistProfileFields = async (fields: Record<string, unknown>) => {
     if (!userId) throw new Error('Пользователь не авторизован')
@@ -972,6 +869,23 @@ export default function DashboardPage() {
     }
   }
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newPassword.length < 6) {
+      alert('Пароль должен быть не короче 6 символов')
+      return
+    }
+    setPasswordBusy(true)
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    setPasswordBusy(false)
+    if (error) {
+      alert('Не получилось сменить пароль: ' + error.message)
+      return
+    }
+    setNewPassword('')
+    setPasswordDone(true)
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (profile.role === 'specialist' && parseCategories(profile.category).length === 0) {
@@ -1010,32 +924,71 @@ export default function DashboardPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
-        Загрузка кабинета...
-      </div>
-    )
-  }
+  if (loading) return <CabinetLoading />
+
+  // У специалиста кабинет разбит на вкладки; у клиента и рекламщика всё на одной странице
+  const isSpec = profile.role === 'specialist'
+  const show = (t: SpecialistTab) => !isSpec || tab === t
+
+  // Короткая сводка наверху: что ждёт действий
+  const today = new Date().toISOString().slice(0, 10)
+  const summary = isSpec
+    ? [
+        {
+          n: requests.filter((r) => r.specialist_id === userId && (r.status || 'new') === 'new').length,
+          text: (n: number) => `${n} ${plural(n, 'новая заявка', 'новые заявки', 'новых заявок')}`,
+          tone: 'amber',
+        },
+        {
+          n: requests.filter((r) => r.client_id === userId && r.specialist_id !== userId && r.status === 'review').length,
+          text: (n: number) => `${n} ${plural(n, 'предложение ждёт', 'предложения ждут', 'предложений ждут')} вашего ответа`,
+          tone: 'amber',
+        },
+        {
+          n: requests.filter((r) => r.specialist_id === userId && r.status === 'review').length,
+          text: (n: number) => `${n} ждёт ответа клиента`,
+          tone: 'sky',
+        },
+        {
+          n: requests.filter((r) => r.specialist_id === userId && agreements[r.id] && !agreements[r.id].clientSigned).length,
+          text: (n: number) => `${n} ${plural(n, 'соглашение ждёт', 'соглашения ждут', 'соглашений ждут')} подписи`,
+          tone: 'sky',
+        },
+        {
+          n: requests.filter(
+            (r) =>
+              r.specialist_id === userId &&
+              ['accepted', 'awaiting_payment', 'paid'].includes(r.status) &&
+              r.event_date &&
+              r.event_date < today
+          ).length,
+          text: (n: number) => `${n} ${plural(n, 'заказ прошёл', 'заказа прошли', 'заказов прошли')}: отметьте «Выполнена»`,
+          tone: 'emerald',
+        },
+      ].filter((x) => x.n > 0)
+    : []
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-4 py-6 md:p-12">
       {cropSrc && (
         <AvatarCropper imageSrc={cropSrc} onCancel={closeCropper} onConfirm={handleAvatarCropped} />
       )}
-      <div className="max-w-4xl mx-auto space-y-12">
+      <div className={`max-w-4xl mx-auto ${isSpec ? 'space-y-6 md:space-y-8' : 'space-y-12'}`}>
         <div className="flex items-center justify-between border-b border-zinc-800 pb-6 gap-4 flex-wrap">
           <div>
+            {isSpec && (
+              <div className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-1">Кабинет специалиста</div>
+            )}
             <h1 className="text-2xl font-light tracking-wide text-amber-100">
-              {profile.role === 'specialist'
-                ? 'Личный кабинет специалиста'
+              {isSpec
+                ? `${TAB_INFO[tab].icon} ${TAB_INFO[tab].title}`
                 : profile.role === 'marketer'
                   ? 'Кабинет: реклама и продвижение'
                   : 'Личный кабинет клиента'}
             </h1>
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
-              {profile.role === 'specialist'
-                ? 'Управление вашим профилем, пакетами, фото и заявками'
+            <p className={`text-xs text-zinc-500 mt-1 ${isSpec ? '' : 'uppercase tracking-widest'}`}>
+              {isSpec
+                ? TAB_INFO[tab].hint
                 : profile.role === 'marketer'
                   ? 'Анкета, пакеты и заявки от специалистов'
                   : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
@@ -1057,8 +1010,48 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Сводка: что ждёт ваших действий */}
+        {isSpec && (
+          <Link
+            href="/dashboard"
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-amber-500/40 transition"
+          >
+            {summary.length === 0 ? (
+              <span className="text-sm text-zinc-400">✓ Новых заявок нет, всё отвечено</span>
+            ) : (
+              summary.map((x, i) => (
+                <span
+                  key={i}
+                  className={`text-xs px-3 py-1.5 rounded-full border ${
+                    x.tone === 'amber'
+                      ? 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                      : x.tone === 'emerald'
+                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                        : 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                  }`}
+                >
+                  {x.text(x.n)}
+                </span>
+              ))
+            )}
+            {tab !== 'requests' && summary.length > 0 && (
+              <span className="ml-auto text-xs text-amber-300">Открыть заявки →</span>
+            )}
+          </Link>
+        )}
+
+        {/* Специалист: Telegram не настроен на этом сайте — говорим об этом, а не прячем блок */}
+        {isSpec && tab === 'settings' && telegramChecked && !telegram.available && (
+          <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Уведомления в Telegram</h2>
+            <p className="text-sm text-zinc-400">
+              Сейчас недоступны: на этой версии сайта не подключён Telegram-бот. На основном сайте всё работает.
+            </p>
+          </section>
+        )}
+
         {/* Уведомления о новых сообщениях в Telegram */}
-        {telegram.available && (
+        {show('settings') && telegram.available && (
           <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 md:p-8 backdrop-blur-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-1">
               <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
@@ -1100,7 +1093,8 @@ export default function DashboardPage() {
         {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
         {profile.role === 'specialist' && (
           <>
-            <ModerationBanner moderation={moderation} />
+            {show('profile') && <ModerationBanner moderation={moderation} />}
+            {show('profile') && (
             <form
               onSubmit={handleSave}
               className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-8"
@@ -1269,24 +1263,31 @@ export default function DashboardPage() {
                 </button>
               </div>
             </form>
+            )}
 
             {/* Управление пакетами услуг */}
+            {show('packages') && (
             <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-zinc-800 pb-4 gap-4">
                 <div>
                   <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
-                    Пакеты и предложения услуг
+                    Мои пакеты · {services.length}
                   </h2>
                   <p className="text-xs text-zinc-500 mt-1">
                     Добавляйте несколько вариантов тарифов — они появятся на вашей странице после проверки администратором. Не указывайте в описании ссылки, ники и телефоны.
                   </p>
                 </div>
-                <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
-                  Пакетов: {services.length}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setNewServiceOpen((v) => !v)}
+                  className="shrink-0 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition"
+                >
+                  {newServiceOpen ? 'Скрыть' : '+ Новый пакет'}
+                </button>
               </div>
 
-              <form onSubmit={handleCreateService} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {(newServiceOpen || services.length === 0) && (
+              <form onSubmit={handleCreateService} className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl border border-amber-500/30 bg-zinc-950/60 p-4">
                 <input
                   type="text"
                   required
@@ -1324,9 +1325,10 @@ export default function DashboardPage() {
                   {creatingService ? 'Добавление...' : '+ Добавить пакет'}
                 </button>
               </form>
+              )}
 
               {services.length > 0 && (
-                <div className="space-y-3 pt-2">
+                <div className="space-y-2">
                   {services.map((srv) =>
                     editingServiceId === srv.id ? (
                     <form
@@ -1387,21 +1389,32 @@ export default function DashboardPage() {
                     ) : (
                     <div
                       key={srv.id}
-                      className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className={`bg-zinc-950 border rounded-2xl transition ${
+                        openServiceId === srv.id ? 'border-amber-500/40' : 'border-zinc-800/80 hover:border-zinc-700'
+                      }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-medium text-amber-100">{srv.title}</span>
-                          <span className="text-xs font-mono text-emerald-400">
-                            {srv.price_label || 'По запросу'}
+                      {/* Строка пакета: название, цена, статус. Клик открывает описание */}
+                      <button
+                        type="button"
+                        onClick={() => setOpenServiceId(openServiceId === srv.id ? null : srv.id)}
+                        aria-expanded={openServiceId === srv.id}
+                        className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+                      >
+                        <span className="flex-1 min-w-0 font-medium text-amber-100 line-clamp-2">{srv.title}</span>
+                        <span className="shrink-0 text-xs font-mono text-emerald-400 whitespace-nowrap">
+                          {srv.price_label || 'По запросу'}
+                        </span>
+                        {srv.moderation_status === 'pending' ? (
+                          <span className="shrink-0 text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-500/10 text-amber-400 border-amber-500/30">
+                            На проверке
                           </span>
-                          {srv.city && (
-                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">
-- {srv.city}
-                            </span>
-                          )}
+                        ) : srv.moderation_status === 'rejected' ? (
+                          <span className="shrink-0 text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-red-500/10 text-red-400 border-red-500/30">
+                            Отклонён
+                          </span>
+                        ) : (
                           <span
-                            className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${
+                            className={`shrink-0 text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${
                               srv.is_active
                                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                                 : 'bg-zinc-800 text-zinc-500 border-zinc-700'
@@ -1409,63 +1422,88 @@ export default function DashboardPage() {
                           >
                             {srv.is_active ? 'Активен' : 'Скрыт'}
                           </span>
-                          {srv.moderation_status === 'pending' && (
-                            <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-500/10 text-amber-400 border-amber-500/30">
-                              На проверке
-                            </span>
-                          )}
-                          {srv.moderation_status === 'rejected' && (
-                            <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-red-500/10 text-red-400 border-red-500/30">
-                              Отклонён
-                            </span>
-                          )}
-                        </div>
-                        {srv.moderation_status === 'rejected' && srv.moderation_note && (
-                          <p className="text-xs text-red-400">Причина: {srv.moderation_note}</p>
                         )}
-                        {srv.description && (
-                          <p className="text-xs text-zinc-400">{srv.description}</p>
-                        )}
-                      </div>
+                        <span
+                          className={`shrink-0 text-zinc-500 transition-transform ${openServiceId === srv.id ? 'rotate-180' : ''}`}
+                          aria-hidden
+                        >
+                          ▾
+                        </span>
+                      </button>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => startEditService(srv)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
-                        >
-                          Редактировать
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleServiceActive(srv)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
-                        >
-                          {srv.is_active ? 'Скрыть' : 'Включить'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteService(srv.id)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
-                        >
-                          Удалить
-                        </button>
-                      </div>
+                      {openServiceId === srv.id && (
+                        <div className="px-4 pb-4 space-y-3 border-t border-zinc-800/80 pt-3">
+                          <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider text-zinc-500">
+                            {srv.city && <span>📍 {srv.city}</span>}
+                            {(srv.moderation_status === 'pending' || srv.moderation_status === 'rejected') && (
+                              <span>{srv.is_active ? 'Включён' : 'Скрыт'}</span>
+                            )}
+                          </div>
+                          {srv.moderation_status === 'rejected' && srv.moderation_note && (
+                            <p className="text-xs text-red-400">Причина: {srv.moderation_note}</p>
+                          )}
+                          {srv.description ? (
+                            <p className="text-sm text-zinc-300 whitespace-pre-line leading-relaxed">{srv.description}</p>
+                          ) : (
+                            <p className="text-xs text-zinc-500">Описания пока нет.</p>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => startEditService(srv)}
+                              className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
+                            >
+                              Редактировать
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleServiceActive(srv)}
+                              className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                            >
+                              {srv.is_active ? 'Скрыть' : 'Включить'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteService(srv.id)}
+                              className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                            >
+                              Удалить
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     )
                   )}
                 </div>
               )}
             </section>
+            )}
           </>
         )}
 
+        {/* Клиенты и CRM: история заказов — отдельной страницей */}
+        {isSpec && tab === 'clients' && (
+          <Link
+            href="/dashboard/crm"
+            className="flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-transparent p-5 md:p-6 hover:border-amber-400/60 transition"
+          >
+            <span className="text-3xl">📋</span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-amber-100 font-medium">CRM: все клиенты и история заказов</span>
+              <span className="block text-xs text-zinc-400 mt-0.5">
+                Кто заказывал, на какие даты, суммы сделок и заметки по каждому клиенту
+              </span>
+            </span>
+            <span className="text-amber-300 text-xl">→</span>
+          </Link>
+        )}
+
         {/* Реферальная ссылка: свои клиенты без комиссии */}
-        {profile.role === 'specialist' && userId && <ReferralCard specialistId={userId} />}
-        {profile.role === 'specialist' && userId && <AgreementSettings specialistId={userId} />}
+        {isSpec && show('clients') && userId && <ReferralCard specialistId={userId} />}
 
         {/* Программа лояльности */}
-        {loyaltyReady && profile.role === 'specialist' && (
+        {loyaltyReady && isSpec && show('clients') && (
           <LoyaltySettings
             program={myLoyalty}
             entries={loyaltyEntries.filter((e) => e.specialist_id === userId)}
@@ -1478,6 +1516,7 @@ export default function DashboardPage() {
           />
         )}
         {loyaltyReady &&
+          show('requests') &&
           (profile.role === 'client' || loyaltyEntries.some((e) => e.client_id === userId)) && (
             <MyPoints
               entries={loyaltyEntries.filter((e) => e.client_id === userId)}
@@ -1488,7 +1527,7 @@ export default function DashboardPage() {
           )}
 
         {/* После мероприятия: клиент подтверждает сделку и оставляет отзыв */}
-        {dealCandidates.length > 0 && (
+        {show('requests') && dealCandidates.length > 0 && (
           <DealCheck
             requests={dealCandidates}
             specialistNames={specialistNames}
@@ -1497,10 +1536,13 @@ export default function DashboardPage() {
         )}
 
         {/* Секция заявок, статусов и чатов */}
+        {show('requests') && (
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">
-              {profile.role === 'specialist' || profile.role === 'marketer'
+              {isSpec
+                ? 'Все заявки'
+                : profile.role === 'marketer'
                 ? 'Заявки и чаты'
                 : 'Мои заявки и переписка с исполнителями'}
             </h2>
@@ -1530,9 +1572,9 @@ export default function DashboardPage() {
                     key={req.id}
                     className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-5 flex flex-col gap-4"
                   >
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
                           <span className="font-medium text-amber-100 text-base">
                             {iAmSpecialist
                               ? req.client_name
@@ -1571,7 +1613,18 @@ export default function DashboardPage() {
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                      {/* Чат — главная кнопка заявки, сразу справа от имени */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveChatRequest(req)}
+                        className="shrink-0 flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition shadow-md shadow-amber-500/10"
+                      >
+                        <span className="text-base leading-none">💬</span>
+                        <span>Чат</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 empty:hidden">
                         {!iAmSpecialist && (isOpen || req.status === 'accepted') && (
                           <button
                             type="button"
@@ -1630,16 +1683,7 @@ export default function DashboardPage() {
                             </Link>
                           )
                         )}
-
-                        <button
-                          type="button"
-                          onClick={() => setActiveChatRequest(req)}
-                          className="px-6 py-2.5 bg-amber-500/20 hover:bg-amber-500 text-amber-400 hover:text-zinc-950 border border-amber-500/30 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-sm w-full md:w-auto"
-                        >
-                          💬 Открыть чат
-                        </button>
                       </div>
-                    </div>
 
                     {/* Предложение специалиста: клиент соглашается или отказывается */}
                     {req.status === 'review' && (req.proposed_date || req.proposed_price) && (
@@ -1932,104 +1976,52 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+        )}
+
+        {/* Настройки: соглашение с клиентом и пароль */}
+        {isSpec && tab === 'settings' && userId && <AgreementSettings specialistId={userId} />}
+        {isSpec && tab === 'settings' && (
+          <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-4">
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Пароль</h2>
+            {passwordDone ? (
+              <p className="text-sm text-emerald-300">✓ Пароль изменён. В следующий раз входите с новым паролем.</p>
+            ) : (
+              <form onSubmit={handleChangePassword} className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                <div className="flex-1">
+                  <PasswordInput
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Новый пароль, от 6 символов"
+                    autoComplete="new-password"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:border-amber-500 outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={passwordBusy || !newPassword}
+                  className="shrink-0 px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition"
+                >
+                  {passwordBusy ? 'Сохранение…' : 'Сменить пароль'}
+                </button>
+              </form>
+            )}
+          </section>
+        )}
       </div>
 
-      {/* Модальное окно чата */}
-      {activeChatRequest && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 md:p-4 z-50">
-          <div className="bg-zinc-900 md:border border-zinc-800 rounded-none md:rounded-3xl max-w-lg w-full h-[100dvh] md:h-[600px] md:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative">
-            {/* Шапка чата */}
-            <div className="p-4 md:p-5 border-b border-zinc-800 flex justify-between items-center gap-3 bg-zinc-950">
-              <button
-                type="button"
-                onClick={() => setActiveChatRequest(null)}
-                className="md:hidden shrink-0 px-3 py-2 -ml-1 rounded-full border border-zinc-800 text-xs uppercase tracking-wider text-zinc-200"
-              >
-                ← Назад
-              </button>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-medium text-amber-100 truncate">
-                  {activeChatRequest.specialist_id === userId
-                    ? `Чат с клиентом: ${activeChatRequest.client_name}`
-                    : `Чат со специалистом${
-                        specialistNames[activeChatRequest.specialist_id]
-                          ? `: ${specialistNames[activeChatRequest.specialist_id]}`
-                          : ''
-                      }`}
-                </h3>
-                <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">
-                  Событие: {activeChatRequest.event_date}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveChatRequest(null)}
-                aria-label="Закрыть чат"
-                className="hidden md:flex shrink-0 w-11 h-11 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Список сообщений */}
-            <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-4">
-              {messages.length === 0 ? (
-                <div className="text-center py-20 text-zinc-600 text-xs uppercase tracking-widest">
-                  Нет сообщений. Напишите первое слово!
-                </div>
-              ) : (
-                messages.map((msg) => {
-                  const isMe = msg.sender_id === userId
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                    >
-                      <div
-                        className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                          isMe
-                            ? 'bg-amber-500 text-zinc-950 font-medium rounded-br-none'
-                            : 'bg-zinc-800 text-zinc-100 rounded-bl-none'
-                        }`}
-                      >
-                        {msg.body}
-                      </div>
-                      <span className="text-[9px] text-zinc-600 mt-1 px-1">
-                        {new Date(msg.created_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-                  )
-                })
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Форма отправки сообщения */}
-            <form
-              onSubmit={handleSendMessage}
-              className="p-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-950 flex gap-2 md:gap-3"
-            >
-              <input
-                type="text"
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Введите сообщение..."
-                className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
-              />
-              <button
-                type="submit"
-                aria-label="Отправить"
-                className="shrink-0 px-4 md:px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-md"
-              >
-                <span className="md:hidden text-base leading-none">➤</span>
-                <span className="hidden md:inline">Отправить</span>
-              </button>
-            </form>
-          </div>
-        </div>
+      {/* Окно чата */}
+      {activeChatRequest && userId && (
+        <ChatWindow
+          request={activeChatRequest}
+          userId={userId}
+          me={{ name: profile.full_name || 'Я', avatar: profile.avatar_url || null }}
+          fallbackName={
+            activeChatRequest.specialist_id === userId
+              ? activeChatRequest.client_name || 'Клиент'
+              : specialistNames[activeChatRequest.specialist_id] || 'Специалист'
+          }
+          onClose={() => setActiveChatRequest(null)}
+        />
       )}
     </main>
   )
@@ -2074,4 +2066,12 @@ function ModerationBanner({
       </p>
     </section>
   )
+}
+
+function plural(n: number, one: string, few: string, many: string) {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
 }

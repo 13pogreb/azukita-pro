@@ -23,8 +23,40 @@ export const canSeePromotion = (u: CurrentUser | null) => u?.role === 'specialis
 const POINTS_LINK = { href: '/dashboard/points', label: 'Мои баллы', short: 'Баллы', icon: '💎' }
 const PROMOTION_LINK = { href: '/dashboard/promotion', label: 'Продвижение', short: 'Реклама', icon: '📣' }
 
-// Разделы кабинета (боковое меню и нижняя панель на телефоне)
-export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string })[] {
+// Пункт меню кабинета. tab — вкладка внутри страницы /dashboard (?tab=…),
+// children — подразделы, которые раскрываются, когда раздел открыт.
+export type CabinetLink = NavLink & {
+  short: string
+  tab?: string
+  children?: (NavLink & { tab?: string })[]
+  // Отделить чертой от основных разделов
+  divider?: boolean
+}
+
+// Вкладки кабинета специалиста на странице /dashboard
+export const SPECIALIST_TABS = ['requests', 'profile', 'packages', 'clients', 'settings'] as const
+export type SpecialistTab = (typeof SPECIALIST_TABS)[number]
+
+const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
+  {
+    href: '/tenders',
+    label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры',
+    short: 'Тендеры',
+    icon: '⚡',
+    divider: isSpecialist(u),
+  },
+  { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
+  {
+    href: '/prokonkurs/my',
+    label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки',
+    short: isSpecialist(u) ? 'Товары' : 'Покупки',
+    icon: '🎲',
+  },
+  { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
+]
+
+// Разделы кабинета (боковое меню и полоска разделов сверху на телефоне)
+export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
   // У рекламщика свой короткий кабинет: анкета, пакеты и заявки на одной странице
   if (isMarketer(u)) {
     return [
@@ -32,11 +64,56 @@ export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string 
       { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
     ]
   }
+  // Кабинет специалиста: каждый раздел про одно дело
+  if (isSpecialist(u)) {
+    return [
+      { href: '/dashboard', label: 'Заявки и чаты', short: 'Заявки', icon: '📥', tab: 'requests' },
+      { href: '/dashboard?tab=profile', label: 'Анкета', short: 'Анкета', icon: '👤', tab: 'profile' },
+      { href: '/dashboard?tab=packages', label: 'Пакеты услуг', short: 'Пакеты', icon: '📦', tab: 'packages' },
+      {
+        href: '/dashboard?tab=clients',
+        label: 'Клиенты и CRM',
+        short: 'Клиенты',
+        icon: '🤝',
+        children: [
+          { href: '/dashboard?tab=clients', label: 'Ссылка и баллы', tab: 'clients' },
+          { href: '/dashboard/crm', label: 'CRM: история заказов' },
+        ],
+      },
+      {
+        href: '/dashboard/top',
+        label: 'Продвижение',
+        short: 'Реклама',
+        icon: '📣',
+        children: [
+          { href: '/dashboard/top', label: 'Топ в каталоге' },
+          { href: PROMOTION_LINK.href, label: 'Блогеры и реклама' },
+        ],
+      },
+      {
+        href: '/dashboard/pro',
+        label: 'PRO-клуб',
+        short: 'PRO',
+        icon: '💎',
+        children: [
+          { href: '/dashboard/pro', label: inClub(u) ? 'Моя карта' : 'О клубе', exact: true },
+          ...(inClub(u)
+            ? [
+                { href: '/dashboard/pro/projects', label: 'Закрытые проекты' },
+                { href: '/dashboard/pro/members', label: 'Участники' },
+              ]
+            : []),
+        ],
+      },
+      { href: '/dashboard?tab=settings', label: 'Настройки', short: 'Настройки', icon: '⚙️', tab: 'settings' },
+      // Баллы, которые специалист сам заработал как клиент у других специалистов
+      { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', short: 'Мои баллы', icon: '🎁', divider: true },
+      ...extraLinks(u).map((l) => ({ ...l, divider: false })),
+    ]
+  }
   return [
     { href: '/dashboard', label: 'Профиль', short: 'Профиль', icon: '👤', exact: true },
-    ...(isSpecialist(u) ? [{ href: '/dashboard/crm', label: 'CRM: клиенты', short: 'CRM', icon: '📋' }] : []),
-    ...(isSpecialist(u) ? [{ href: '/dashboard/top', label: 'Топ', short: 'Топ', icon: '⭐' }] : []),
-    ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', short: 'PRO', icon: '👑', exact: true }] : []),
+    ...(u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', short: 'PRO', icon: '👑', exact: true }] : []),
     ...(inClub(u)
       ? [
           { href: '/dashboard/pro/projects', label: 'Закрытые проекты', short: 'Проекты', icon: '🔒' },
@@ -44,17 +121,15 @@ export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string 
         ]
       : []),
     ...(canSeePromotion(u) ? [PROMOTION_LINK] : []),
-    ...(isSpecialist(u) ? [] : [POINTS_LINK]),
-    { href: '/tenders', label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры', short: 'Тендеры', icon: '⚡' },
-    { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
-    {
-      href: '/prokonkurs/my',
-      label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки',
-      short: isSpecialist(u) ? 'Товары' : 'Покупки',
-      icon: '🎲',
-    },
-    { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
+    POINTS_LINK,
+    ...extraLinks(u),
   ]
+}
+
+// Открыт ли пункт меню. tab — текущая вкладка ?tab= на странице /dashboard.
+export function isCabinetLinkActive(pathname: string, tab: string | null, link: NavLink & { tab?: string }) {
+  if (link.tab) return pathname === '/dashboard' && (tab || 'requests') === link.tab
+  return isActive(pathname, link)
 }
 
 // Пункты выпадающего меню «Кабинет» в шапке (кроме «Выйти»)
@@ -63,6 +138,20 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     return [
       { href: '/dashboard', label: 'Анкета и заявки', icon: '👤' },
       { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
+      { href: '/rules', label: 'Правила', icon: '📖' },
+      ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
+    ]
+  }
+  if (isSpecialist(u)) {
+    return [
+      { href: '/dashboard', label: 'Заявки и чаты', icon: '📥' },
+      { href: '/dashboard?tab=profile', label: 'Анкета', icon: '👤' },
+      { href: '/dashboard?tab=packages', label: 'Пакеты услуг', icon: '📦' },
+      { href: '/dashboard/crm', label: 'CRM: мои клиенты', icon: '🤝' },
+      { href: '/dashboard/top', label: 'Продвижение', icon: '📣' },
+      { href: '/dashboard/pro', label: 'PRO-клуб', icon: '💎' },
+      { href: '/dashboard?tab=settings', label: 'Настройки', icon: '⚙️' },
+      { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', icon: '🎁' },
       { href: '/rules', label: 'Правила', icon: '📖' },
       ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
     ]
