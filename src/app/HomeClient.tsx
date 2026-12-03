@@ -11,6 +11,9 @@ import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMemberships, isPro, isTop as isTopMember, sortByStatus, type MembershipMap } from '@/lib/membership'
 
+// «Рекомендуем» пока скрыт (решение Анны). Чтобы вернуть блок внизу главной — поставить true.
+const SHOW_RECOMMENDED = false
+
 const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
 
 type BudgetFilter = 'all' | 'up_to_300' | '300_to_800' | 'over_800'
@@ -513,7 +516,7 @@ export default function HomeClient({
           )}
         </div>
         {/* Рекомендуем: Топ и PRO по очереди (внизу страницы, после каталога) */}
-        {recommended.length > 0 && (
+        {SHOW_RECOMMENDED && recommended.length > 0 && (
           <section aria-labelledby="recommended-title" className="space-y-4">
             <div className="flex items-center justify-between px-2">
               <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
