@@ -27,8 +27,8 @@ const ONLINE = [
 // «В реальной жизни»: общие карточки клуба + Telegram и будущая премия
 const OFFLINE: RealLifeItem[] = [
   ...REAL_LIFE,
-  { icon: '✈️', title: 'Закрытый Telegram', tag: 'Только для своих', text: 'Закрытый чат участников клуба.' },
-  { icon: '🏆', title: 'Премия AZUKITA Awards', tag: 'Скоро', text: 'Ежегодная премия для лучших event-специалистов региона.' },
+  { icon: '✈️', title: 'Закрытый Telegram', text: 'Закрытый чат участников клуба.' },
+  { icon: '🏆', title: 'Премия AZUKITA Awards', text: 'Ежегодная премия для лучших event-специалистов региона.' },
 ]
 
 const RULES = [

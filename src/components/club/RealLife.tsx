@@ -1,32 +1,28 @@
-// «Клуб в реальной жизни»: крупные карточки 2×2 с цветным свечением, большой иконкой и номером.
+// «Клуб в реальной жизни»: крупные карточки 2×2 с цветным свечением и большой иконкой.
 // Используется на публичной странице /pro и в кабинете (PRO-клуб).
 
-export type RealLifeItem = { icon: string; title: string; text: string; tag?: string }
+export type RealLifeItem = { icon: string; title: string; text: string }
 
 export const REAL_LIFE: RealLifeItem[] = [
   {
-    icon: '🍷',
+    icon: '👥',
     title: 'Встречи клуба',
-    tag: 'Офлайн',
-    text: 'Встречи в ресторане: знакомства, разговоры о рынке, обмен контактами. Приглашения приходят в Telegram.',
+    text: 'Раз в месяц собираемся вместе: знакомства, разговоры о рынке, обмен контактами.',
   },
   {
     icon: '📸',
     title: 'В центре внимания',
-    tag: 'Instagram · YouTube',
     text: 'Публикации и интервью в Instagram и YouTube AZUKITA, рассылка клиентам, совместные рекламные кампании и бесплатный консультант по продвижению.',
   },
   {
     icon: '🤝',
     title: 'Привилегии у партнёров',
-    tag: 'Для участников',
     text: 'Специальные условия на аренду техники, студии, печать и всё, что нужно для работы.',
   },
   {
     icon: '🎓',
     title: 'Мастер-классы',
-    tag: 'Онлайн и офлайн',
-    text: 'Разборы мероприятий, маркетинг, работа с клиентами и ценообразование.',
+    text: 'Онлайн и офлайн: разборы мероприятий, маркетинг, работа с клиентами и ценообразование.',
   },
 ]
 
@@ -51,7 +47,6 @@ export default function RealLife({
     <section className="relative overflow-hidden rounded-[2rem] border border-amber-400/30 bg-[radial-gradient(circle_at_15%_0%,#3b2f12_0%,#141210_45%,#0a0a0a_100%)] p-5 md:p-10 space-y-7">
       <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl" />
       <div className="relative space-y-2">
-        <div className="text-[10px] uppercase tracking-[0.35em] text-amber-300/80">AZUKITA PRO · вне экрана</div>
         <h2 className="text-2xl md:text-3xl font-light tracking-wide text-amber-50">{title}</h2>
         <p className="text-sm text-zinc-400 max-w-2xl">{subtitle}</p>
       </div>
@@ -72,15 +67,9 @@ export default function RealLife({
               <div className="w-14 h-14 rounded-2xl bg-zinc-950/80 border border-amber-400/40 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/10">
                 {it.icon}
               </div>
-              <span className="font-mono text-xs text-amber-300/60">0{i + 1}</span>
             </div>
 
             <div className="relative space-y-2">
-              {it.tag && (
-                <span className="inline-block px-2.5 py-0.5 rounded-full border border-amber-400/40 bg-amber-500/10 text-[10px] uppercase tracking-widest text-amber-200">
-                  {it.tag}
-                </span>
-              )}
               <h3 className="text-lg md:text-xl text-zinc-50 font-medium">{it.title}</h3>
               <p className="text-sm text-zinc-300/90 leading-relaxed">{it.text}</p>
             </div>
