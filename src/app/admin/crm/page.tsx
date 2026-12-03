@@ -33,6 +33,7 @@ interface CrmRequest {
   deal_amount?: number | null // сумму указывает специалист при «Выполнена»
   loyalty_discount?: number | string | null // скидка баллами программы лояльности, €
   own_client?: boolean // клиент пришёл по реферальной ссылке этого специалиста: комиссия 0%
+  client_check?: { happened: boolean; amount: number | null; created_at: string } | null // ответ клиента после мероприятия
 }
 
 interface CrmData {
@@ -77,7 +78,7 @@ function stageOf(r: CrmRequest, crm?: CrmData): Stage {
 
 // Сумма сделки: ваша правка в CRM важнее суммы, которую указал специалист
 function dealAmountOf(r: CrmRequest, crm?: CrmData) {
-  return crm?.deal_amount ?? r.deal_amount ?? null
+  return crm?.deal_amount ?? r.deal_amount ?? (r.client_check?.happened ? r.client_check.amount : null) ?? null
 }
 
 // Скидку баллами оплачивает специалист, поэтому комиссия считается от суммы после скидки
@@ -96,6 +97,19 @@ function commissionOf(r: CrmRequest, crm?: CrmData) {
 function problemsOf(r: CrmRequest, crm: CrmData | undefined, now: number): string[] {
   const s = r.status || 'new'
   const out: string[] = []
+  // Ответ клиента после мероприятия против того, что отметил специалист
+  const cc = r.client_check
+  if (cc?.happened) {
+    if (CLOSED_STATUSES.includes(s)) {
+      out.push(`Клиент подтвердил, что мероприятие состоялось, а заявка «${statusLabel(s)}»`)
+    } else if (s !== 'completed') {
+      out.push('Клиент подтвердил мероприятие, а специалист не отметил «Выполнена»')
+    }
+    const specAmount = crm?.deal_amount ?? r.deal_amount
+    if (cc.amount != null && specAmount != null && Number(cc.amount) > Number(specAmount) + 1) {
+      out.push(`Клиент указал сумму ${money(Number(cc.amount))} €, а специалист ${money(Number(specAmount))} €`)
+    }
+  }
   if (s === 'review') {
     if (now - new Date(r.updated_at || r.created_at).getTime() > DAY) {
       out.push('Клиент не ответил на предложение больше суток')
@@ -172,20 +186,30 @@ export default function CrmPage() {
         return
       }
 
-      const [reqRes, profRes, crmRes, refRes] = await Promise.all([
+      const [reqRes, profRes, crmRes, refRes, checkRes] = await Promise.all([
         supabase.from('requests').select('*').order('created_at', { ascending: false }),
         supabase.from('profiles').select('id, full_name, category'),
         supabase.from('request_crm').select('*'),
         // Свои клиенты специалистов (supabase/referrals.sql); если SQL не запущен — пусто
         supabase.from('referrals').select('client_id, specialist_id'),
+        // Ответы клиентов после мероприятия (supabase/deal-confirmations.sql)
+        supabase.from('deal_confirmations').select('request_id, happened, amount, created_at'),
       ])
 
       setNow(Date.now())
       const own = new Set(
         ((refRes.data || []) as { client_id: string; specialist_id: string }[]).map((x) => pairKey(x.client_id, x.specialist_id))
       )
+      const checks: Record<string, NonNullable<CrmRequest['client_check']>> = {}
+      ;((checkRes.data || []) as { request_id: string; happened: boolean; amount: number | null; created_at: string }[]).forEach(
+        (c) => (checks[c.request_id] = { happened: c.happened, amount: c.amount != null ? Number(c.amount) : null, created_at: c.created_at })
+      )
       setRequests(
-        ((reqRes.data || []) as CrmRequest[]).map((r) => ({ ...r, own_client: own.has(pairKey(r.client_id, r.specialist_id)) }))
+        ((reqRes.data || []) as CrmRequest[]).map((r) => ({
+          ...r,
+          own_client: own.has(pairKey(r.client_id, r.specialist_id)),
+          client_check: checks[r.id] || null,
+        }))
       )
       const pmap: Record<string, Person> = {}
       ;((profRes.data || []) as Person[]).forEach((p) => (pmap[p.id] = p))
@@ -954,6 +978,13 @@ function RequestPanel({
         {/* Комиссия и заметка */}
         <div className="space-y-3 rounded-2xl border border-zinc-800 p-4">
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Комиссия</div>
+          {r.client_check && (
+            <p className={`text-xs ${r.client_check.happened ? 'text-sky-300' : 'text-zinc-400'}`}>
+              {r.client_check.happened
+                ? `🗣 Клиент подтвердил: мероприятие состоялось${r.client_check.amount != null ? `, сумма ${money(r.client_check.amount)} €` : ''}.`
+                : '🗣 Клиент ответил: мероприятие не состоялось.'}
+            </p>
+          )}
           {r.own_client && (
             <p className="text-xs text-emerald-300">
               🤝 Свой клиент специалиста: зарегистрировался по его ссылке, комиссия 0%.

@@ -9,6 +9,7 @@ import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/ca
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
 import ReferralCard from '@/components/ReferralCard'
+import DealCheck from '@/components/DealCheck'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import {
   orderAmount,
@@ -124,6 +125,8 @@ export default function DashboardPage() {
   const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
   // Клиенты, пришедшие по моей реферальной ссылке (без комиссии)
   const [ownClients, setOwnClients] = useState<Set<string>>(new Set())
+  // Мои заявки (как клиента), у которых дата мероприятия прошла за последние 60 дней: спросим, состоялось ли
+  const [dealCandidates, setDealCandidates] = useState<RequestItem[]>([])
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -245,6 +248,21 @@ export default function DashboardPage() {
         .order('created_at', { ascending: false })
       const list = (res.data || []) as RequestItem[]
       setRequests(list)
+      {
+        const today = new Date().toISOString().slice(0, 10)
+        const from = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+        setDealCandidates(
+          list.filter(
+            (r) =>
+              r.client_id === user.id &&
+              r.specialist_id !== user.id &&
+              r.kind !== 'marketing' &&
+              r.event_date &&
+              r.event_date < today &&
+              r.event_date >= from
+          )
+        )
+      }
 
       const priceMap: Record<string, string> = {}
       list.forEach((item) => {
@@ -1444,6 +1462,15 @@ export default function DashboardPage() {
               telegramHint={telegram.available}
             />
           )}
+
+        {/* После мероприятия: клиент подтверждает сделку и оставляет отзыв */}
+        {dealCandidates.length > 0 && (
+          <DealCheck
+            requests={dealCandidates}
+            specialistNames={specialistNames}
+            clientName={profile.full_name?.trim() || ''}
+          />
+        )}
 
         {/* Секция заявок, статусов и чатов */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
