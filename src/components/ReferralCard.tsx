@@ -67,6 +67,15 @@ export default function ReferralCard({ specialistId }: { specialistId: string })
         </button>
       </div>
 
+      <ol className="text-sm text-zinc-300 space-y-1.5 list-decimal list-inside">
+        <li>Отправьте ссылку клиенту в WhatsApp, Instagram или по почте.</li>
+        <li>Клиент откроет вашу анкету с приглашением «Зарегистрироваться» и зарегистрируется за минуту.</li>
+        <li>Он появится в списке ниже, а все его заявки вам пойдут без комиссии.</li>
+      </ol>
+      <p className="text-xs text-zinc-500">
+        Откройте ссылку сами, чтобы увидеть, как её видит клиент. Вам она покажет вашу же анкету с подсказкой.
+      </p>
+
       <ul className="text-xs text-zinc-400 space-y-1">
         <li>• Работает, только если клиент впервые регистрируется на сайте по вашей ссылке.</li>
         <li>• Клиент, который уже был на AZUKITA или нашёл вас в каталоге, остаётся клиентом сайта, комиссия 10%.</li>

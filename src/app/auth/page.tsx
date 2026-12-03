@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import PasswordInput from '@/components/PasswordInput'
 import { readRefCookie } from '@/lib/referrals'
@@ -20,6 +20,17 @@ export default function AuthPage() {
   const [rulesAccepted, setRulesAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  // Пришёл по личной ссылке специалиста: сразу открываем регистрацию клиента
+  const [invited, setInvited] = useState(false)
+
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      const q = new URLSearchParams(window.location.search)
+      if (q.get('mode') === 'signup') setIsLogin(false)
+      if (q.get('role') === 'client') setRole('client')
+      setInvited(Boolean(readRefCookie()))
+    })
+  }, [])
 
   const handleAuth = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -202,6 +213,13 @@ export default function AuthPage() {
                 : 'Специалистам нужен инвайт-код от администратора.'}
             </p>
             </div>
+          )}
+
+          {!isLogin && !isForgotPassword && role === 'client' && invited && (
+            <p className="text-xs text-emerald-300 text-center bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2">
+              Вы пришли по приглашению специалиста. После регистрации войдите, и вы вернётесь на его страницу, чтобы
+              отправить заявку.
+            </p>
           )}
 
           {!isLogin && !isForgotPassword && role === 'specialist' && (
