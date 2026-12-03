@@ -5,6 +5,8 @@ import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
+import StatusBadges from '@/components/StatusBadges'
+import { fetchMembership, trackProfileEvent, type Membership } from '@/lib/membership'
 
 export interface SpecialistProfile {
   id: string
@@ -16,6 +18,7 @@ export interface SpecialistProfile {
   portfolio_images: string[] | null
   is_top: boolean | null
   is_verified: boolean | null
+  moderation_status?: string | null
 }
 
 export interface ServiceItem {
@@ -85,6 +88,13 @@ export default function SpecialistClient({
     })
   }, [])
 
+  // Статус Топ / PRO и счётчик просмотров анкеты (для статистики специалиста)
+  const [membership, setMembership] = useState<Membership | null>(null)
+  useEffect(() => {
+    fetchMembership(supabase, id).then(setMembership)
+    trackProfileEvent(supabase, id, 'view')
+  }, [id])
+
   // Программа лояльности специалиста (значок «Баллы X%»)
   const [loyaltyPercent, setLoyaltyPercent] = useState<number | null>(null)
   useEffect(() => {
@@ -146,6 +156,7 @@ export default function SpecialistClient({
   }, [id, initial])
 
   const openOrderModal = (serviceId = '') => {
+    trackProfileEvent(supabase, id, 'contact')
     // Оставлять заявки могут только зарегистрированные пользователи.
     if (!currentUserId) {
       setShowAuthPrompt(true)
@@ -282,16 +293,12 @@ export default function SpecialistClient({
               </h1>
 
               <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
-                {specialist.is_top && (
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full shadow-sm whitespace-nowrap">
-                    ★ ТОП Специалист
-                  </span>
-                )}
-                {specialist.is_verified && (
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full shadow-sm whitespace-nowrap">
-                    ✓ Проверен Azukita
-                  </span>
-                )}
+                <StatusBadges
+                  membership={membership}
+                  verified={!specialist.moderation_status || specialist.moderation_status === 'approved'}
+                  size="md"
+                  linkPro
+                />
                 {loyaltyPercent != null && <LoyaltyBadge percent={loyaltyPercent} />}
               </div>
 

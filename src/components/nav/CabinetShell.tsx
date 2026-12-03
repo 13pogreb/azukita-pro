@@ -63,7 +63,8 @@ function CabinetNav() {
         aria-label="Кабинет"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-t border-zinc-800 pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="flex">
+        {/* Разделов может быть больше, чем помещается: панель прокручивается вбок */}
+        <div className="flex overflow-x-auto no-scrollbar">
           {links.map((l) => {
             const active = activeFor(l)
             return (
@@ -71,7 +72,7 @@ function CabinetNav() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 pt-2 pb-2 text-[10px] transition ${
+                className={`flex-1 min-w-[68px] shrink-0 flex flex-col items-center gap-0.5 pt-2 pb-2 text-[10px] transition ${
                   active ? 'text-amber-400' : 'text-zinc-400'
                 }`}
               >

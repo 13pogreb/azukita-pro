@@ -4,6 +4,7 @@
 // Профиль грузится один раз на вкладку и обновляется при входе или выходе.
 import { useSyncExternalStore } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
+import { fetchMembership, type Membership } from './membership'
 
 export type CurrentUser = {
   id: string
@@ -11,6 +12,8 @@ export type CurrentUser = {
   full_name: string | null
   avatar_url: string | null
   is_admin: boolean
+  // Топ / PRO (null — нет статуса или SQL ещё не запущен)
+  membership: Membership | null
 }
 
 type State = { loading: boolean; user: CurrentUser | null }
@@ -50,6 +53,7 @@ async function load() {
     .select('id, role, full_name, avatar_url, is_admin')
     .eq('id', user.id)
     .maybeSingle()
+  const membership = data?.role === 'specialist' ? await fetchMembership(supabase, user.id) : null
   emit({
     loading: false,
     user: {
@@ -58,6 +62,7 @@ async function load() {
       full_name: data?.full_name ?? null,
       avatar_url: data?.avatar_url ?? null,
       is_admin: Boolean(data?.is_admin),
+      membership,
     },
   })
 }

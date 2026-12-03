@@ -42,6 +42,8 @@ export interface Tender {
   expires_at: string
   selected_at: string | null
   created_at: string
+  // Закрытый проект: видят только участники AZUKITA PRO (поле появляется после supabase/top-pro-club.sql)
+  pro_only?: boolean
 }
 
 export interface TenderBid {
@@ -136,4 +138,12 @@ export function notifyTender(tenderId: string, event: TenderEvent) {
     body: JSON.stringify({ tenderId, event }),
     keepalive: true,
   }).catch(() => {})
+}
+
+// Сколько часов Топ и PRO видят новый тендер раньше остальных (то же правило в базе)
+export const TOP_EARLY_HOURS = 24
+
+// Сколько часов раннего доступа осталось (0 — тендер уже виден всем)
+export function earlyHoursLeft(createdAt: string) {
+  return Math.max(0, Math.ceil(TOP_EARLY_HOURS - (Date.now() - new Date(createdAt).getTime()) / 3_600_000))
 }

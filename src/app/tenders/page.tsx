@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useMemo, useState } from 'react'
 import Footer from '@/components/Footer'
+import { useCurrentUser } from '@/lib/useCurrentUser'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 import {
   TENDER_LOCATIONS,
@@ -56,7 +57,14 @@ function TenderCard({ tender, extra }: { tender: Tender; extra?: React.ReactNode
       className="block rounded-3xl border border-zinc-800/80 bg-zinc-900/40 hover:border-amber-500/40 p-6 transition space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-amber-200 text-sm tracking-wide">{categoryLabel(tender.category)}</span>
+        <span className="text-amber-200 text-sm tracking-wide">
+          {tender.pro_only && (
+            <span className="mr-2 px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold">
+              🔒 Только PRO
+            </span>
+          )}
+          {categoryLabel(tender.category)}
+        </span>
         <StatusBadge tender={tender} />
       </div>
       <div className="text-lg font-light text-zinc-100">
@@ -106,6 +114,9 @@ export default function TendersPage() {
   const [clientPhone, setClientPhone] = useState('')
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Администратор может сразу сделать тендер закрытым проектом (только для AZUKITA PRO)
+  const { user: currentUser } = useCurrentUser()
+  const [proOnly, setProOnly] = useState(false)
 
   const isSpecialist = me?.role === 'specialist'
   const myCategories = parseCategories(me?.category)
@@ -243,6 +254,14 @@ export default function TendersPage() {
       window.localStorage.setItem('azukita_tender_phone', clientPhone.trim())
     } catch {
       // не критично
+    }
+    if (proOnly && currentUser?.is_admin) {
+      const { error: flagError } = await supabase.rpc('admin_set_tender_pro_only', { p_tender_id: data, p_pro_only: true })
+      if (flagError) {
+        setSaving(false)
+        setFormError('Тендер создан, но не получилось сделать его закрытым. Проверьте, что запущен supabase/top-pro-club.sql.')
+        return
+      }
     }
     notifyTender(data as string, 'new_tender')
     router.push(`/tenders/${data}?created=1`)
@@ -556,6 +575,18 @@ export default function TendersPage() {
                       Имя и телефон увидит только специалист, которого вы выберете. Остальные видят лишь дату, город, задачу и
                       бюджет.
                     </p>
+
+                    {currentUser?.is_admin && (
+                      <label className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 cursor-pointer">
+                        <input type="checkbox" checked={proOnly} onChange={(e) => setProOnly(e.target.checked)} className="mt-1 accent-amber-500" />
+                        <span className="text-sm text-amber-100">
+                          🔒 Закрытый проект (только AZUKITA PRO)
+                          <span className="block text-xs text-zinc-400 mt-0.5">
+                            Тендер увидят только участники клуба любой категории. Эту галочку видите только вы как администратор.
+                          </span>
+                        </span>
+                      </label>
+                    )}
 
                     {formError && <div className="text-sm text-red-400">{formError}</div>}
 
