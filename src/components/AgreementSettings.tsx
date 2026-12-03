@@ -2,7 +2,7 @@
 
 // Кабинет специалиста → «Соглашение с клиентом»: включить по желанию и написать свой текст.
 import { useEffect, useState } from 'react'
-import { getSupabase } from '@/lib/useCurrentUser'
+import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
 import { DEFAULT_AGREEMENT, type AgreementTemplate } from '@/lib/agreements'
 
 export default function AgreementSettings({ specialistId }: { specialistId: string }) {
@@ -14,6 +14,7 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
   const [error, setError] = useState('')
   // Таблицы соглашений нет в базе (не запущен sql/3-agreements.sql)
   const [missing, setMissing] = useState(false)
+  const { user } = useCurrentUser()
 
   useEffect(() => {
     const load = async () => {
@@ -36,12 +37,14 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
     void load()
   }, [specialistId])
 
+  // Техническую подсказку видит только администратор, специалисту блок просто не показываем
+  if (missing && !user?.is_admin) return null
   if (missing) {
     return (
       <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
         <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">📝 Соглашение с клиентом</h2>
         <p className="text-sm text-zinc-400">
-          Соглашения пока не подключены в базе. Администратору нужно один раз запустить SQL-скрипт соглашений в Supabase, и
+          Видно только администратору: соглашения не подключены в базе. Запустите sql/3-agreements.sql в Supabase, и
           здесь появится настройка.
         </p>
       </section>
