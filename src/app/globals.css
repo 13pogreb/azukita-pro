@@ -144,3 +144,21 @@ html {
     animation: none;
   }
 }
+
+/* Печать соглашения: на бумагу идёт только блок с data-print */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  [data-print],
+  [data-print] * {
+    visibility: visible;
+  }
+  [data-print] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

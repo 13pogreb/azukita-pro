@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import PasswordInput from '@/components/PasswordInput'
+import { readRefCookie } from '@/lib/referrals'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -81,6 +82,8 @@ export default function AuthPage() {
             data: {
               role,
               invite_code: role === 'specialist' ? inviteCode.trim() : '',
+              // Пришёл по ссылке специалиста — станет его «своим клиентом» (без комиссии)
+              ...(role === 'client' && readRefCookie() ? { ref: readRefCookie() } : {}),
               rules_accepted_at: new Date().toISOString(),
             },
           },

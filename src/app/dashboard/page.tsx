@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
@@ -8,6 +9,9 @@ import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
+import ReferralCard from '@/components/ReferralCard'
+import DealCheck from '@/components/DealCheck'
+import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import {
   orderAmount,
@@ -121,6 +125,13 @@ export default function DashboardPage() {
   const [actionPrice, setActionPrice] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
+  // Клиенты, пришедшие по моей реферальной ссылке (без комиссии)
+  const [ownClients, setOwnClients] = useState<Set<string>>(new Set())
+  // Мои заявки (как клиента), у которых дата мероприятия прошла за последние 60 дней: спросим, состоялось ли
+  const [dealCandidates, setDealCandidates] = useState<RequestItem[]>([])
+  // Соглашения по заявкам (request_id → подписал ли клиент) и включено ли соглашение у меня как специалиста
+  const [agreements, setAgreements] = useState<Record<string, { clientSigned: boolean }>>({})
+  const [agreementOn, setAgreementOn] = useState(false)
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -242,6 +253,21 @@ export default function DashboardPage() {
         .order('created_at', { ascending: false })
       const list = (res.data || []) as RequestItem[]
       setRequests(list)
+      {
+        const today = new Date().toISOString().slice(0, 10)
+        const from = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+        setDealCandidates(
+          list.filter(
+            (r) =>
+              r.client_id === user.id &&
+              r.specialist_id !== user.id &&
+              r.kind !== 'marketing' &&
+              r.event_date &&
+              r.event_date < today &&
+              r.event_date >= from
+          )
+        )
+      }
 
       const priceMap: Record<string, string> = {}
       list.forEach((item) => {
@@ -266,6 +292,30 @@ export default function DashboardPage() {
       }
 
       await loadLoyalty(user.id, [...specialistIds, user.id])
+
+      // Соглашения по моим заявкам (если SQL не запущен — пусто)
+      const [agrRes, tplRes] = await Promise.all([
+        list.length
+          ? supabase.from('request_agreements').select('request_id, client_signed_at').in('request_id', list.map((r) => r.id))
+          : Promise.resolve({ data: [], error: null }),
+        currentRole === 'specialist'
+          ? supabase.from('agreement_templates').select('enabled').eq('specialist_id', user.id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ])
+      if (!agrRes.error) {
+        const amap: Record<string, { clientSigned: boolean }> = {}
+        ;((agrRes.data || []) as { request_id: string; client_signed_at: string | null }[]).forEach(
+          (a) => (amap[a.request_id] = { clientSigned: Boolean(a.client_signed_at) })
+        )
+        setAgreements(amap)
+      }
+      setAgreementOn(Boolean((tplRes.data as { enabled: boolean } | null)?.enabled))
+
+      // Свои клиенты (пришли по реферальной ссылке): заявки от них без комиссии
+      if (currentRole === 'specialist') {
+        const { data: refs } = await supabase.from('referrals').select('client_id').eq('specialist_id', user.id)
+        setOwnClients(new Set(((refs || []) as { client_id: string }[]).map((r) => r.client_id)))
+      }
 
       setLoading(false)
     }
@@ -1410,6 +1460,10 @@ export default function DashboardPage() {
           </>
         )}
 
+        {/* Реферальная ссылка: свои клиенты без комиссии */}
+        {profile.role === 'specialist' && userId && <ReferralCard specialistId={userId} />}
+        {profile.role === 'specialist' && userId && <AgreementSettings specialistId={userId} />}
+
         {/* Программа лояльности */}
         {loyaltyReady && profile.role === 'specialist' && (
           <LoyaltySettings
@@ -1432,6 +1486,15 @@ export default function DashboardPage() {
               telegramHint={telegram.available}
             />
           )}
+
+        {/* После мероприятия: клиент подтверждает сделку и оставляет отзыв */}
+        {dealCandidates.length > 0 && (
+          <DealCheck
+            requests={dealCandidates}
+            specialistNames={specialistNames}
+            clientName={profile.full_name?.trim() || ''}
+          />
+        )}
 
         {/* Секция заявок, статусов и чатов */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-6">
@@ -1478,6 +1541,11 @@ export default function DashboardPage() {
                           {profile.role === 'specialist' && (
                             <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
                               {iAmSpecialist ? 'Входящая' : 'Моя заявка'}
+                            </span>
+                          )}
+                          {iAmSpecialist && req.client_id && ownClients.has(req.client_id) && (
+                            <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                              🤝 Ваш клиент · без комиссии
                             </span>
                           )}
                           {req.kind === 'marketing' && (
@@ -1529,6 +1597,38 @@ export default function DashboardPage() {
                           >
                             ★ Оставить отзыв
                           </button>
+                        )}
+
+                        {/* Соглашение: специалист отправляет (если включил), клиент подписывает */}
+                        {agreements[req.id] ? (
+                          <Link
+                            href={`/dashboard/agreement/${req.id}`}
+                            className={`px-4 py-2.5 border text-xs uppercase tracking-wider rounded-xl transition ${
+                              agreements[req.id].clientSigned
+                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
+                                : !iAmSpecialist
+                                  ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 hover:bg-amber-400'
+                                  : 'bg-zinc-900 text-amber-300 border-amber-500/30 hover:bg-zinc-800'
+                            }`}
+                          >
+                            {agreements[req.id].clientSigned
+                              ? '📝 Соглашение подписано'
+                              : iAmSpecialist
+                                ? '📝 Ждёт подписи клиента'
+                                : '📝 Подписать соглашение'}
+                          </Link>
+                        ) : (
+                          iAmSpecialist &&
+                          agreementOn &&
+                          req.client_id &&
+                          ['accepted', 'awaiting_payment', 'paid'].includes(req.status) && (
+                            <Link
+                              href={`/dashboard/agreement/${req.id}`}
+                              className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs uppercase tracking-wider rounded-xl transition"
+                            >
+                              📝 Отправить соглашение
+                            </Link>
+                          )
                         )}
 
                         <button
