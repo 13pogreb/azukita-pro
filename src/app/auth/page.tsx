@@ -278,7 +278,7 @@ export default function AuthPage() {
               />
               <span>
                 Я ознакомился(-ась) с{' '}
-                <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-rose-400 underline hover:text-rose-300">
+                <a href={role === 'client' || !role ? '/rules' : '/rules?tab=specialists'} target="_blank" rel="noopener noreferrer" className="text-rose-400 underline hover:text-rose-300">
                   правилами сервиса
                 </a>{' '}
                 и подтверждаю согласие на их выполнение
