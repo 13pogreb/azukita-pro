@@ -8,6 +8,7 @@ import { getSupabase } from '@/lib/useCurrentUser'
 import { daysLeft, formatDate, isPro, whatsappLink } from '@/lib/membership'
 import { Benefit, Card, CardTitle, ClubPage, Loading, MissingSql, StatsPanel, useRequireUser } from '@/components/club/ui'
 import MemberCard from '@/components/club/MemberCard'
+import RealLife from '@/components/club/RealLife'
 
 interface Collab {
   id: string
@@ -153,15 +154,7 @@ function MemberView() {
         <StatsPanel />
       </Card>
 
-      <Card>
-        <CardTitle>Клуб в реальной жизни</CardTitle>
-        <ul className="grid md:grid-cols-2 gap-4">
-          <Benefit icon="🍷" title="Встречи клуба" text="Встречи в ресторане: знакомства, разговоры о рынке, обмен контактами. Приглашения приходят в Telegram." />
-          <Benefit icon="📸" title="В центре внимания" text="Публикации и интервью в Instagram и YouTube AZUKITA, рассылка клиентам, совместные рекламные кампании и бесплатный консультант по продвижению." />
-          <Benefit icon="🤝" title="Привилегии у партнёров" text="Специальные условия на аренду техники, студии, печать и всё, что нужно для работы." />
-          <Benefit icon="🎓" title="Мастер-классы" text="Онлайн и офлайн: разборы мероприятий, маркетинг, работа с клиентами и ценообразование." />
-        </ul>
-      </Card>
+      <RealLife />
     </ClubPage>
   )
 }
