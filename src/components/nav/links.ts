@@ -106,7 +106,9 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
         ],
       },
       { href: '/dashboard?tab=settings', label: 'Настройки', short: 'Настройки', icon: '⚙️', tab: 'settings' },
-      ...extraLinks(u),
+      // Баллы, которые специалист сам заработал как клиент у других специалистов
+      { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', short: 'Мои баллы', icon: '🎁', divider: true },
+      ...extraLinks(u).map((l) => ({ ...l, divider: false })),
     ]
   }
   return [
@@ -149,6 +151,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
       { href: '/dashboard/top', label: 'Продвижение', icon: '📣' },
       { href: '/dashboard/pro', label: 'PRO-клуб', icon: '💎' },
       { href: '/dashboard?tab=settings', label: 'Настройки', icon: '⚙️' },
+      { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', icon: '🎁' },
       { href: '/rules', label: 'Правила', icon: '📖' },
       ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
     ]
