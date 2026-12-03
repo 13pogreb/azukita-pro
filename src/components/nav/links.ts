@@ -229,6 +229,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       const admin: Crumb = { label: 'Админка', href: '/admin' }
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]
       if (b === 'club') return [home, admin, { label: 'Топ и PRO' }]
+      if (b === 'referrals') return [home, admin, { label: 'Реферальные ссылки' }]
       if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и Обучение' }]
       if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
       return [home, { label: 'Админка' }]
