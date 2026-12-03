@@ -15,6 +15,7 @@ import DealCheck from '@/components/DealCheck'
 import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import ChatWindow from '@/components/chat/ChatWindow'
+import { useCurrentUser } from '@/lib/useCurrentUser'
 import PasswordInput from '@/components/PasswordInput'
 import { SPECIALIST_TABS, type SpecialistTab } from '@/components/nav/links'
 import {
@@ -96,6 +97,7 @@ function CabinetLoading() {
 
 function Dashboard() {
   const tabParam = useSearchParams().get('tab')
+  const isAdmin = Boolean(useCurrentUser().user?.is_admin)
   const tab: SpecialistTab = (SPECIALIST_TABS as readonly string[]).includes(tabParam || '')
     ? (tabParam as SpecialistTab)
     : 'requests'
@@ -1041,11 +1043,11 @@ function Dashboard() {
         )}
 
         {/* Специалист: Telegram не настроен на этом сайте — говорим об этом, а не прячем блок */}
-        {isSpec && tab === 'settings' && telegramChecked && !telegram.available && (
+        {isSpec && isAdmin && tab === 'settings' && telegramChecked && !telegram.available && (
           <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Уведомления в Telegram</h2>
             <p className="text-sm text-zinc-400">
-              Сейчас недоступны: на этой версии сайта не подключён Telegram-бот. На основном сайте всё работает.
+              Видно только администратору: на этой версии сайта не задан TELEGRAM_BOT_TOKEN, поэтому блок у специалистов скрыт.
             </p>
           </section>
         )}
