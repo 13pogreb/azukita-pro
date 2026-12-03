@@ -3,12 +3,12 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 
 export const metadata: Metadata = {
-  title: 'AZUKITA PRO — The Inner Circle',
+  title: 'AZUKITA PRO — закрытый клуб',
   description:
-    'More than membership. Закрытый клуб лучших event-специалистов Испании, только по приглашению: закрытые проекты, сильное окружение, совместные мероприятия и продвижение.',
+    'Больше, чем членство. Закрытый клуб лучших event-специалистов Испании, только по приглашению: закрытые проекты, сильное окружение, совместные мероприятия и продвижение.',
   alternates: { canonical: '/pro' },
   openGraph: {
-    title: 'AZUKITA PRO — More than membership',
+    title: 'AZUKITA PRO — больше, чем членство',
     description: 'Закрытый клуб лучших event-специалистов Испании. Только по приглашению.',
     url: '/pro',
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'AZUKITA PRO' }],
@@ -26,10 +26,10 @@ const ONLINE = [
 const OFFLINE = [
   { icon: '✈️', title: 'Закрытый Telegram', text: 'Новости клуба, общий чат, заказы и группы по городам: Валенсия, Аликанте, Бенидорм, Торревьеха.' },
   { icon: '🍷', title: 'Встречи клуба', text: 'Раз в месяц в ресторане: знакомства, разговоры о рынке, обмен контактами.' },
-  { icon: '📸', title: 'Spotlight', text: 'Публикации и интервью в Instagram AZUKITA и в рассылке клиентам.' },
+  { icon: '📸', title: 'В центре внимания', text: 'Публикации и интервью в Instagram AZUKITA и в рассылке клиентам.' },
   { icon: '🎁', title: 'Скидки у партнёров', text: 'Аренда техники, студии, печать и другие инструменты для работы.' },
   { icon: '🎓', title: 'Мастер-классы', text: 'Разборы мероприятий, маркетинг, работа с клиентами и ценообразование.' },
-  { icon: '🏆', title: 'AZUKITA Awards', text: 'В будущем: ежегодная премия для лучших event-специалистов региона.' },
+  { icon: '🏆', title: 'Премия AZUKITA Awards', text: 'В будущем: ежегодная премия для лучших event-специалистов региона.' },
 ]
 
 const RULES = [
@@ -46,31 +46,31 @@ export default function ProPage() {
       <div className="flex-1 w-full max-w-5xl mx-auto px-5 py-10 md:py-16 space-y-16">
         {/* Главный экран */}
         <section className="relative overflow-hidden rounded-[2rem] border border-amber-400/40 bg-[radial-gradient(circle_at_30%_0%,#3b2f12_0%,#141210_50%,#0a0a0a_100%)] px-6 py-14 md:px-14 md:py-20 text-center space-y-6">
-          <div className="text-[10px] md:text-xs uppercase tracking-[0.4em] text-amber-200/80">The Inner Circle · Invitation only</div>
+          <div className="text-[10px] md:text-xs uppercase tracking-[0.4em] text-amber-200/80">Закрытый клуб · Только по приглашению</div>
           <h1 className="text-4xl md:text-6xl font-light tracking-wide text-amber-100">AZUKITA PRO</h1>
-          <p className="text-2xl md:text-3xl font-light tracking-[0.15em] text-zinc-100 uppercase">More than membership.</p>
+          <p className="text-2xl md:text-3xl font-light tracking-[0.15em] text-zinc-100 uppercase">Больше, чем членство.</p>
           <p className="text-sm md:text-base text-amber-100/80 leading-relaxed">
-            A place to belong. A network to grow. Opportunities to create.
+            Место, где свои. Связи, чтобы расти. Возможности, чтобы создавать.
           </p>
           <p className="text-sm text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            We bring together the people behind exceptional events.
+            Мы объединяем тех, кто создаёт исключительные события.
           </p>
-          <div className="pt-2 text-[10px] md:text-xs uppercase tracking-[0.3em] text-amber-300/80">The event professionals inner circle</div>
+          <div className="pt-2 text-[10px] md:text-xs uppercase tracking-[0.3em] text-amber-300/80">Закрытый клуб профессионалов event-индустрии</div>
         </section>
 
         {/* Что это */}
         <section className="grid md:grid-cols-2 gap-6">
           <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6 md:p-8 space-y-3">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">AZUKITA Community · Open</div>
-            <h2 className="text-xl font-light text-zinc-100">The Event Professionals Community</h2>
+            <div className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">AZUKITA Community · Открыто для всех</div>
+            <h2 className="text-xl font-light text-zinc-100">Сообщество профессионалов event-индустрии</h2>
             <p className="text-sm text-zinc-400 leading-relaxed">
               Профессиональная экосистема event-индустрии Испании, объединяющая специалистов, компании, организаторов и творческие
               команды. Профиль, каталог, заявки, чат и CRM бесплатно для всех, кто прошёл модерацию.
             </p>
           </div>
           <div className="rounded-3xl border border-amber-400/50 bg-gradient-to-br from-amber-500/15 via-zinc-900/80 to-zinc-900/60 p-6 md:p-8 space-y-3">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-amber-300">AZUKITA PRO · Private club</div>
-            <h2 className="text-xl font-light text-amber-100">The Inner Circle</h2>
+            <div className="text-[10px] uppercase tracking-[0.3em] text-amber-300">AZUKITA PRO · Частный клуб</div>
+            <h2 className="text-xl font-light text-amber-100">Закрытый клуб</h2>
             <p className="text-sm text-zinc-300 leading-relaxed">
               Закрытое сообщество отобранных профессионалов, которые доказали свой уровень, обладают сильной репутацией и являются
               лицом AZUKITA. Только по персональному приглашению.

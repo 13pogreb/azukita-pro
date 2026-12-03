@@ -71,7 +71,7 @@ function MemberView() {
   const left = daysLeft(m?.pro_until)
 
   return (
-    <ClubPage title="👑 PRO-клуб" subtitle="AZUKITA PRO · The Inner Circle">
+    <ClubPage title="👑 PRO-клуб" subtitle="AZUKITA PRO · Закрытый клуб">
       {sqlMissing && <MissingSql />}
 
       <div className="grid lg:grid-cols-[auto_1fr] gap-6 items-start">
@@ -157,7 +157,7 @@ function MemberView() {
         <CardTitle>Клуб в реальной жизни</CardTitle>
         <ul className="grid md:grid-cols-2 gap-4">
           <Benefit icon="🍷" title="Встречи клуба" text="Раз в месяц в ресторане: знакомства и обмен контактами. Приглашения приходят в Telegram." />
-          <Benefit icon="📸" title="Spotlight" text="Публикации и интервью в Instagram AZUKITA и в рассылке клиентам." />
+          <Benefit icon="📸" title="В центре внимания" text="Публикации и интервью в Instagram AZUKITA и в рассылке клиентам." />
           <Benefit icon="🤝" title="Скидки у партнёров" text="Аренда техники, студии, печать. Список партнёров публикуем в Telegram клуба." />
           <Benefit icon="🎓" title="Мастер-классы" text="Разборы мероприятий, маркетинг, работа с клиентами и ценообразование." />
         </ul>
@@ -179,8 +179,8 @@ function OutsideView({ isAdmin, isSpecialist }: { isAdmin: boolean; isSpecialist
         </Card>
       )}
       <Card gold>
-        <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">The Inner Circle · Invitation only</div>
-        <h2 className="text-2xl font-light text-amber-100">More than membership.</h2>
+        <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Закрытый клуб · Только по приглашению</div>
+        <h2 className="text-2xl font-light text-amber-100">Больше, чем членство.</h2>
         <p className="text-sm text-zinc-300 leading-relaxed">
           Закрытое сообщество отобранных профессионалов, которые доказали свой уровень, обладают сильной репутацией и являются лицом
           AZUKITA. Членство нельзя купить: приглашение выдаёт AZUKITA после проверки. Первый год участия бесплатный.

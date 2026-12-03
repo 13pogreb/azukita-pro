@@ -36,9 +36,9 @@ export default function MemberCard({
       <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(115deg,transparent_40%,rgba(253,230,138,0.08)_50%,transparent_60%)]" />
       <div className="relative flex items-start justify-between">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Member card</div>
+          <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Карта участника</div>
           <div className="text-xl md:text-2xl font-light tracking-wide text-amber-100 mt-1">AZUKITA PRO</div>
-          <div className="text-[9px] uppercase tracking-[0.25em] text-amber-300/70 mt-0.5">The Inner Circle</div>
+          <div className="text-[9px] uppercase tracking-[0.25em] text-amber-300/70 mt-0.5">Закрытый клуб</div>
         </div>
         <div className="text-right">
           <div className="text-2xl">👑</div>
