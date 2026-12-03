@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
+import RealLife, { REAL_LIFE, type RealLifeItem } from '@/components/club/RealLife'
 
 export const metadata: Metadata = {
   title: 'AZUKITA PRO — закрытый клуб',
@@ -23,13 +24,11 @@ const ONLINE = [
   { icon: '🪪', title: 'Карта участника', text: 'Цифровая карта с личным номером и QR-кодом на публичную анкету.' },
 ]
 
-const OFFLINE = [
-  { icon: '✈️', title: 'Закрытый Telegram', text: 'Закрытый чат участников клуба.' },
-  { icon: '🍷', title: 'Встречи клуба', text: 'Встречи в ресторане: знакомства, разговоры о рынке, обмен контактами.' },
-  { icon: '📸', title: 'В центре внимания', text: 'Публикации и интервью в Instagram и YouTube AZUKITA, рассылка клиентам, совместные рекламные кампании и бесплатный консультант по продвижению.' },
-  { icon: '🎁', title: 'Привилегии у партнёров', text: 'Специальные условия на аренду техники, студии, печать и всё, что нужно для работы.' },
-  { icon: '🎓', title: 'Мастер-классы', text: 'Онлайн и офлайн: разборы мероприятий, маркетинг, работа с клиентами и ценообразование.' },
-  { icon: '🏆', title: 'Премия AZUKITA Awards', text: 'В будущем: ежегодная премия для лучших event-специалистов региона.' },
+// «В реальной жизни»: общие карточки клуба + Telegram и будущая премия
+const OFFLINE: RealLifeItem[] = [
+  ...REAL_LIFE,
+  { icon: '✈️', title: 'Закрытый Telegram', tag: 'Только для своих', text: 'Закрытый чат участников клуба.' },
+  { icon: '🏆', title: 'Премия AZUKITA Awards', tag: 'Скоро', text: 'Ежегодная премия для лучших event-специалистов региона.' },
 ]
 
 const RULES = [
@@ -78,7 +77,7 @@ export default function ProPage() {
         </section>
 
         <Benefits title="Что даёт PRO на сайте" items={ONLINE} />
-        <Benefits title="Что даёт PRO в реальной жизни" items={OFFLINE} />
+        <RealLife title="Что даёт PRO в реальной жизни" items={OFFLINE} />
 
         {/* Правила */}
         <section className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6 md:p-10 space-y-5">

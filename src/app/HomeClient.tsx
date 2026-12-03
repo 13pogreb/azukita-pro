@@ -282,40 +282,6 @@ export default function HomeClient({
           </span>
         </Link>
 
-        {/* Рекомендуем: Топ и PRO по очереди */}
-        {recommended.length > 0 && (
-          <section aria-labelledby="recommended-title" className="space-y-4">
-            <div className="flex items-center justify-between px-2">
-              <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
-                ⭐ Рекомендуем
-              </h2>
-              <Link href="/pro" className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-amber-300 transition">
-                Что такое AZUKITA PRO →
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {recommended.map((spec) => (
-                <Link
-                  key={spec.id}
-                  href={`/specialist/${spec.id}`}
-                  className="group flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-900/40 p-4 hover:border-amber-400/70 transition"
-                >
-                  {spec.avatar_url ? (
-                    <img src={spec.avatar_url} alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
-                  ) : (
-                    <div className="w-14 h-14 rounded-full bg-zinc-800 border-2 border-amber-400/60 shrink-0" />
-                  )}
-                  <div className="min-w-0 space-y-1">
-                    <div className="text-sm text-zinc-100 font-medium truncate group-hover:text-amber-100">{spec.full_name}</div>
-                    <div className="text-[10px] uppercase tracking-widest text-amber-400/80 truncate">{spec.category || 'Специалист'}</div>
-                    <StatusBadges membership={memberships[spec.id]} verified={false} />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* Поиск и фильтры */}
         <div className="bg-zinc-900/40 p-6 md:p-8 rounded-3xl border border-zinc-800/80 space-y-6">
           <div className="w-full max-w-3xl mx-auto relative">
@@ -546,6 +512,40 @@ export default function HomeClient({
             </div>
           )}
         </div>
+        {/* Рекомендуем: Топ и PRO по очереди (внизу страницы, после каталога) */}
+        {recommended.length > 0 && (
+          <section aria-labelledby="recommended-title" className="space-y-4">
+            <div className="flex items-center justify-between px-2">
+              <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
+                ⭐ Рекомендуем
+              </h2>
+              <Link href="/pro" className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-amber-300 transition">
+                Что такое AZUKITA PRO →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {recommended.map((spec) => (
+                <Link
+                  key={spec.id}
+                  href={`/specialist/${spec.id}`}
+                  className="group flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-900/40 p-4 hover:border-amber-400/70 transition"
+                >
+                  {spec.avatar_url ? (
+                    <img src={spec.avatar_url} alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-zinc-800 border-2 border-amber-400/60 shrink-0" />
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-sm text-zinc-100 font-medium truncate group-hover:text-amber-100">{spec.full_name}</div>
+                    <div className="text-[10px] uppercase tracking-widest text-amber-400/80 truncate">{spec.category || 'Специалист'}</div>
+                    <StatusBadges membership={memberships[spec.id]} verified={false} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
       </div>
 
       <Footer />
