@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMembership, trackProfileEvent, type Membership } from '@/lib/membership'
+import { readRefCookie } from '@/lib/referrals'
 
 export interface SpecialistProfile {
   id: string
@@ -82,9 +83,15 @@ export default function SpecialistClient({
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
+  // Пришли по личной ссылке этого специалиста (/r/<id>)
+  const [invited, setInvited] = useState(false)
+  const [authChecked, setAuthChecked] = useState(false)
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) setCurrentUserId(user.id)
+      setInvited(readRefCookie() === id)
+      setAuthChecked(true)
     })
   }, [])
 
@@ -261,6 +268,38 @@ export default function SpecialistClient({
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
       <div className="max-w-4xl mx-auto space-y-10">
+        {/* Приглашение по личной ссылке: гость видит, зачем регистрироваться; сам специалист — как это выглядит */}
+        {authChecked && invited && (!currentUserId || currentUserId === id) && (
+          <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-zinc-900/80 to-zinc-900/60 p-5 md:p-8 space-y-4">
+            {currentUserId === id && (
+              <p className="text-[11px] uppercase tracking-widest text-emerald-300/80">
+                Так вашу ссылку видит клиент
+              </p>
+            )}
+            <h2 className="text-xl md:text-2xl font-light text-emerald-50">
+              👋 {specialist.full_name || 'Специалист'} приглашает вас на AZUKITA PRO
+            </h2>
+            <ol className="text-sm text-zinc-300 space-y-1.5 list-decimal list-inside">
+              <li>Зарегистрируйтесь, это займёт минуту.</li>
+              <li>
+                Нажмите «Запросить дату» и отправьте заявку: дальше вы общаетесь со специалистом в чате и видите всё в
+                личном кабинете.
+              </li>
+              <li>
+                А ещё здесь вы найдёте других проверенных специалистов для своего праздника: фото, видео, ведущих,
+                декор и многое другое.
+              </li>
+            </ol>
+            {!currentUserId && (
+              <Link
+                href={`/auth?mode=signup&role=client&next=${encodeURIComponent(`/specialist/${id}`)}`}
+                className="inline-block px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition"
+              >
+                Зарегистрироваться
+              </Link>
+            )}
+          </div>
+        )}
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
