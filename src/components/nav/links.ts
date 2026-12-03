@@ -113,6 +113,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       }
       if (b === 'promotion') return [home, cabinet, { label: 'Продвижение' }]
       if (b === 'points') return [home, cabinet, { label: 'Мои баллы' }]
+      if (b === 'agreement') return [home, cabinet, { label: 'Соглашение' }]
       return [home, { label: 'Кабинет' }]
     case 'tenders':
       if (b) return [home, { label: 'Тендеры', href: '/tenders' }, { label: 'Тендер' }]

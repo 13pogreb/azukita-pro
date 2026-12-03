@@ -1,15 +1,16 @@
-import type { NextRequest } from 'next/server'
+import { connection, type NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured } from '@/lib/server/telegram'
 
 // Раз в день (Vercel Cron, см. vercel.json): клиентам, у которых вчера или раньше прошло мероприятие,
 // бот присылает вопрос «Мероприятие состоялось?» со ссылкой в кабинет. Каждому заказу — один раз.
 // Ответ клиент даёт в кабинете (блок «Как прошло мероприятие?»). SQL: supabase/deal-confirmations.sql
-export const dynamic = 'force-dynamic'
 
 const DAYS_BACK = 14
 const LIMIT = 200
 
 export async function GET(request: NextRequest) {
+  // Всегда выполнять при вызове, а не один раз при сборке сайта
+  await connection()
   // Если задан CRON_SECRET, Vercel присылает его в заголовке; чужие вызовы отклоняем
   const secret = process.env.CRON_SECRET
   if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {

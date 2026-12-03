@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState, useRef } from 'react'
@@ -10,6 +11,7 @@ import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } fro
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
 import ReferralCard from '@/components/ReferralCard'
 import DealCheck from '@/components/DealCheck'
+import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import {
   orderAmount,
@@ -127,6 +129,9 @@ export default function DashboardPage() {
   const [ownClients, setOwnClients] = useState<Set<string>>(new Set())
   // Мои заявки (как клиента), у которых дата мероприятия прошла за последние 60 дней: спросим, состоялось ли
   const [dealCandidates, setDealCandidates] = useState<RequestItem[]>([])
+  // Соглашения по заявкам (request_id → подписал ли клиент) и включено ли соглашение у меня как специалиста
+  const [agreements, setAgreements] = useState<Record<string, { clientSigned: boolean }>>({})
+  const [agreementOn, setAgreementOn] = useState(false)
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -287,6 +292,24 @@ export default function DashboardPage() {
       }
 
       await loadLoyalty(user.id, [...specialistIds, user.id])
+
+      // Соглашения по моим заявкам (если SQL не запущен — пусто)
+      const [agrRes, tplRes] = await Promise.all([
+        list.length
+          ? supabase.from('request_agreements').select('request_id, client_signed_at').in('request_id', list.map((r) => r.id))
+          : Promise.resolve({ data: [], error: null }),
+        currentRole === 'specialist'
+          ? supabase.from('agreement_templates').select('enabled').eq('specialist_id', user.id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ])
+      if (!agrRes.error) {
+        const amap: Record<string, { clientSigned: boolean }> = {}
+        ;((agrRes.data || []) as { request_id: string; client_signed_at: string | null }[]).forEach(
+          (a) => (amap[a.request_id] = { clientSigned: Boolean(a.client_signed_at) })
+        )
+        setAgreements(amap)
+      }
+      setAgreementOn(Boolean((tplRes.data as { enabled: boolean } | null)?.enabled))
 
       // Свои клиенты (пришли по реферальной ссылке): заявки от них без комиссии
       if (currentRole === 'specialist') {
@@ -1439,6 +1462,7 @@ export default function DashboardPage() {
 
         {/* Реферальная ссылка: свои клиенты без комиссии */}
         {profile.role === 'specialist' && userId && <ReferralCard specialistId={userId} />}
+        {profile.role === 'specialist' && userId && <AgreementSettings specialistId={userId} />}
 
         {/* Программа лояльности */}
         {loyaltyReady && profile.role === 'specialist' && (
@@ -1573,6 +1597,38 @@ export default function DashboardPage() {
                           >
                             ★ Оставить отзыв
                           </button>
+                        )}
+
+                        {/* Соглашение: специалист отправляет (если включил), клиент подписывает */}
+                        {agreements[req.id] ? (
+                          <Link
+                            href={`/dashboard/agreement/${req.id}`}
+                            className={`px-4 py-2.5 border text-xs uppercase tracking-wider rounded-xl transition ${
+                              agreements[req.id].clientSigned
+                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
+                                : !iAmSpecialist
+                                  ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 hover:bg-amber-400'
+                                  : 'bg-zinc-900 text-amber-300 border-amber-500/30 hover:bg-zinc-800'
+                            }`}
+                          >
+                            {agreements[req.id].clientSigned
+                              ? '📝 Соглашение подписано'
+                              : iAmSpecialist
+                                ? '📝 Ждёт подписи клиента'
+                                : '📝 Подписать соглашение'}
+                          </Link>
+                        ) : (
+                          iAmSpecialist &&
+                          agreementOn &&
+                          req.client_id &&
+                          ['accepted', 'awaiting_payment', 'paid'].includes(req.status) && (
+                            <Link
+                              href={`/dashboard/agreement/${req.id}`}
+                              className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs uppercase tracking-wider rounded-xl transition"
+                            >
+                              📝 Отправить соглашение
+                            </Link>
+                          )
                         )}
 
                         <button
