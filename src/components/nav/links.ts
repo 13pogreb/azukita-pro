@@ -13,12 +13,24 @@ export const MAIN_LINKS: NavLink[] = [
 export const PLANNER_LINK: NavLink = { href: '/planner', label: 'Планер', icon: '🎉' }
 
 const isSpecialist = (u: CurrentUser | null) => u?.role === 'specialist'
+const isMarketer = (u: CurrentUser | null) => u?.role === 'marketer'
+// Раздел «Продвижение» (блогеры, таргетологи…) видят специалисты и рестораны, клиенты — нет
+export const canSeePromotion = (u: CurrentUser | null) => u?.role === 'specialist' || u?.role === 'restaurant'
+const PROMOTION_LINK = { href: '/dashboard/promotion', label: 'Продвижение', short: 'Реклама', icon: '📣' }
 
 // Разделы кабинета (боковое меню и нижняя панель на телефоне)
 export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string })[] {
+  // У рекламщика свой короткий кабинет: анкета, пакеты и заявки на одной странице
+  if (isMarketer(u)) {
+    return [
+      { href: '/dashboard', label: 'Анкета и заявки', short: 'Кабинет', icon: '👤', exact: true },
+      { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
+    ]
+  }
   return [
     { href: '/dashboard', label: 'Профиль', short: 'Профиль', icon: '👤', exact: true },
     ...(isSpecialist(u) ? [{ href: '/dashboard/crm', label: 'CRM: клиенты', short: 'CRM', icon: '📋' }] : []),
+    ...(canSeePromotion(u) ? [PROMOTION_LINK] : []),
     { href: '/tenders', label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры', short: 'Тендеры', icon: '⚡' },
     { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
     {
@@ -33,9 +45,18 @@ export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string 
 
 // Пункты выпадающего меню «Кабинет» в шапке (кроме «Выйти»)
 export function accountLinks(u: CurrentUser | null): NavLink[] {
+  if (isMarketer(u)) {
+    return [
+      { href: '/dashboard', label: 'Анкета и заявки', icon: '👤' },
+      { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
+      { href: '/rules', label: 'Правила', icon: '📖' },
+      ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
+    ]
+  }
   return [
     { href: '/dashboard', label: 'Профиль', icon: '👤' },
     ...(isSpecialist(u) ? [{ href: '/dashboard/crm', label: 'CRM: мои клиенты', icon: '📋' }] : []),
+    ...(canSeePromotion(u) ? [{ href: PROMOTION_LINK.href, label: 'Продвижение', icon: '📣' }] : []),
     { href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' },
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
     { href: '/rules', label: 'Правила', icon: '📖' },
@@ -66,6 +87,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
   switch (a) {
     case 'dashboard':
       if (b === 'crm') return [home, cabinet, { label: 'CRM' }]
+      if (b === 'promotion') return [home, cabinet, { label: 'Продвижение' }]
       return [home, { label: 'Кабинет' }]
     case 'tenders':
       if (b) return [home, { label: 'Тендеры', href: '/tenders' }, { label: 'Тендер' }]
@@ -90,6 +112,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       const admin: Crumb = { label: 'Админка', href: '/admin' }
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]
       if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и Обучение' }]
+      if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
       return [home, { label: 'Админка' }]
     }
     default:
