@@ -73,6 +73,7 @@ export default function AdminPage() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
   // Статусы Топ и PRO (меняются на странице /admin/club)
   const [memberships, setMemberships] = useState<MembershipMap>({})
+  const [marketerPending, setMarketerPending] = useState(0)
   const [requests, setRequests] = useState<AdminRequest[]>([])
   const [promos, setPromos] = useState<AdminPromo[]>([])
   const [clientEmails, setClientEmails] = useState<Record<string, string>>({})
@@ -140,6 +141,13 @@ export default function AdminPage() {
           setClientEmails(map)
         }
       }
+
+      // Сколько анкет «Продвижения» ждут проверки (если таблицы ещё нет — просто 0)
+      const { count: mCount } = await supabase
+        .from('marketer_profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('moderation_status', 'pending')
+      setMarketerPending(mCount || 0)
 
       const { data: requestsData } = await supabase
         .from('requests')
@@ -363,7 +371,8 @@ export default function AdminPage() {
 
   // В списке специалистов только специалисты; клиенты отдельным списком ниже
   const specialistProfiles = profiles.filter((p) => p.role === 'specialist')
-  const clientProfiles = profiles.filter((p) => p.role !== 'specialist')
+  // Рекламщики (блогеры, таргетологи…) проверяются на отдельной странице «Продвижение»
+  const clientProfiles = profiles.filter((p) => p.role !== 'specialist' && p.role !== 'marketer')
 
   if (loading) {
     return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">Загрузка панели админа...</div>
@@ -389,6 +398,9 @@ export default function AdminPage() {
             </Link>
             <Link href="/admin/prokonkurs" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
               ProKonkurs и Обучение
+            </Link>
+            <Link href="/admin/promotion" className="px-5 py-2.5 bg-zinc-900 border border-fuchsia-500/40 hover:border-fuchsia-500 rounded-full text-xs uppercase tracking-wider text-fuchsia-200 transition">
+              Продвижение{marketerPending > 0 ? ` · ${marketerPending} на проверке` : ''}
             </Link>
             <Link href="/dashboard" className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-full text-xs uppercase tracking-wider text-zinc-300 transition">
               Кабинет

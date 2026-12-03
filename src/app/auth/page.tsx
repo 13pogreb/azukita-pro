@@ -14,7 +14,7 @@ export default function AuthPage() {
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<'client' | 'specialist' | null>(null)
+  const [role, setRole] = useState<'client' | 'specialist' | 'marketer' | null>(null)
   const [inviteCode, setInviteCode] = useState('')
   const [rulesAccepted, setRulesAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -50,7 +50,7 @@ export default function AuthPage() {
         // Роль выбирают явно: раньше по умолчанию стоял «Клиент», и специалисты
         // регистрировались клиентами, не заметив переключатель.
         if (!role) {
-          throw new Error('Выберите, кто вы: клиент или специалист')
+          throw new Error('Выберите, кто вы: клиент, специалист или реклама и продвижение')
         }
 
         if (!rulesAccepted) {
@@ -96,7 +96,7 @@ export default function AuthPage() {
         if (authData.user) {
           setInviteCode('')
           setMessage(
-            role === 'specialist'
+            role === 'specialist' || role === 'marketer'
               ? 'Регистрация успешна! Войдите и заполните анкету в личном кабинете. После сохранения она уйдёт на проверку администратору.'
               : 'Регистрация успешна! Теперь вы можете войти.'
           )
@@ -154,11 +154,11 @@ export default function AuthPage() {
           {!isLogin && !isForgotPassword && (
             <div className="space-y-2">
             <p className="text-sm text-slate-300 text-center">Кто вы?</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setRole('client')}
-                className={`py-2 rounded-xl text-sm border transition ${
+                className={`py-2 px-1 rounded-xl text-sm leading-tight border transition ${
                   role === 'client'
                     ? 'bg-rose-600 border-rose-500 text-white'
                     : 'bg-slate-800 border-slate-700 text-slate-300'
@@ -169,7 +169,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => setRole('specialist')}
-                className={`py-2 rounded-xl text-sm border transition ${
+                className={`py-2 px-1 rounded-xl text-sm leading-tight border transition ${
                   role === 'specialist'
                     ? 'bg-rose-600 border-rose-500 text-white'
                     : 'bg-slate-800 border-slate-700 text-slate-300'
@@ -177,12 +177,25 @@ export default function AuthPage() {
               >
                 Специалист
               </button>
+              <button
+                type="button"
+                onClick={() => setRole('marketer')}
+                className={`py-2 px-1 rounded-xl text-sm leading-tight border transition ${
+                  role === 'marketer'
+                    ? 'bg-rose-600 border-rose-500 text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                }`}
+              >
+                Реклама и продвижение
+              </button>
             </div>
             <p className="text-xs text-slate-500 text-center">
               {role === 'specialist'
                 ? 'Вы предлагаете услуги на сайте. Нужен инвайт-код от администратора.'
                 : role === 'client'
                 ? 'Вы ищете и заказываете услуги специалистов.'
+                : role === 'marketer'
+                ? 'Вы блогер, таргетолог, SMM или агентство и продвигаете бизнес. Вас увидят специалисты и рестораны, клиентам анкета не показывается.'
                 : 'Специалистам нужен инвайт-код от администратора.'}
             </p>
             </div>
