@@ -47,7 +47,7 @@ export default function ReferralCard({ specialistId }: { specialistId: string })
       <p className="text-sm text-zinc-300 leading-relaxed">
         Приводя клиента на сервис, вы освобождаетесь от комиссии с этого клиента, а он находит у нас других крутых и
         проверенных специалистов для своего праздника. Отправьте клиенту ссылку: если он зарегистрируется по ней,
-        все его заявки вам будут <span className="text-emerald-300">без комиссии, навсегда</span>.
+        все его заявки вам будут <span className="text-emerald-300">без комиссии</span>.
       </p>
 
       <div className="flex flex-col sm:flex-row gap-2">
