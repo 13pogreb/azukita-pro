@@ -19,6 +19,8 @@ const inClub = (u: CurrentUser | null) => Boolean(u?.is_admin) || (isSpecialist(
 const isMarketer = (u: CurrentUser | null) => u?.role === 'marketer'
 // Раздел «Продвижение» (блогеры, таргетологи…) видят специалисты и рестораны, клиенты — нет
 export const canSeePromotion = (u: CurrentUser | null) => u?.role === 'specialist' || u?.role === 'restaurant'
+// Накопленные баллы (кэшбэк) — в кабинете клиента
+const POINTS_LINK = { href: '/dashboard/points', label: 'Мои баллы', short: 'Баллы', icon: '💎' }
 const PROMOTION_LINK = { href: '/dashboard/promotion', label: 'Продвижение', short: 'Реклама', icon: '📣' }
 
 // Разделы кабинета (боковое меню и нижняя панель на телефоне)
@@ -42,6 +44,7 @@ export function cabinetLinks(u: CurrentUser | null): (NavLink & { short: string 
         ]
       : []),
     ...(canSeePromotion(u) ? [PROMOTION_LINK] : []),
+    ...(isSpecialist(u) ? [] : [POINTS_LINK]),
     { href: '/tenders', label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры', short: 'Тендеры', icon: '⚡' },
     { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
     {
@@ -70,6 +73,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     ...(isSpecialist(u) ? [{ href: '/dashboard/top', label: 'Топ', icon: '⭐' }] : []),
     ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', icon: '👑' }] : []),
     ...(canSeePromotion(u) ? [{ href: PROMOTION_LINK.href, label: 'Продвижение', icon: '📣' }] : []),
+    ...(isSpecialist(u) ? [] : [{ href: POINTS_LINK.href, label: POINTS_LINK.label, icon: POINTS_LINK.icon }]),
     { href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' },
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
     { href: '/rules', label: 'Правила', icon: '📖' },
@@ -108,6 +112,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
         return [home, cabinet, { label: 'PRO-клуб' }]
       }
       if (b === 'promotion') return [home, cabinet, { label: 'Продвижение' }]
+      if (b === 'points') return [home, cabinet, { label: 'Мои баллы' }]
       return [home, { label: 'Кабинет' }]
     case 'tenders':
       if (b) return [home, { label: 'Тендеры', href: '/tenders' }, { label: 'Тендер' }]
