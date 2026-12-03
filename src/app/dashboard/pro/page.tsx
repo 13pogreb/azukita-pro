@@ -109,7 +109,7 @@ function MemberView() {
 
       <Card gold>
         <CardTitle>✈️ Закрытый Telegram клуба</CardTitle>
-        <p className="text-sm text-zinc-300">Новости клуба, общий чат, заказы и группы по городам: Валенсия, Аликанте, Бенидорм, Торревьеха.</p>
+        <p className="text-sm text-zinc-300">Закрытый чат участников клуба.</p>
         {telegram ? (
           <a
             href={telegram}
@@ -156,10 +156,10 @@ function MemberView() {
       <Card>
         <CardTitle>Клуб в реальной жизни</CardTitle>
         <ul className="grid md:grid-cols-2 gap-4">
-          <Benefit icon="🍷" title="Встречи клуба" text="Раз в месяц в ресторане: знакомства и обмен контактами. Приглашения приходят в Telegram." />
-          <Benefit icon="📸" title="В центре внимания" text="Публикации и интервью в Instagram AZUKITA и в рассылке клиентам." />
-          <Benefit icon="🤝" title="Скидки у партнёров" text="Аренда техники, студии, печать. Список партнёров публикуем в Telegram клуба." />
-          <Benefit icon="🎓" title="Мастер-классы" text="Разборы мероприятий, маркетинг, работа с клиентами и ценообразование." />
+          <Benefit icon="🍷" title="Встречи клуба" text="Встречи в ресторане: знакомства, разговоры о рынке, обмен контактами. Приглашения приходят в Telegram." />
+          <Benefit icon="📸" title="В центре внимания" text="Публикации и интервью в Instagram и YouTube AZUKITA, рассылка клиентам, совместные рекламные кампании и бесплатный консультант по продвижению." />
+          <Benefit icon="🤝" title="Привилегии у партнёров" text="Специальные условия на аренду техники, студии, печать и всё, что нужно для работы." />
+          <Benefit icon="🎓" title="Мастер-классы" text="Онлайн и офлайн: разборы мероприятий, маркетинг, работа с клиентами и ценообразование." />
         </ul>
       </Card>
     </ClubPage>
@@ -195,7 +195,7 @@ function OutsideView({ isAdmin, isSpecialist }: { isAdmin: boolean; isSpecialist
           <Benefit icon="🤝" title="Участники клуба" text="Контакты коллег и запрос на сотрудничество в один клик." />
           <Benefit icon="📊" title="Статистика" text="Просмотры анкеты, клики «Написать» и заявки." />
           <Benefit icon="🪪" title="Карта участника" text="Цифровая карта с номером и QR-кодом на вашу анкету." />
-          <Benefit icon="✈️" title="Закрытый Telegram" text="Новости, общий чат, заказы и группы по городам." />
+          <Benefit icon="✈️" title="Закрытый Telegram" text="Закрытый чат участников клуба." />
         </ul>
       </Card>
       {isSpecialist && (
