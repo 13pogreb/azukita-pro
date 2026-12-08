@@ -1,7 +1,7 @@
 // Адаптеры источников афиши. Каждый превращает ответ источника в единый формат ImportedEvent.
 // Ничего не выдумываем: если в источнике нет поля — оставляем пустым.
 
-import { canonicalCity, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
+import { categoryInfo, cityRu, canonicalCity, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
 import { safeFetchText } from './safeFetch'
 import { coord, excerpt, guessCategory, plain, safeHttpsUrl, safeHttpUrl, toNumber } from './text'
 
@@ -10,6 +10,7 @@ export interface ImportedEvent {
   title: string
   original_title: string | null
   source_excerpt: string | null
+  summary_ru?: string | null
   language: string | null
   category: EventCategory
   city: string | null
@@ -67,16 +68,16 @@ function finalize(
   extraCategoryText = ''
 ): ImportedEvent {
   const city = canonicalCity(partial.city || source.default_city)
+  const category = partial.category || (source.default_category as EventCategory | null) || guessCategory(partial.title, extraCategoryText, partial.source_excerpt)
+  const cancelled = /^(?:anulado|anulada|cancelado|cancelada|suspendido|suspendida|cancelled|canceled)\b/i.test(partial.title.trim())
   return {
     ...partial,
+    summary_ru: partial.summary_ru || (/\p{Script=Cyrillic}/u.test(partial.source_excerpt || '') ? partial.source_excerpt : `${categoryInfo(category).label}: «${partial.title}».${city ? ` Город: ${cityRu(city)}.` : ''}${partial.venue_name ? ` Площадка: ${partial.venue_name}.` : ''} Подробности программы уточняйте по ссылке на источник.`),
     city,
     province: partial.province || provinceForCity(city) || source.default_province,
     currency: partial.currency || 'EUR',
-    event_status: partial.event_status || 'scheduled',
-    category:
-      partial.category ||
-      (source.default_category as EventCategory | null) ||
-      guessCategory(partial.title, extraCategoryText, partial.source_excerpt),
+    event_status: cancelled ? 'cancelled' : partial.event_status || 'scheduled',
+    category,
   }
 }
 
@@ -367,13 +368,18 @@ export async function fetchIcs(source: SourceRow, ctx: AdapterContext): Promise<
     const endsAt = end?.iso && end.iso > start.iso ? end.iso : null
     if (!isFutureEnough(start.iso, endsAt, ctx.daysAhead)) continue
     const location = plain(icsUnescape(props.LOCATION?.value || ''), 300)
+    const description = icsUnescape(props.DESCRIPTION?.value || '')
+    const price = /(?:precio\s*:\s*|desde\s+|entradas\s+desde\s+)(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|EUR)/i.exec(description)
+    const amount = price ? toNumber(price[1]) : null
+    const free = amount === 0 || /(?:precio\s*:\s*gratis|entrada gratuita|acceso gratuito)/i.test(description)
+    const ticket = /(?:entradas|tickets|venta de entradas)\s*:\s*(https:\/\/[^\s<>"]+)/i.exec(description)
     out.push(
       finalize(
         {
           external_id: `ics:${uid}`.slice(0, 200),
           title,
           original_title: title,
-          source_excerpt: excerpt(icsUnescape(props.DESCRIPTION?.value || '')),
+          source_excerpt: excerpt(description),
           language: null,
           city: null,
           province: null,
@@ -384,14 +390,14 @@ export async function fetchIcs(source: SourceRow, ctx: AdapterContext): Promise<
           starts_at: start.iso,
           ends_at: endsAt,
           time_unknown: start.unknown,
-          is_free: null,
-          price_min: null,
+          is_free: free ? true : amount != null ? false : null,
+          price_min: free ? null : amount,
           price_max: null,
           price_text: null,
           image_url: null,
           image_credit: null,
           source_url: safeHttpUrl(props.URL?.value) || source.url,
-          ticket_url: null,
+          ticket_url: safeHttpsUrl(ticket?.[1]),
           organizer_name: plain(/CN=([^;:]+)/.exec(props.ORGANIZER?.params || '')?.[1]?.replace(/"/g, ''), 200),
           event_status: (props.STATUS?.value || '').trim().toUpperCase() === 'CANCELLED' ? 'cancelled' : 'scheduled',
         },
