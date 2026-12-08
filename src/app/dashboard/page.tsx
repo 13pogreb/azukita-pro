@@ -72,6 +72,7 @@ interface ServiceItem {
 
 // Заголовки вкладок кабинета специалиста
 const TAB_INFO: Record<SpecialistTab, { icon: string; title: string; hint: string }> = {
+  overview: { icon: '⌂', title: 'Обзор', hint: 'Ваш рабочий центр AZUKITA PRO' },
   requests: { icon: '📥', title: 'Заявки и чаты', hint: 'Новые заявки, переписка с клиентами, подтверждения и соглашения' },
   profile: { icon: '👤', title: 'Анкета', hint: 'Фото, имя, категории, цена, описание и портфолио' },
   packages: { icon: '📦', title: 'Пакеты услуг', hint: 'Варианты ваших услуг с ценами. Нажмите на пакет, чтобы открыть описание' },
@@ -101,7 +102,7 @@ function Dashboard() {
   const isAdmin = Boolean(useCurrentUser().user?.is_admin)
   const tab: SpecialistTab = (SPECIALIST_TABS as readonly string[]).includes(tabParam || '')
     ? (tabParam as SpecialistTab)
-    : 'requests'
+    : 'overview'
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -984,7 +985,7 @@ function Dashboard() {
             )}
             <h1 className="text-2xl font-light tracking-wide text-amber-100">
               {isSpec
-                ? `${TAB_INFO[tab].icon} ${TAB_INFO[tab].title}`
+                ? TAB_INFO[tab].title
                 : profile.role === 'marketer'
                   ? 'Кабинет: реклама и продвижение'
                   : 'Личный кабинет клиента'}
@@ -1013,10 +1014,39 @@ function Dashboard() {
           </div>
         </div>
 
+        {isSpec && tab === 'overview' && (
+          <section className="space-y-5">
+            <h2 className="text-xl text-amber-100">Здравствуйте{profile.full_name?.trim() ? ', ' + profile.full_name.trim().split(' ')[0] : ''}!</h2>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { title: 'Новые заявки', value: requests.filter(r => r.specialist_id === userId && (r.status || 'new') === 'new').length, href: '/dashboard?tab=requests' },
+                { title: 'Активные заказы', value: requests.filter(r => r.specialist_id === userId && ['accepted', 'awaiting_payment', 'paid'].includes(r.status)).length, href: '/dashboard?tab=requests' },
+                { title: 'Мои пакеты', value: services.length, href: '/dashboard?tab=packages' },
+                { title: 'Всего заявок', value: requests.filter(r => r.specialist_id === userId).length, href: '/dashboard/crm' },
+              ].map(item => (
+                <Link key={item.title} href={item.href} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 md:p-6 hover:border-amber-500/50 transition">
+                  <div className="text-3xl font-semibold text-amber-300">{item.value}</div>
+                  <div className="mt-1 text-sm text-zinc-400">{item.title}</div>
+                </Link>
+              ))}
+            </div>
+            <div className="rounded-2xl border border-zinc-800 p-5 space-y-3">
+              <h2 className="text-sm font-medium text-amber-100">Быстрые действия</h2>
+              {[
+                { href: '/tenders?view=feed', label: 'Посмотреть тендеры' },
+                { href: '/dashboard/crm', label: 'Клиенты и календарь' },
+                { href: '/dashboard?tab=profile', label: 'Редактировать анкету' },
+                { href: '/dashboard?tab=clients', label: 'Пригласить своего клиента' },
+              ].map(item => <Link key={item.href} href={item.href} className="flex justify-between gap-3 rounded-xl bg-zinc-900 px-4 py-3 text-sm hover:text-amber-300">{item.label}<span aria-hidden="true">→</span></Link>)}
+            </div>
+            <ModerationBanner moderation={moderation} />
+          </section>
+        )}
+
         {/* Сводка: что ждёт ваших действий */}
         {isSpec && (
           <Link
-            href="/dashboard"
+            href="/dashboard?tab=requests"
             className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-amber-500/40 transition"
           >
             {summary.length === 0 ? (
