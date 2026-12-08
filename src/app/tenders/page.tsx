@@ -105,13 +105,14 @@ export default function TendersPage() {
   const [feedCategory, setFeedCategory] = useState('Все')
 
   // Форма создания
-  const [showForm, setShowForm] = useState(false)
+  const [showForm, setShowForm] = useState(true)
+  const [categorySearch, setCategorySearch] = useState('')
   // Можно выбрать сразу несколько категорий: на каждую создаётся свой тендер
   const [categories, setCategories] = useState<string[]>([])
   const [eventDate, setEventDate] = useState('')
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
-  const [budget, setBudget] = useState('')
+  const [budgets, setBudgets] = useState<Record<string, string>>({})
   const [clientName, setClientName] = useState('')
   const [clientPhone, setClientPhone] = useState('')
   const [formError, setFormError] = useState('')
@@ -145,7 +146,7 @@ export default function TendersPage() {
       const loc = q.get('location')
       if (loc) setLocation(loc.slice(0, 120))
       const b = q.get('budget')
-      if (b && Number(b) > 0) setBudget(String(Math.round(Number(b))))
+      if (cat && b && Number(b) > 0) setBudgets({ [cat]: String(Math.round(Number(b))) })
       const desc = q.get('desc')
       if (desc) setDescription(desc.slice(0, 1500))
       setPrefilled(true)
@@ -179,7 +180,8 @@ export default function TendersPage() {
         // localStorage может быть недоступен
       }
       const specialist = meRow.role === 'specialist'
-      setTab(specialist && !new URLSearchParams(window.location.search).get('category') ? 'feed' : 'mine')
+      const q = new URLSearchParams(window.location.search)
+      setTab(specialist && q.get('view') === 'feed' && !q.get('category') ? 'feed' : 'mine')
 
       const [mineRes, feedRes, bidsRes] = await Promise.all([
         supabase.from('quick_tenders').select('*').eq('client_id', user.id).order('created_at', { ascending: false }),
@@ -204,7 +206,7 @@ export default function TendersPage() {
       }
       const mineList = (mineRes.data || []) as Tender[]
       setMine(mineList)
-      if ((!specialist && mineList.length === 0) || new URLSearchParams(window.location.search).get('category')) setShowForm(true)
+      setShowForm(!q.get('created'))
 
       const feedList = (feedRes.data || []) as Tender[]
       setFeed(feedList)
@@ -232,12 +234,12 @@ export default function TendersPage() {
     load()
   }, [supabase])
 
-  const budgetNum = Number(budget.replace(',', '.'))
-  const budgetValid = Number.isFinite(budgetNum) && budgetNum >= TENDER_MIN_BUDGET
+  const budgetFor = (cat: string) => Number((budgets[cat] || '').replace(',', '.'))
+  const validBudget = (cat: string) => Number.isFinite(budgetFor(cat)) && budgetFor(cat) >= TENDER_MIN_BUDGET
 
   // Открытых тендеров одновременно не больше 5 (то же правило в базе)
   const openMine = mine.filter((t) => effectiveStatus(t) === 'open').length
-  const maxCategories = Math.max(1, MAX_OPEN_TENDERS - openMine)
+  const maxCategories = Math.max(0, MAX_OPEN_TENDERS - openMine)
   const toggleCategory = (value: string) => {
     setFormError('')
     if (categories.includes(value)) return setCategories(categories.filter((c) => c !== value))
@@ -258,7 +260,9 @@ export default function TendersPage() {
     if (!eventDate || eventDate < todayIso()) return setFormError('Укажите дату мероприятия (не раньше сегодняшней)')
     if (!location.trim()) return setFormError('Укажите город или место')
     if (description.trim().length < 10) return setFormError('Опишите задачу хотя бы парой предложений')
-    if (!budgetValid) return setFormError(`Бюджет должен быть не меньше ${TENDER_MIN_BUDGET} €`)
+    if (categories.length > maxCategories) return setFormError(`Можно создать ещё ${maxCategories} тендеров.`)
+    const invalid = categories.find(cat => !validBudget(cat))
+    if (invalid) return setFormError(`Бюджет для «${categoryLabel(invalid)}» должен быть не меньше ${TENDER_MIN_BUDGET} €`)
     if (!clientName.trim()) return setFormError('Укажите ваше имя')
     if (clientPhone.replace(/\D/g, '').length < 6) return setFormError('Укажите телефон для связи')
 
@@ -277,7 +281,7 @@ export default function TendersPage() {
         p_event_date: eventDate,
         p_location: location.trim(),
         p_description: description.trim(),
-        p_budget: budgetNum,
+        p_budget: budgetFor(cat),
         p_client_name: clientName.trim(),
         p_client_phone: clientPhone.trim(),
       })
@@ -388,9 +392,9 @@ export default function TendersPage() {
         ) : (
           <>
             <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+              {tabBtn('mine', 'Создать тендер / Мои тендеры', mine.length)}
               {isSpecialist && tabBtn('feed', 'Лента тендеров', feed.length)}
               {isSpecialist && tabBtn('bids', 'Мои отклики', myBids.length)}
-              {tabBtn('mine', isSpecialist ? 'Мои тендеры как клиент' : 'Мои тендеры', mine.length)}
             </div>
 
             {tab === 'feed' && isSpecialist && (
@@ -534,8 +538,9 @@ export default function TendersPage() {
                         Можно выбрать сразу несколько: например, ведущего, фотографа и диджея. Каждому направлению уйдёт
                         отдельный тендер, и вы выберете исполнителя в каждом.
                       </p>
+                      <input type="search" value={categorySearch} onChange={e => setCategorySearch(e.target.value)} placeholder="Поиск категории" className={`${inputCls} mb-3`} />
                       <div className="flex flex-wrap gap-2">
-                        {SPECIALIST_CATEGORIES.map((c) => (
+                        {SPECIALIST_CATEGORIES.filter(c => categories.includes(c.value) || `${c.value} ${c.label}`.toLowerCase().includes(categorySearch.toLowerCase().trim())).map((c) => (
                           <button
                             key={c.value}
                             type="button"
@@ -595,31 +600,18 @@ export default function TendersPage() {
                       <span className="block text-right text-[10px] text-zinc-600 mt-1">{description.length} / 1500</span>
                     </label>
 
-                    <div className="grid md:grid-cols-2 gap-5 items-start">
-                      <label className="block">
-                        <span className={labelCls}>Ваш бюджет, €</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min={TENDER_MIN_BUDGET}
-                          step="1"
-                          value={budget}
-                          onChange={(e) => setBudget(e.target.value)}
-                          placeholder="Например, 800"
-                          className={inputCls}
-                        />
-                      </label>
-                      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 text-sm text-zinc-400 leading-relaxed md:mt-6">
-                        {budgetValid ? (
-                          <>
-                            Специалисты смогут предложить цену от{' '}
-                            <span className="text-amber-200 font-medium">{formatEuro(minPriceFor(budgetNum))}</span>{' '}
-                            (65% от бюджета). Так вы получите честные предложения без демпинга.
-                          </>
-                        ) : (
-                          <>Минимальный бюджет — {TENDER_MIN_BUDGET} €. Предложения будут не ниже 65% от него.</>
-                        )}
-                      </div>
+                    <div className="space-y-4">
+                      <h3 className="text-amber-100">Бюджет по категориям</h3>
+                      {categories.length === 0 && <p className="text-sm text-zinc-500">Выберите нужные категории выше.</p>}
+                      {categories.map(cat => (
+                        <div key={cat} className="rounded-2xl border border-zinc-800 p-4 space-y-2">
+                          <label className="block">
+                            <span className={labelCls}>{categoryLabel(cat)} · бюджет, €</span>
+                            <input required type="number" inputMode="decimal" min={TENDER_MIN_BUDGET} step="1" value={budgets[cat] || ''} onChange={e => setBudgets(prev => ({ ...prev, [cat]: e.target.value }))} placeholder="Например, 800" className={inputCls} />
+                          </label>
+                          <p className="text-xs text-zinc-400">{validBudget(cat) ? 'Предложения от ' + formatEuro(minPriceFor(budgetFor(cat))) + ' (65% бюджета)' : 'Минимальный бюджет — ' + TENDER_MIN_BUDGET + ' €'}</p>
+                        </div>
+                      ))}
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-5">
