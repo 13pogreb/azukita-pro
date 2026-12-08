@@ -46,6 +46,7 @@ export async function getPublicEvents(f: EventFilters, today: string): Promise<E
       .select(PUBLIC_EVENT_COLUMNS, { count: 'exact' })
       .eq('moderation_status', 'approved')
       .eq('archived', false)
+      .neq('event_status', 'cancelled')
       .gte('visible_until', fromIso)
     if (toIso) q = q.lt('starts_at', toIso)
     if (f.q) q = q.ilike('title', `%${f.q}%`)
@@ -96,6 +97,7 @@ export async function getMoreEvents(city: string | null, excludeId: string, toda
     .select(PUBLIC_EVENT_COLUMNS)
     .eq('moderation_status', 'approved')
     .eq('archived', false)
+      .neq('event_status', 'cancelled')
     .eq('city', city)
     .neq('id', excludeId)
     .gte('visible_until', zonedToUtcIso(today, '00:00') as string)
@@ -115,6 +117,7 @@ export async function getSitemapEvents(): Promise<{ slug: string; updated_at: st
     .select('slug, updated_at')
     .eq('moderation_status', 'approved')
     .eq('archived', false)
+      .neq('event_status', 'cancelled')
     .order('starts_at')
     .limit(2000)
   return (data || []) as { slug: string; updated_at: string }[]
