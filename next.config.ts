@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: { remotePatterns: [
+    { protocol: 'https', hostname: 'wxrzwmbzlmwjyuaiyfis.supabase.co', pathname: '/storage/v1/object/public/avatars/**' },
+    { protocol: 'https', hostname: 'wxrzwmbzlmwjyuaiyfis.supabase.co', pathname: '/storage/v1/object/public/portfolio/**' },
+  ] },
   cacheComponents: true,
   partialPrefetching: true,
   // Шрифты для картинок-превью ссылок (opengraph-image)
