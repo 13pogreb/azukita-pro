@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { parseCategories } from '@/lib/categories'
+import { HIDDEN_SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 import { statusLabel } from '@/lib/requestStatus'
 import {
   catalogHref,
@@ -162,7 +162,16 @@ function RoleCard({ ctx, member }: { ctx: PlannerCtx; member: PlannerTeamMember 
 
       {(member.status === 'searching' || (member.status === 'site' && !request)) && (
         <div className="space-y-3">
-          {member.category ? (
+          {member.role_key === 'organizer' || (member.category && HIDDEN_SPECIALIST_CATEGORIES.includes(member.category)) ? (
+            <div className="space-y-2.5">
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Организацией мероприятий под ключ занимается команда AZUKITA: концепция, смета, площадка, команда и координация.
+              </p>
+              <Link href="/#turnkey" className={btnAmber}>
+                Организовать под ключ с AZUKITA →
+              </Link>
+            </div>
+          ) : member.category ? (
             <div className="flex flex-wrap gap-2">
               <Link href={catalogHref(member.category)} className={btnAmber}>
                 Смотреть специалистов

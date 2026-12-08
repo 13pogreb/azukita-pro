@@ -67,6 +67,13 @@ const STAGES: { id: Stage; title: string; accent: string }[] = [
   { id: 'closed', title: 'Отменены', accent: 'border-zinc-600 text-zinc-400' },
 ]
 
+function isTurnkeyRequest(r: CrmRequest, crm?: CrmData): boolean {
+  return Boolean(
+    r.message?.startsWith('[Под ключ]') ||
+      crm?.admin_note?.toLowerCase().includes('под ключ')
+  )
+}
+
 function stageOf(r: CrmRequest, crm?: CrmData): Stage {
   const s = r.status || 'new'
   // Со «своего клиента» специалиста комиссии нет, ждать нечего
@@ -170,6 +177,7 @@ export default function CrmPage() {
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [onlyStuck, setOnlyStuck] = useState(false)
+  const [onlyTurnkey, setOnlyTurnkey] = useState(false)
 
   const [openId, setOpenId] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -252,6 +260,7 @@ export default function CrmPage() {
       if (dateFrom && created < dateFrom) return false
       if (dateTo && created > dateTo) return false
       if (onlyStuck && problemsOf(r, c, now).length === 0) return false
+      if (onlyTurnkey && !isTurnkeyRequest(r, c)) return false
       if (q) {
         const hay = [
           r.client_name,
@@ -267,7 +276,7 @@ export default function CrmPage() {
       }
       return true
     })
-  }, [requests, crm, people, search, stageFilter, specialistFilter, cityFilter, dateFrom, dateTo, onlyStuck, now])
+  }, [requests, crm, people, search, stageFilter, specialistFilter, cityFilter, dateFrom, dateTo, onlyStuck, onlyTurnkey, now])
 
   // ---------- Сохранение ----------
 
@@ -496,6 +505,10 @@ export default function CrmPage() {
                 <input type="checkbox" checked={onlyStuck} onChange={(e) => setOnlyStuck(e.target.checked)} />
                 Только зависшие
               </label>
+              <label className="flex items-center gap-2 text-xs text-amber-200 px-1">
+                <input type="checkbox" checked={onlyTurnkey} onChange={(e) => setOnlyTurnkey(e.target.checked)} />
+                Только «Под ключ»
+              </label>
               <label className="flex items-center gap-2 text-xs text-zinc-500">
                 С
                 <input
@@ -526,6 +539,7 @@ export default function CrmPage() {
                     setDateFrom('')
                     setDateTo('')
                     setOnlyStuck(false)
+                    setOnlyTurnkey(false)
                   }}
                   className="text-zinc-400 hover:text-amber-300 underline underline-offset-4"
                 >
@@ -576,6 +590,11 @@ export default function CrmPage() {
                           >
                             <div className="text-sm text-amber-100 font-medium truncate">
                               {r.client_name}
+                              {isTurnkeyRequest(r, c) && (
+                                <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                                  🔑 Под ключ
+                                </span>
+                              )}
                               {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
                             </div>
                             <div className="text-xs text-zinc-400 truncate">→ {specialistName(r.specialist_id)}</div>
@@ -640,6 +659,11 @@ export default function CrmPage() {
                             <td data-label="Клиент" className="py-3 pr-3">
                               <div className="text-amber-100">
                                 {r.client_name}
+                                {isTurnkeyRequest(r, c) && (
+                                  <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                                    🔑 Под ключ
+                                  </span>
+                                )}
                                 {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
                               </div>
                               <div className="text-xs font-mono text-emerald-400">{r.client_phone}</div>
@@ -896,6 +920,8 @@ function RequestPanel({
             ? 'Специалист не подключил Telegram. Свяжитесь с ним по телефону или в чате.'
             : `Клиент не подключил Telegram. Телефон: ${r.client_phone}`
         )
+      } else if (json.reason === 'no_recipient') {
+        setRemindResult(`Гостевая заявка без аккаунта на сайте. Свяжитесь по контакту: ${r.client_phone}`)
       } else if (json.reason === 'not_configured') {
         setRemindResult('Telegram-бот не настроен на сервере.')
       } else {
@@ -915,7 +941,14 @@ function RequestPanel({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg text-amber-100">{r.client_name}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg text-amber-100">{r.client_name}</h3>
+              {isTurnkeyRequest(r, crm) && (
+                <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                  🔑 Под ключ
+                </span>
+              )}
+            </div>
             <div className="text-sm font-mono text-emerald-400">{r.client_phone}</div>
           </div>
           <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-xl px-2">
@@ -1068,14 +1101,15 @@ function RequestPanel({
             {(
               [
                 ['specialist', 'Специалисту'],
-                ['client', 'Клиенту'],
+                ['client', r.client_id ? 'Клиенту' : 'Клиенту (гость)'],
               ] as ['specialist' | 'client', string][]
             ).map(([id, title]) => (
               <button
                 key={id}
                 type="button"
+                disabled={id === 'client' && !r.client_id}
                 onClick={() => setRemindTarget(id)}
-                className={`px-3 py-1.5 rounded-xl text-xs border transition ${
+                className={`px-3 py-1.5 rounded-xl text-xs border transition disabled:opacity-40 disabled:cursor-not-allowed ${
                   remindTarget === id
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                     : 'bg-zinc-900 text-zinc-400 border-zinc-800'

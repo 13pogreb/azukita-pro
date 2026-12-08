@@ -22,7 +22,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Лучшие ивенты</h4>
-              <p className="text-zinc-500 text-[11px]">Проверенные ведущие, артисты и площадки по всей Испании.</p>
+              <p className="text-zinc-500 text-[11px]">Специалисты, которых мы отобрали сами, и площадки по всей Испании.</p>
             </div>
           </div>
 
@@ -35,7 +35,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Гарантия качества</h4>
-              <p className="text-zinc-500 text-[11px]">Надежные исполнители, каждую анкету проверяет администратор.</p>
+              <p className="text-zinc-500 text-[11px]">Каждую анкету проверяем вручную перед публикацией.</p>
             </div>
           </div>
 
@@ -48,7 +48,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Удобная оплата</h4>
-              <p className="text-zinc-500 text-[11px]">Безопасные расчеты и прямая связь с организаторами.</p>
+              <p className="text-zinc-500 text-[11px]">Безопасные расчеты и прямая связь с исполнителями.</p>
             </div>
           </div>
 
@@ -61,7 +61,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Поддержка в WhatsApp</h4>
-              <p className="text-zinc-500 text-[11px]">Помощь в организации праздников любой сложности.</p>
+              <p className="text-zinc-500 text-[11px]">Организация праздников под ключ и помощь на каждом этапе.</p>
             </div>
           </div>
 

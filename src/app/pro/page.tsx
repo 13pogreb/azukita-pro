@@ -67,8 +67,8 @@ export default function ProPage() {
             <div className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">AZUKITA Community · Открыто для всех</div>
             <h2 className="text-xl font-light text-zinc-100">Сообщество профессионалов event-индустрии</h2>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Профессиональная экосистема event-индустрии Испании, объединяющая специалистов, компании, организаторов и творческие
-              команды. Профиль, каталог, заявки, чат и CRM бесплатно для всех, кто прошёл модерацию.
+              Профессиональная экосистема event-индустрии Испании, объединяющая специалистов, которых мы отобрали сами, площадки и творческие
+              команды. Каждую анкету проверяем вручную. Профиль, витрина, заявки, чат и CRM бесплатно для всех участников.
             </p>
           </div>
           <div className="rounded-3xl border border-amber-400/50 bg-gradient-to-br from-amber-500/15 via-zinc-900/80 to-zinc-900/60 p-6 md:p-8 space-y-3">

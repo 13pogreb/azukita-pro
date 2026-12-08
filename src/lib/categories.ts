@@ -4,7 +4,6 @@ export const SPECIALIST_CATEGORIES = [
   { value: 'DJ', label: 'DJ / Музыкант' },
   { value: 'Фотограф', label: 'Фотограф' },
   { value: 'Видеограф', label: 'Видеограф' },
-  { value: 'Организатор', label: 'Организатор свадеб' },
   { value: 'Декоратор', label: 'Декоратор' },
   { value: 'Артист', label: 'Артист / Шоу' },
   { value: 'Кейтеринг', label: 'Кейтеринг' },
@@ -68,7 +67,6 @@ export const CATEGORY_GROUPS = [
   {
     "label": "Организация и оформление",
     "values": [
-      "Организатор",
       "Декоратор",
       "Координатор",
       "Флорист",
@@ -119,7 +117,27 @@ export const CATEGORY_GROUPS = [
   }
 ]
 
-export const POPULAR_CATEGORIES = ["Ведущий","DJ","Фотограф","Видеограф","Организатор","Декоратор","Артист"]
+export const POPULAR_CATEGORIES = ["Ведущий","DJ","Фотограф","Видеограф","Декоратор","Артист","Координатор"]
+
+// Категории, скрытые из общего каталога подрядчиков (включая старые анкеты)
+export const HIDDEN_SPECIALIST_CATEGORIES = ['Организатор']
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Точный UUID анкеты агентства AZUKITA из переменной окружения
+export function getAzukitaProfileId(): string | null {
+  const raw = (
+    process.env.AZUKITA_PROFILE_ID ||
+    process.env.NEXT_PUBLIC_AZUKITA_PROFILE_ID ||
+    ''
+  ).trim()
+  return UUID_RE.test(raw) ? raw : null
+}
+
+export function isAzukitaProfile(id: string | null | undefined): boolean {
+  const target = getAzukitaProfileId()
+  return Boolean(target && id && id === target)
+}
 
 // В колонке profiles.category несколько категорий хранятся через запятую: "Ведущий, DJ"
 export function parseCategories(value: string | null | undefined): string[] {
@@ -128,6 +146,14 @@ export function parseCategories(value: string | null | undefined): string[] {
     .split(',')
     .map((c) => c.trim())
     .filter(Boolean)
+}
+
+export function stripHiddenCategories(value: string | null | undefined): string[] {
+  return parseCategories(value).filter((c) => !HIDDEN_SPECIALIST_CATEGORIES.includes(c))
+}
+
+export function formatPublicCategories(value: string | null | undefined): string {
+  return stripHiddenCategories(value).join(', ')
 }
 
 export function joinCategories(list: string[]): string {
@@ -150,7 +176,6 @@ const CATEGORY_SEO_OVERRIDES: Record<string, { slug: string; plural: string; h1?
   'DJ': { slug: 'dj', plural: 'DJ на праздники и свадьбы', h1: 'DJ и диджеи на свадьбы, вечеринки и ивенты в Испании' },
   'Фотограф': { slug: 'fotograf', plural: 'Фотографы', h1: 'Свадебные и ивент-фотографы в Испании' },
   'Видеограф': { slug: 'videograf', plural: 'Видеографы', h1: 'Видеографы на свадьбы и мероприятия в Испании' },
-  'Организатор': { slug: 'organizator', plural: 'Организаторы свадеб и событий', h1: 'Организаторы свадеб и мероприятий по всей Испании' },
   'Декоратор': { slug: 'dekorator', plural: 'Декораторы', h1: 'Декораторы и оформление мероприятий в Испании' },
   'Артист': { slug: 'artist', plural: 'Артисты и шоу-программы', h1: 'Артисты и шоу на праздники в Испании' },
   'Кейтеринг': { slug: 'keytering', plural: 'Кейтеринг и выездное питание' },

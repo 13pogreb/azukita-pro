@@ -18,8 +18,12 @@ import {
 import type { PlannerCtx } from './types'
 import { Bar, Check, btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from './ui'
 
+import { HIDDEN_SPECIALIST_CATEGORIES } from '@/lib/categories'
+
 // Ссылки на ProKonkurs и курсы для специалистов клиентам в планере не показываем
-const LINK_LABELS: Record<string, string> = {}
+const LINK_LABELS: Record<string, string> = {
+  '/#turnkey': 'Организовать под ключ с AZUKITA →',
+}
 
 // В уже созданных планах подсказки могли сохраниться со ссылками на эти разделы — убираем такие предложения
 const cleanHint = (hint: string) =>
@@ -199,7 +203,11 @@ function TaskRow({ ctx, task, short }: { ctx: PlannerCtx; task: PlannerTask; sho
             </button>
           )}
           <div className="flex flex-wrap gap-2">
-            {task.category && (
+            {task.category && HIDDEN_SPECIALIST_CATEGORIES.includes(task.category) ? (
+              <Link href="/#turnkey" className={btnAmber}>
+                Организовать под ключ с AZUKITA →
+              </Link>
+            ) : task.category ? (
               <>
                 <Link href={catalogHref(task.category)} className={btnAmber}>
                   Смотреть специалистов
@@ -217,7 +225,7 @@ function TaskRow({ ctx, task, short }: { ctx: PlannerCtx; task: PlannerTask; sho
                   ⚡ Быстрый тендер
                 </Link>
               </>
-            )}
+            ) : null}
             {task.link && LINK_LABELS[task.link] && (
               <Link href={task.link} className={btnAmber}>
                 {LINK_LABELS[task.link]}

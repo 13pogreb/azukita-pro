@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cacheLife } from 'next/cache'
 import type { Geography } from '@/lib/geography'
 import { fetchMemberships, isPro, isTop, sortByStatus, type MembershipMap } from '@/lib/membership'
-import { parseCategories } from '@/lib/categories'
+import { formatPublicCategories, getAzukitaProfileId, isAzukitaProfile, parseCategories, stripHiddenCategories } from '@/lib/categories'
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -62,6 +62,12 @@ function hasRealName(name: string | null): boolean {
   return !!name && name.trim() !== '' && name !== 'Без имени'
 }
 
+function visibleInCatalog(p: { id: string; full_name: string | null; category: string | null }): boolean {
+  if (!hasRealName(p.full_name)) return false
+  // Скрываем сторонних «Организаторов»; анкету AZUKITA показываем только если у неё есть и другие категории, иначе она закреплена в #turnkey
+  return stripHiddenCategories(p.category).length > 0
+}
+
 /** Каталог для главной. null — если загрузить не удалось (тогда страница загрузит его сама). */
 export async function getPublicSpecialists(): Promise<PublicCard[] | null> {
   cacheLife('minutes')
@@ -76,9 +82,36 @@ export async function getPublicSpecialists(): Promise<PublicCard[] | null> {
       .eq('moderation_status', 'approved')
       .order('created_at', { ascending: false })
     if (error || !data) return null
-    const list = (data as PublicCard[]).filter((p) => hasRealName(p.full_name))
+    const list = (data as PublicCard[])
+      .filter((p) => visibleInCatalog(p))
+      .map((p) => ({
+        ...p,
+        category: formatPublicCategories(p.category) || p.category,
+      }))
     // PRO и Топ — первыми (статусы в отдельной таблице memberships)
     return sortByStatus(list, await fetchMemberships(supabase))
+  } catch {
+    return null
+  }
+}
+
+/** Анкета агентства AZUKITA (по точному id из переменной окружения) для блока «Организуйте всё за меня». */
+export async function getPublicAzukitaProfile(): Promise<PublicCard | null> {
+  cacheLife('minutes')
+  const supabase = client()
+  const azukitaId = getAzukitaProfileId()
+  if (!supabase || !azukitaId) return null
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select(CARD_COLUMNS)
+      .eq('id', azukitaId)
+      .eq('is_active', true)
+      .eq('role', 'specialist')
+      .eq('moderation_status', 'approved')
+      .maybeSingle()
+    if (error || !data || !hasRealName((data as PublicCard).full_name)) return null
+    return data as PublicCard
   } catch {
     return null
   }
@@ -100,12 +133,12 @@ export async function getSitemapSpecialists(): Promise<{ id: string; moderated_a
   try {
     const { data } = await supabase
       .from('profiles')
-      .select('id, full_name, moderated_at')
+      .select('id, full_name, category, moderated_at')
       .eq('is_active', true)
       .eq('role', 'specialist')
       .eq('moderation_status', 'approved')
     return (data || [])
-      .filter((p) => hasRealName(p.full_name))
+      .filter((p) => hasRealName(p.full_name) && (isAzukitaProfile(p.id) || stripHiddenCategories(p.category).length > 0))
       .map((p) => ({ id: p.id, moderated_at: p.moderated_at }))
   } catch {
     return []
@@ -131,6 +164,15 @@ export async function getPublicSpecialist(id: string): Promise<{
       .eq('moderation_status', 'approved')
       .maybeSingle()
     if (error || !specialist || !hasRealName(specialist.full_name)) return null
+    const isOwnAgency = isAzukitaProfile(id)
+    if (!isOwnAgency && stripHiddenCategories(specialist.category).length === 0) return null
+
+    const cleanProfile: PublicProfile = {
+      ...(specialist as PublicProfile),
+      category: isOwnAgency
+        ? (formatPublicCategories(specialist.category) || 'Организация под ключ')
+        : formatPublicCategories(specialist.category),
+    }
 
     const [{ data: services }, { data: reviews }] = await Promise.all([
       supabase
@@ -147,7 +189,7 @@ export async function getPublicSpecialist(id: string): Promise<{
     ])
 
     return {
-      specialist: specialist as PublicProfile,
+      specialist: cleanProfile,
       services: (services || []) as PublicService[],
       reviews: (reviews || []) as PublicReview[],
     }

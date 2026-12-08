@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import HomeClient from './HomeClient'
 import JsonLd from '@/components/JsonLd'
-import { getPublicCashback, getPublicMemberships, getPublicSpecialists } from '@/lib/server/publicData'
+import { getPublicAzukitaProfile, getPublicCashback, getPublicMemberships, getPublicSpecialists } from '@/lib/server/publicData'
 import { SITE_URL, truncate } from '@/lib/site'
 import { parseCategories } from '@/lib/categories'
 
@@ -10,10 +10,11 @@ export const metadata: Metadata = {
 }
 
 export default async function Home() {
-  const [specialists, memberships, cashback] = await Promise.all([
+  const [specialists, memberships, cashback, azukitaProfile] = await Promise.all([
     getPublicSpecialists(),
     getPublicMemberships(),
     getPublicCashback(),
+    getPublicAzukitaProfile(),
   ])
 
   const itemList =
@@ -42,6 +43,7 @@ export default async function Home() {
         initialSpecialists={specialists}
         initialMemberships={memberships}
         initialCashback={cashback}
+        azukitaProfile={azukitaProfile}
       />
     </>
   )

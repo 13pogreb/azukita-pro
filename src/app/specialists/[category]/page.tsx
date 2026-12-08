@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
@@ -46,6 +46,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function CategoryContent({ params }: Props) {
   const { category } = await params
+  const decoded = decodeURIComponent(category).trim().toLowerCase()
+  if (decoded === 'organizator' || decoded === 'организатор') {
+    permanentRedirect('/#turnkey')
+  }
   const cat = categoryBySlug(category)
   if (!cat) notFound()
 

@@ -10,6 +10,7 @@ import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMembership, trackProfileEvent, type Membership } from '@/lib/membership'
 import { readRefCookie } from '@/lib/referrals'
+import { formatPublicCategories, isAzukitaProfile, stripHiddenCategories } from '@/lib/categories'
 
 export interface SpecialistProfile extends Geography {
   id: string
@@ -134,7 +135,18 @@ export default function SpecialistClient({
           return
         }
 
-        setSpecialist(profileData)
+        const ownAgency = isAzukitaProfile(id)
+        if (!ownAgency && stripHiddenCategories(profileData.category).length === 0) {
+          setError('Специалист не найден')
+          return
+        }
+
+        setSpecialist({
+          ...profileData,
+          category: ownAgency
+            ? (formatPublicCategories(profileData.category) || 'Организация под ключ')
+            : formatPublicCategories(profileData.category),
+        })
 
         const { data: servicesData } = await supabase
           .from('services')

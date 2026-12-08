@@ -23,6 +23,8 @@ export interface ChatRequest {
   specialist_id: string
   client_id: string | null
   client_name: string
+  client_phone?: string | null
+  message?: string | null
   event_date: string
   status: string
 }
@@ -93,6 +95,7 @@ export default function ChatWindow({
   const supabase = getSupabase()
   const iAmSpecialist = request.specialist_id === userId
   const otherId = iAmSpecialist ? request.client_id : request.specialist_id
+  const isGuestRequest = iAmSpecialist && !request.client_id
 
   const [other, setOther] = useState<ChatPerson>({ name: fallbackName, avatar: null })
   const [offerStatus, setOfferStatus] = useState<'sent' | 'accepted' | 'paid' | 'cancelled' | null>(null)
@@ -260,10 +263,10 @@ export default function ChatWindow({
 
   const send = async () => {
     const body = text.trim()
-    if (!body) return
+    const receiverId = iAmSpecialist ? request.client_id : request.specialist_id
+    if (!body || !receiverId) return
     setText('')
     setEmojiOpen(false)
-    const receiverId = iAmSpecialist ? request.client_id : request.specialist_id
 
     const temp: ChatMessage = {
       id: 'temp-' + Date.now(),
@@ -447,7 +450,26 @@ export default function ChatWindow({
               )
             })
           )}
-          {contacts ? <div className="p-3 border border-emerald-500/30 rounded-xl text-sm"><strong>Контакты собеседника</strong>{Object.entries(contacts).filter(([,v])=>v).map(([k,v])=><p key={k} className="break-all">{k==='phone'?'Телефон':k}: {v}</p>)}</div> : <p className="text-xs text-zinc-400">Контакты открываются после оплаты брони.</p>}
+          {isGuestRequest ? (
+            <div className="mt-4 p-4 border border-amber-500/30 bg-amber-500/5 rounded-2xl text-sm space-y-2">
+              <div className="font-medium text-amber-200">Заявка от гостя без аккаунта на сайте</div>
+              <p className="text-xs text-zinc-400">
+                Свяжитесь с клиентом напрямую по оставленному контакту:
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {request.client_phone && (
+                  <span className="font-mono text-sm text-emerald-400">{request.client_phone}</span>
+                )}
+              </div>
+              {request.message && (
+                <p className="text-xs text-zinc-300 pt-1">«{request.message}»</p>
+              )}
+            </div>
+          ) : contacts ? (
+            <div className="p-3 border border-emerald-500/30 rounded-xl text-sm"><strong>Контакты собеседника</strong>{Object.entries(contacts).filter(([,v])=>v).map(([k,v])=><p key={k} className="break-all">{k==='phone'?'Телефон':k}: {v}</p>)}</div>
+          ) : (
+            <p className="text-xs text-zinc-400">Контакты открываются после оплаты брони.</p>
+          )}
           <ChatOffers key={request.id} request={request} userId={userId} onOfferStatus={setOfferStatus} />
         </div>
 
@@ -482,48 +504,54 @@ export default function ChatWindow({
         )}
 
         {/* Поле ввода */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            send()
-          }}
-          className="flex items-end gap-2 px-3 md:px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-900/80"
-        >
-          <button
-            type="button"
-            onClick={() => setEmojiOpen((v) => !v)}
-            aria-label="Смайлики"
-            aria-pressed={emojiOpen}
-            className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-xl transition ${
-              emojiOpen ? 'bg-amber-500/20' : 'hover:bg-zinc-800'
-            }`}
-          >
-            😊
-          </button>
-          <textarea
-            ref={inputRef}
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                send()
-              }
+        {isGuestRequest ? (
+          <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-900/80 text-center text-xs text-zinc-400">
+            Чат недоступен для гостевой заявки — используйте телефон или WhatsApp клиента выше.
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              send()
             }}
-            enterKeyHint="send"
-            placeholder="Сообщение…"
-            className="flex-1 min-w-0 resize-none bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-2.5 text-[15px] leading-snug text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/70"
-          />
-          <button
-            type="submit"
-            aria-label="Отправить"
-            disabled={!text.trim()}
-            className="shrink-0 w-11 h-11 rounded-full bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-950 flex items-center justify-center text-lg transition shadow-md"
+            className="flex items-end gap-2 px-3 md:px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-900/80"
           >
-            ➤
-          </button>
-        </form>
+            <button
+              type="button"
+              onClick={() => setEmojiOpen((v) => !v)}
+              aria-label="Смайлики"
+              aria-pressed={emojiOpen}
+              className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-xl transition ${
+                emojiOpen ? 'bg-amber-500/20' : 'hover:bg-zinc-800'
+              }`}
+            >
+              😊
+            </button>
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  send()
+                }
+              }}
+              enterKeyHint="send"
+              placeholder="Сообщение…"
+              className="flex-1 min-w-0 resize-none bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-2.5 text-[15px] leading-snug text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/70"
+            />
+            <button
+              type="submit"
+              aria-label="Отправить"
+              disabled={!text.trim()}
+              className="shrink-0 w-11 h-11 rounded-full bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-950 flex items-center justify-center text-lg transition shadow-md"
+            >
+              ➤
+            </button>
+          </form>
+        )}
       </div>
     </div>
   )

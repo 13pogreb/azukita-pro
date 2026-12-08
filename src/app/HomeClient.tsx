@@ -7,10 +7,11 @@ import OptimizedPhoto from '@/components/OptimizedPhoto'
 import { PROVINCES, type Geography } from '@/lib/geography'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
+import TurnkeySection from '@/components/TurnkeySection'
 import WeddingVideo from '@/components/WeddingVideo'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { COURSES_LABEL, canSeeProKonkurs } from '@/components/nav/links'
-import { ALL_CATEGORY_SEO, SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, parseCategories } from '@/lib/categories'
+import { ALL_CATEGORY_SEO, SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, formatPublicCategories, getAzukitaProfileId, parseCategories, stripHiddenCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMemberships, isPro, isTop as isTopMember, sortByStatus, type MembershipMap } from '@/lib/membership'
@@ -50,12 +51,15 @@ export default function HomeClient({
   initialSpecialists,
   initialMemberships = {},
   initialCashback = {},
+  azukitaProfile: initialAzukitaProfile = null,
 }: {
   initialSpecialists: SpecialistCard[] | null
   initialMemberships?: MembershipMap
   initialCashback?: Record<string, number>
+  azukitaProfile?: SpecialistCard | null
 }) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
+  const [azukitaProfile, setAzukitaProfile] = useState<SpecialistCard | null>(initialAzukitaProfile)
   // Кнопки разделов: ProKonkurs показываем только специалистам и администратору
   const { user: currentUser } = useCurrentUser()
   const sectionButtons = [
@@ -139,24 +143,48 @@ export default function HomeClient({
   }, [specialists, memberships])
 
   useEffect(() => {
-    if (initialSpecialists) return
+    if (initialSpecialists && (azukitaProfile || !getAzukitaProfileId())) return
 
     const fetchData = async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active, work_country, work_province, work_cities, nationwide')
-        .eq('is_active', true)
-        .eq('role', 'specialist')
-        .eq('moderation_status', 'approved')
-        .order('created_at', { ascending: false })
+      if (!initialSpecialists) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active, work_country, work_province, work_cities, nationwide')
+          .eq('is_active', true)
+          .eq('role', 'specialist')
+          .eq('moderation_status', 'approved')
+          .order('created_at', { ascending: false })
 
-      if (!error && data) {
-        const validProfiles = data.filter(
-          (p) => p.full_name && p.full_name.trim() !== '' && p.full_name !== 'Без имени'
-        )
-        setSpecialists(validProfiles)
+        if (!error && data) {
+          const validProfiles = data
+            .filter(
+              (p) =>
+                p.full_name &&
+                p.full_name.trim() !== '' &&
+                p.full_name !== 'Без имени' &&
+                stripHiddenCategories(p.category).length > 0
+            )
+            .map((p) => ({
+              ...p,
+              category: formatPublicCategories(p.category) || p.category,
+            }))
+          setSpecialists(validProfiles)
+        }
+        setLoading(false)
       }
-      setLoading(false)
+
+      const azukitaId = getAzukitaProfileId()
+      if (!azukitaProfile && azukitaId) {
+        const { data: own } = await supabase
+          .from('profiles')
+          .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active, work_country, work_province, work_cities, nationwide')
+          .eq('id', azukitaId)
+          .eq('is_active', true)
+          .eq('role', 'specialist')
+          .eq('moderation_status', 'approved')
+          .maybeSingle()
+        if (own) setAzukitaProfile(own as SpecialistCard)
+      }
     }
 
     fetchData()
@@ -277,21 +305,11 @@ export default function HomeClient({
         {/* Блок партнерских акций */}
         <PromoScroll />
 
-        {/* Быстрый тендер */}
-        <Link
-          href="/tenders"
-          className="group flex flex-col md:flex-row items-center justify-between gap-5 rounded-3xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 via-zinc-900/60 to-zinc-900/40 px-6 py-6 md:px-10 hover:border-amber-500/50 transition"
-        >
-          <div className="text-center md:text-left">
-            <div className="text-lg font-light text-amber-100">⚡ Не хотите искать сами? Запустите быстрый тендер</div>
-            <p className="text-sm text-zinc-400 mt-1">
-              Укажите дату, город и бюджет — свободные специалисты пришлют свои предложения, а вы выберете лучшее.
-            </p>
-          </div>
-          <span className="shrink-0 px-6 py-3 bg-amber-500 group-hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
-            Запустить тендер
-          </span>
-        </Link>
+        {/* Два пути: «Организуйте всё за меня» и «Соберу команду сам» */}
+        <TurnkeySection
+          azukitaProfile={azukitaProfile}
+          azukitaMembership={azukitaProfile ? memberships[azukitaProfile.id] : null}
+        />
 
         {/* Поиск и фильтры */}
         <div id="catalog" className="scroll-mt-24 bg-zinc-900/40 p-4 md:p-6 rounded-3xl border border-zinc-800/80 space-y-5">
@@ -499,7 +517,7 @@ export default function HomeClient({
               Ивент-специалисты по всей Испании
             </h2>
             <p className="text-xs md:text-sm text-zinc-400 leading-relaxed max-w-4xl">
-              AZUKITA PRO объединяет проверенных ведущих, DJ, фотографов, видеографов, организаторов свадеб, декораторов, артистов, кейтеринг и площадки по всей Испании: Мадрид, Барселона, Валенсия, Аликанте, Торревьеха, Бенидорм, Малага, Марбелья, Севилья, Мурсия и Балеарские острова. Выбирайте специалиста в нужной категории, запустите быстрый тендер или используйте бесплатный планер праздника.
+              AZUKITA PRO — команда агентства AZUKITA и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы, артисты, кейтеринг и площадки по всей Испании (Мадрид, Барселона, Валенсия, Аликанте, Торревьеха, Бенидорм, Малага, Марбелья, Севилья, Мурсия и Балеарские острова). Каждую анкету проверяем вручную. Вы можете доверить праздник под ключ нашей команде, выбрать специалистов самостоятельно или запустить быстрый тендер.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

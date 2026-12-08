@@ -8,7 +8,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
-import { SPECIALIST_CATEGORIES, parseCategories, joinCategories } from '@/lib/categories'
+import { SPECIALIST_CATEGORIES, isAzukitaProfile, parseCategories, joinCategories, stripHiddenCategories } from '@/lib/categories'
 import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
 import ReferralCard from '@/components/ReferralCard'
@@ -652,12 +652,14 @@ function Dashboard() {
       reloadLoyalty()
     }
 
-    // Сообщаем второй стороне в Telegram (если привязан); ошибки не мешают работе
-    fetch('/api/telegram/notify-status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId }),
-    }).catch(() => {})
+    // Сообщаем второй стороне в Telegram (если привязан и у заявки есть аккаунт клиента); ошибки не мешают работе
+    if (!iAmSpecialist || target?.client_id) {
+      fetch('/api/telegram/notify-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+      }).catch(() => {})
+    }
     return true
   }
 
@@ -892,22 +894,26 @@ function Dashboard() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (profile.role === 'specialist' && parseCategories(profile.category).length === 0) {
-      alert('Выберите хотя бы одну категорию')
-      return
-    }
-    setSaving(true)
-
     const {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) return
 
+    const nextCategory = isAzukitaProfile(user.id)
+      ? profile.category
+      : joinCategories(stripHiddenCategories(profile.category))
+
+    if (profile.role === 'specialist' && parseCategories(nextCategory).length === 0) {
+      alert('Выберите хотя бы одну категорию')
+      return
+    }
+    setSaving(true)
+
     const { data: updated, error } = await supabase
       .from('profiles')
       .update({
         full_name: profile.full_name,
-        category: profile.category,
+        category: nextCategory,
         price: profile.price,
         description: profile.description,
         avatar_url: profile.avatar_url,
@@ -1629,6 +1635,11 @@ function Dashboard() {
                               📣 Продвижение
                             </span>
                           )}
+                          {req.message?.startsWith('[Под ключ]') && (
+                            <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                              🔑 Под ключ
+                            </span>
+                          )}
                           <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                             {statusLabel}
                           </span>
@@ -1640,8 +1651,13 @@ function Dashboard() {
                         </div>
                         <div className="text-xs text-zinc-400">
                           {req.kind === 'marketing' ? 'Желаемая дата:' : 'Дата события:'}{' '}
-                          <span className="text-zinc-200 font-mono">{req.event_date}</span>
+                          <span className="text-zinc-200 font-mono">{req.event_date || 'не указана'}</span>
                         </div>
+                        {iAmSpecialist && !req.client_id && req.client_phone && (
+                          <div className="text-xs text-emerald-400 font-mono">
+                            Контакт гостя: {req.client_phone}
+                          </div>
+                        )}
                         {req.message && (
                           <p className="text-xs text-zinc-400 italic pt-1">«{req.message}»</p>
                         )}
@@ -1653,8 +1669,8 @@ function Dashboard() {
                         onClick={() => setActiveChatRequest(req)}
                         className="shrink-0 flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition shadow-md shadow-amber-500/10"
                       >
-                        <span className="text-base leading-none">💬</span>
-                        <span>Чат</span>
+                        <span className="text-base leading-none">{req.client_id ? '💬' : '📞'}</span>
+                        <span>{req.client_id ? 'Чат' : 'Контакт'}</span>
                       </button>
                     </div>
 

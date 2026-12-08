@@ -4,7 +4,7 @@ import SpecialistClient from './SpecialistClient'
 import JsonLd from '@/components/JsonLd'
 import { getPublicSpecialist } from '@/lib/server/publicData'
 import { SITE_NAME, SITE_URL, truncate } from '@/lib/site'
-import { categorySlug, parseCategories } from '@/lib/categories'
+import { categoryBySlug, categorySlug, parseCategories } from '@/lib/categories'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -107,17 +107,25 @@ function StructuredData({ id, data }: { id: string; data: NonNullable<Awaited<Re
   const breadcrumbItems: Record<string, unknown>[] = [
     { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
   ]
-  if (primaryCat) {
+  const primaryCatSeo = primaryCat ? categoryBySlug(primaryCat) : null
+  if (primaryCatSeo) {
     breadcrumbItems.push({
       '@type': 'ListItem',
       position: 2,
-      name: primaryCat,
-      item: `${SITE_URL}/specialists/${categorySlug(primaryCat)}`,
+      name: primaryCatSeo.value,
+      item: `${SITE_URL}/specialists/${categorySlug(primaryCatSeo.value)}`,
+    })
+  } else {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 2,
+      name: 'Организация под ключ',
+      item: `${SITE_URL}/#turnkey`,
     })
   }
   breadcrumbItems.push({
     '@type': 'ListItem',
-    position: primaryCat ? 3 : 2,
+    position: 3,
     name: s.full_name || 'Специалист',
     item: `${SITE_URL}/specialist/${id}`,
   })
