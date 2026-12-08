@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 type Item = { id: string; concept: string; base: number; vat: number; rate: number; total: number; created: number; expires: number; status: string; url: string | null }
 const euro = (cents: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
-const labels: Record<string,string> = { paid: 'Оплачено', open: 'Ожидает оплаты', expired: 'Истекла', processing: 'Обрабатывается' }
+const labels: Record<string,string> = { paid: 'Оплачено', open: 'Ожидает оплаты', expired: 'Недействительна', processing: 'Обрабатывается' }
 export default function OwnerPay() {
   const [concept, setConcept] = useState('')
   const [base, setBase] = useState('')
@@ -16,6 +16,7 @@ export default function OwnerPay() {
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string|null>(null)
   const [copied, setCopied] = useState(false)
+  const [cancelling, setCancelling] = useState<string | null>(null)
   const attempt = useRef<{ fingerprint: string; id: string } | null>(null)
   const lock = useRef(false)
   const cents = /^\d{1,5}(\.\d{1,2})?$/.test(base) ? Math.round(Number(base) * 100) : 0
@@ -46,6 +47,19 @@ export default function OwnerPay() {
       await load()
     } catch (e) { setError(e instanceof Error ? e.message : 'Ошибка') }
     finally { setBusy(false); lock.current = false }
+  }
+  async function cancel(id: string) {
+    if (cancelling || !window.confirm('Отменить эту ссылку? Клиент больше не сможет по ней оплатить.')) return
+    setCancelling(id); setError('')
+    try {
+      const r = await fetch('/api/owner-pay', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.error)
+      setItems(old => old.map(i => i.id === id ? { ...i, status: 'expired', url: null } : i))
+      if (items.find(i => i.id === id)?.url === url) setUrl('')
+      await load()
+    } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось отменить ссылку') }
+    finally { setCancelling(null) }
   }
   async function copy(value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(true) }
@@ -82,7 +96,7 @@ export default function OwnerPay() {
     {error && <p role="alert" className="text-red-400">{error}</p>}
     <section className="space-y-3"><div className="flex justify-between items-center"><h2 className="text-xl font-bold">История платежей</h2><button onClick={()=>load()} disabled={loading} className="text-amber-400">Обновить</button></div>
       {!items.length && <p className="text-zinc-400">{loading?'Загрузка...':'Нет платежей на этой странице'}</p>}
-      {items.map(i=><article key={i.id} className="rounded-xl border border-zinc-800 p-4 space-y-2"><div className="flex justify-between gap-3"><strong className="break-all">{i.concept}</strong><span className={i.status==='paid'?'text-emerald-400':'text-amber-400'}>{labels[i.status]}</span></div><p className="text-zinc-400 text-sm">{new Date(i.created*1000).toLocaleString('ru-RU')} · {euro(i.base)} + IVA {i.rate}% ({euro(i.vat)})</p><p className="font-bold">{euro(i.total)}</p>{i.url && <button className="text-amber-400" onClick={()=>copy(i.url!)}>Копировать ссылку</button>}{i.status==='paid' && <p className="text-xs text-zinc-400">Оплата подтверждена Stripe. Возвраты проверяются в Stripe Dashboard; factura отдельно.</p>}</article>)}
+      {items.map(i=><article key={i.id} className="rounded-xl border border-zinc-800 p-4 space-y-2"><div className="flex justify-between gap-3"><strong className="break-all">{i.concept}</strong><span className={i.status==='paid'?'text-emerald-400':'text-amber-400'}>{labels[i.status]}</span></div><p className="text-zinc-400 text-sm">{new Date(i.created*1000).toLocaleString('ru-RU')} · {euro(i.base)} + IVA {i.rate}% ({euro(i.vat)})</p><p className="font-bold">{euro(i.total)}</p>{i.url && <button className="text-amber-400" onClick={()=>copy(i.url!)}>Копировать ссылку</button>}{i.status==='open' && <button type="button" disabled={!!cancelling} className="block text-red-400 hover:text-red-300 disabled:opacity-50" onClick={()=>cancel(i.id)}>{cancelling===i.id?'Отменяем...':'Отменить ссылку'}</button>}{i.status==='paid' && <p className="text-xs text-zinc-400">Оплата подтверждена Stripe. Возвраты проверяются в Stripe Dashboard; factura отдельно.</p>}</article>)}
       {next && <button className={btn} disabled={loading} onClick={()=>load(next)}>Загрузить ещё</button>}
     </section>
   </div>
