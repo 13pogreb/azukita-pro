@@ -399,6 +399,7 @@ export default function HomeClient({
                         {spec.avatar_url ? (
                           <img
                             src={spec.avatar_url}
+                            loading="lazy" decoding="async"
                             alt={spec.full_name || 'Специалист'}
                             className={`w-16 h-16 rounded-full object-cover shadow-md shrink-0 ${
                               isTop ? 'border-2 border-amber-400' : 'border border-zinc-700'
@@ -474,7 +475,7 @@ export default function HomeClient({
                   className="group flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-900/40 p-4 hover:border-amber-400/70 transition"
                 >
                   {spec.avatar_url ? (
-                    <img src={spec.avatar_url} alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
+                    <img src={spec.avatar_url} loading="lazy" decoding="async" alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
                   ) : (
                     <div className="w-14 h-14 rounded-full bg-zinc-800 border-2 border-amber-400/60 shrink-0" />
                   )}
