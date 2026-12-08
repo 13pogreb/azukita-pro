@@ -9,6 +9,7 @@ import { CATEGORY_VALUES, type EventCategory } from '@/lib/events'
 import { ADAPTERS, type ImportedEvent, type SourceRow } from './adapters'
 import { dedupeKey } from './text'
 import { enqueuePublish } from './telegram'
+import { translatePendingEvents } from './translate'
 
 export interface EventSettings {
   import_enabled: boolean
@@ -26,7 +27,7 @@ export interface EventSettings {
 export const DEFAULT_SETTINGS: EventSettings = {
   import_enabled: true,
   tg_autopublish: false,
-  tg_daily_limit: 5,
+  tg_daily_limit: 10,
   max_import_per_run: 300,
   days_ahead: 60,
   cities: ['Torrevieja', 'Alicante', 'Benidorm', 'Valencia', 'Murcia', 'Málaga', 'Marbella', 'Madrid', 'Barcelona'],
@@ -74,7 +75,7 @@ export async function runImport(
   if (sourcesRes.error) return { ok: false, reason: 'sql_missing', results: [] }
   const allowed = (domains || []).map((d) => String(d.domain).toLowerCase())
   const sources = (sourcesRes.data || []) as SourceRow[]
-  const deadline = Date.now() + TIME_BUDGET_MS
+  const deadline = Date.now() + TIME_BUDGET_MS - (process.env.GEMINI_API_KEY ? 18000 : 0)
   let budget = settings.max_import_per_run
   const results: ImportSummary[] = []
 
@@ -143,6 +144,7 @@ export async function runImport(
         .eq('id', source.id),
     ])
   }
+  try { await translatePendingEvents(db) } catch { console.warn('Event translation postponed') }
   return { ok: true, results }
 }
 
@@ -211,7 +213,10 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
       last_checked_at: now,
     }
     if (!ex.admin_edited) {
-      for (const f of TEXT_FIELDS) patch[f] = item[f]
+      for (const f of TEXT_FIELDS) {
+        if (f === 'title' && ex.summary_ru && !ex.summary_ru.includes('Подробности программы уточняйте по ссылке на источник.')) continue
+        patch[f] = item[f]
+      }
       if (!ex.summary_ru && item.summary_ru) patch.summary_ru = item.summary_ru
       if (item.price_min == null && ex.price_min != null) delete patch.price_min
       if (!item.ticket_url && ex.ticket_url) delete patch.ticket_url
