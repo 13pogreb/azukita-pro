@@ -8,6 +8,7 @@ import { uploadImage } from '@/lib/uploadImage'
 import { cleanAdsId, cleanGaId } from '@/lib/analyticsIds'
 import ModerationQueue from '@/components/ModerationQueue'
 import AdminTenders from '@/components/AdminTenders'
+import AdminProfileEditor from '@/components/AdminProfileEditor'
 import { fetchMemberships, isPro as isProMember, isTop as isTopMember, type MembershipMap } from '@/lib/membership'
 
 interface AdminProfile {
@@ -84,6 +85,8 @@ export default function AdminPage() {
   const [chatMessages, setChatMessages] = useState<AdminMessage[]>([])
   const [chatLoading, setChatLoading] = useState(false)
   const [loading, setLoading] = useState(true)
+  // Какую анкету сейчас редактирует администратор
+  const [editingProfileId, setEditingProfileId] = useState<string | null>(null)
 
   // Состояния для настроек маркетинга и аналитики
   const [gaId, setGaId] = useState('')
@@ -369,6 +372,22 @@ export default function AdminPage() {
     alert('Аккаунт и все связанные данные удалены')
   }
 
+  // Удаление одной заявки вместе с перепиской и отзывом по ней (функция admin_delete_request в базе)
+  const handleDeleteRequest = async (req: AdminRequest) => {
+    const who = req.client_name || 'клиента'
+    if (!window.confirm(`Удалить заявку от ${who}? Переписка по ней тоже удалится. Отменить нельзя.`)) return
+    const { error } = await supabase.rpc('admin_delete_request', { p_id: req.id })
+    if (error) {
+      const hint = /admin_delete_request/.test(error.message)
+        ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql)'
+        : ''
+      alert('Не получилось удалить заявку: ' + getErrorMessage(error) + hint)
+      return
+    }
+    setRequests((prev) => prev.filter((r) => r.id !== req.id))
+    if (chatRequest?.id === req.id) setChatRequest(null)
+  }
+
   // В списке специалистов только специалисты; клиенты отдельным списком ниже
   const specialistProfiles = profiles.filter((p) => p.role === 'specialist')
   // Рекламщики (блогеры, таргетологи…) проверяются на отдельной странице «Продвижение»
@@ -639,7 +658,7 @@ export default function AdminPage() {
                   <th className="pb-3 font-medium">Специалист</th>
                   <th className="pb-3 font-medium">Категория</th>
                   <th className="pb-3 font-medium">Статусы</th>
-                  <th className="pb-3 font-medium text-right">Управление (Активность / Удалить)</th>
+                  <th className="pb-3 font-medium text-right">Управление</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
@@ -679,6 +698,13 @@ export default function AdminPage() {
                         </span>
                       </td>
                       <td data-actions="" className="py-4 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingProfileId(p.id)}
+                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
+                        >
+                          Редактировать
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleToggleActive(p.id, isActive)}
@@ -772,6 +798,7 @@ export default function AdminPage() {
                     <th className="pb-3 font-medium">Кому направлена</th>
                     <th className="pb-3 font-medium">Комментарий</th>
                     <th className="pb-3 font-medium">Переписка</th>
+                    <th className="pb-3 font-medium text-right">Удалить</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
@@ -794,6 +821,15 @@ export default function AdminPage() {
                             💬 Чат ({messageCounts[req.id] || 0})
                           </button>
                         </td>
+                        <td data-actions="" className="py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRequest(req)}
+                            className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          >
+                            Удалить
+                          </button>
+                        </td>
                       </tr>
                     )
                   })}
@@ -803,6 +839,23 @@ export default function AdminPage() {
           )}
         </section>
       </div>
+
+      {editingProfileId && (
+        <AdminProfileEditor
+          profileId={editingProfileId}
+          onClose={() => setEditingProfileId(null)}
+          onSaved={(saved) => {
+            setProfiles((prev) =>
+              prev.map((p) =>
+                p.id === saved.id
+                  ? { ...p, full_name: saved.full_name, category: saved.category, price: saved.price, avatar_url: saved.avatar_url }
+                  : p
+              )
+            )
+            setEditingProfileId(null)
+          }}
+        />
+      )}
 
       {/* Просмотр переписки по заявке */}
       {chatRequest && (() => {

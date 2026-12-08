@@ -111,6 +111,22 @@ export default function AdminTenders() {
     load()
   }
 
+  // Полное удаление тендера вместе с откликами (функция admin_delete_tender в базе)
+  const remove = async (r: Row) => {
+    const note = r.price !== null ? ' По нему уже выбран исполнитель: заявка в CRM останется.' : ''
+    if (!window.confirm(`Удалить тендер «${r.tender.category}» полностью? Отклики специалистов тоже удалятся.${note} Отменить нельзя.`)) return
+    const { error } = await supabase.rpc('admin_delete_tender', { p_id: r.tender.id })
+    if (error) {
+      const notInstalled = /admin_delete_tender/.test(error.message)
+      window.alert(
+        'Не получилось удалить тендер: ' +
+          (notInstalled ? 'в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql.' : tenderError(error))
+      )
+      return
+    }
+    setRows((prev) => prev.filter((x) => x.tender.id !== r.tender.id))
+  }
+
   const visible = rows.filter((r) => filter === 'all' || effectiveStatus(r.tender) === filter)
   const selected = rows.filter((r) => r.price !== null)
   const turnover = selected.reduce((s, r) => s + (r.price || 0), 0)
@@ -238,6 +254,9 @@ export default function AdminTenders() {
                           Отменить
                         </button>
                       )}
+                      <button type="button" onClick={() => remove(r)} className="py-2 text-xs text-red-400/80 hover:text-red-300">
+                        Удалить
+                      </button>
                     </td>
                   </tr>
                 )
