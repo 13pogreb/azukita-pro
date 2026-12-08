@@ -14,6 +14,9 @@ export interface EditableProfile {
   portfolio_images: string[]
 }
 
+type ServicePackage = { id: string; title: string; city: string | null; price_label: string | null; description: string | null; is_active: boolean; moderation_status: string | null }
+const emptyPackage = { title: '', city: 'Costa Blanca', price_label: '', description: '' }
+
 interface Props {
   profileId: string
   onClose: () => void
@@ -35,6 +38,55 @@ export default function AdminProfileEditor({ profileId, onClose, onSaved }: Prop
   const [form, setForm] = useState<EditableProfile | null>(null)
   const [loadError, setLoadError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [packages, setPackages] = useState<ServicePackage[]>([])
+  const [packageError, setPackageError] = useState('')
+  const [packageBusy, setPackageBusy] = useState(false)
+  const [packageId, setPackageId] = useState<string | null>(null)
+  const [packageForm, setPackageForm] = useState(emptyPackage)
+  const [packagesLoaded, setPackagesLoaded] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    setPackagesLoaded(false)
+    supabase.from('services').select('id,title,city,price_label,description,is_active,moderation_status')
+      .eq('specialist_id', profileId).order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) setPackageError(error.message)
+        else { setPackages((data || []) as ServicePackage[]); setPackagesLoaded(true) }
+      })
+    return () => { cancelled = true }
+  }, [supabase, profileId])
+
+  const savePackage = async () => {
+    if (!packageForm.title.trim() || !form || packageBusy) return
+    setPackageBusy(true)
+    setPackageError('')
+    try {
+      const changes = { title: packageForm.title.trim(), city: packageForm.city.trim() || 'Costa Blanca', price_label: packageForm.price_label.trim() || 'По запросу', description: packageForm.description.trim() || null, moderation_status: 'approved' }
+      const query = packageId
+        ? supabase.from('services').update(changes).eq('id', packageId).eq('specialist_id', profileId)
+        : supabase.from('services').insert({ ...changes, specialist_id: profileId, category: form.category || 'Ведущий', is_active: true })
+      const { data, error } = await query.select('id,title,city,price_label,description,is_active,moderation_status').single()
+      if (error || !data) throw new Error(error?.message || 'Пакет не сохранён')
+      const saved = data as ServicePackage
+      setPackages(prev => packageId ? prev.map(p => p.id === saved.id ? saved : p) : [saved, ...prev])
+      setPackageId(null)
+      setPackageForm(emptyPackage)
+    } catch (error) { setPackageError(error instanceof Error ? error.message : 'Ошибка сохранения') }
+    finally { setPackageBusy(false) }
+  }
+
+  const togglePackage = async (p: ServicePackage) => {
+    setPackageBusy(true)
+    setPackageError('')
+    try {
+      const { data, error } = await supabase.from('services').update({ is_active: !p.is_active }).eq('id', p.id).eq('specialist_id', profileId).select('id,title,city,price_label,description,is_active,moderation_status').single()
+      if (error || !data) throw new Error(error?.message || 'Не удалось изменить пакет')
+      setPackages(prev => prev.map(x => x.id === p.id ? data as ServicePackage : x))
+    } catch (error) { setPackageError(error instanceof Error ? error.message : 'Ошибка') }
+    finally { setPackageBusy(false) }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -184,6 +236,33 @@ export default function AdminProfileEditor({ profileId, onClose, onSaved }: Prop
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
+
+              <section className="space-y-3 border border-amber-500/30 rounded-2xl p-4">
+                <h4 className="text-amber-300 font-semibold">Пакеты услуг ({packages.length})</h4>
+                <p className="text-xs text-zinc-400">Пакеты сохраняются отдельно от анкеты. Можно скрыть пакет, не удаляя связанные заявки.</p>
+                {packageError && <p role="alert" className="text-red-300 text-sm">{packageError}</p>}
+                {!packagesLoaded && !packageError && <p className="text-xs text-zinc-500">Загрузка пакетов...</p>}
+                {packages.map(p => <div key={p.id} className="rounded-xl border border-zinc-700 p-3 space-y-2">
+                  <p className="text-sm font-semibold">{p.title} · {p.price_label || 'По запросу'}</p>
+                  <p className="text-xs text-zinc-400">{p.city} · {p.is_active ? 'Активен' : 'Скрыт'} · {p.moderation_status === 'approved' ? 'Одобрен' : 'На проверке'}</p>
+                  <p className="text-sm whitespace-pre-wrap text-zinc-300">{p.description}</p>
+                  <div className="flex gap-3 text-xs">
+                    <button type="button" disabled={packageBusy} className="text-amber-300" onClick={() => { setPackageId(p.id); setPackageForm({ title: p.title, city: p.city || '', price_label: p.price_label || '', description: p.description || '' }) }}>Редактировать</button>
+                    <button type="button" disabled={packageBusy} className="text-zinc-300" onClick={() => togglePackage(p)}>{p.is_active ? 'Скрыть' : 'Показать'}</button>
+                  </div>
+                </div>)}
+                {packagesLoaded && <div className="space-y-2">
+                  <h5 className="text-sm text-amber-200">{packageId ? 'Редактирование пакета' : '+ Новый пакет'}</h5>
+                  <input aria-label="Название пакета" className={inputCls} placeholder="Название пакета" value={packageForm.title} onChange={e => setPackageForm({...packageForm, title: e.target.value})} />
+                  <input aria-label="Цена пакета" className={inputCls} placeholder="От 300 €" value={packageForm.price_label} onChange={e => setPackageForm({...packageForm, price_label: e.target.value})} />
+                  <input aria-label="Город пакета" className={inputCls} placeholder="Город" value={packageForm.city} onChange={e => setPackageForm({...packageForm, city: e.target.value})} />
+                  <textarea aria-label="Описание пакета" className={inputCls} placeholder="Что входит в пакет" value={packageForm.description} onChange={e => setPackageForm({...packageForm, description: e.target.value})} />
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={packageBusy || !packageForm.title.trim()} className="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs disabled:opacity-50" onClick={savePackage}>{packageBusy ? 'Сохранение…' : packageId ? 'Сохранить пакет' : 'Добавить пакет'}</button>
+                    {packageId && <button type="button" disabled={packageBusy} className="text-xs text-zinc-400" onClick={() => { setPackageId(null); setPackageForm(emptyPackage) }}>Отмена</button>}
+                  </div>
+                </div>}
+              </section>
 
               <div className="space-y-2">
                 <label className={labelCls}>Фото профиля</label>
