@@ -420,13 +420,13 @@ export default function SpecialistClient({
                 {portfolioList.map((img: string, idx: number) => (
                   <div
                     key={`${img}-${idx}`}
-                    className="rounded-2xl overflow-hidden border border-zinc-800 aspect-square bg-zinc-950"
+                    className="rounded-2xl overflow-hidden border border-zinc-800 aspect-[4/5] bg-zinc-950"
                   >
-                    <OptimizedPhoto width={640} height={640} sizes="(max-width: 640px) 50vw, 320px"
+                    <OptimizedPhoto width={640} height={800} sizes="(max-width: 640px) 50vw, 320px"
                       src={img}
                       loading="lazy" decoding="async"
                       alt={`Portfolio ${idx + 1}`}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                 ))}
