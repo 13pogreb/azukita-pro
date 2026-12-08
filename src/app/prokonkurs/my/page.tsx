@@ -176,6 +176,7 @@ export default function MyProKonkurs() {
     const price = Number(form.price.replace(',', '.'))
     if (form.title.trim().length < 3) return alert('Введите название (минимум 3 символа)')
     if (!Number.isFinite(price) || price < 0) return alert('Введите цену числом')
+    if (isCourse && (!form.price.trim() || price < 0.01)) return alert('Укажите стоимость курса не менее 0,01 €')
     const url = form.material_url.trim()
     const offline = isCourse && form.format === 'Офлайн'
     if (isCourse && offline && !form.city.trim()) return alert('Укажите город, где проходит курс')
@@ -208,6 +209,7 @@ export default function MyProKonkurs() {
   }
 
   const toggleActive = async (p: PkProduct) => {
+    if (!p.is_active && p.kind === 'course' && Number(p.price) < 0.01) return alert('Сначала укажите стоимость курса больше нуля')
     const { error } = await supabase.from('pk_products').update({ is_active: !p.is_active }).eq('id', p.id)
     if (error) return alert(pkError(error))
     if (userId) await load(userId)
@@ -309,7 +311,7 @@ export default function MyProKonkurs() {
                   <input
                     className={input}
                     inputMode="decimal"
-                    placeholder="Цена, € *"
+                    placeholder={isCourse ? "Цена курса, € (больше нуля) *" : "Цена, € *"}
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                   />
