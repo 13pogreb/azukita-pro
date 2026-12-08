@@ -1,8 +1,6 @@
 import { adminDb } from '@/lib/server/telegram'
 import { verifyStripeSignature, type StripeSession } from '@/lib/server/stripe'
 
-export const runtime = 'nodejs'
-
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET
   if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.STRIPE_SECRET_KEY)
