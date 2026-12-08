@@ -211,11 +211,12 @@ export async function POST(request: NextRequest) {
   switch (body.action) {
     case 'translate_city': {
       const city = typeof body.city === 'string' ? body.city.trim().slice(0,80) : ''
-      if (!city) return fail('Выберите город')
+      if (!city && !list.length) return fail('Выберите город или события')
+      if (list.length > 20) return fail('Не более 20 событий за запуск')
       const { data, error } = await db.from('event_allowed_domains').select('domain')
       if (error) return fail('Не удалось загрузить источники', 500)
       try {
-        const translated = await translatePendingEvents(db, (data || []).map(d => String(d.domain).toLowerCase()), city)
+        const translated = await translatePendingEvents(db, (data || []).map(d => String(d.domain).toLowerCase()), city || undefined, list)
         return Response.json({ ok: true, translated })
       } catch (e) { return fail(e instanceof Error ? e.message : 'Перевод не удался', 503) }
     }
