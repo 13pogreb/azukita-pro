@@ -3,6 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import OptimizedPhoto from '@/components/OptimizedPhoto'
 import { PROVINCES, type Geography } from '@/lib/geography'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
@@ -397,7 +398,7 @@ export default function HomeClient({
                     <div className={`space-y-4 ${isTop ? 'pt-4' : ''}`}>
                       <div className="flex items-start gap-4">
                         {spec.avatar_url ? (
-                          <img
+                          <OptimizedPhoto width={128} height={128} sizes="64px"
                             src={spec.avatar_url}
                             loading="lazy" decoding="async"
                             alt={spec.full_name || 'Специалист'}
@@ -475,7 +476,7 @@ export default function HomeClient({
                   className="group flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-900/40 p-4 hover:border-amber-400/70 transition"
                 >
                   {spec.avatar_url ? (
-                    <img src={spec.avatar_url} loading="lazy" decoding="async" alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
+                    <OptimizedPhoto width={128} height={128} sizes="64px" src={spec.avatar_url} loading="lazy" decoding="async" alt={spec.full_name || 'Специалист'} className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shrink-0" />
                   ) : (
                     <div className="w-14 h-14 rounded-full bg-zinc-800 border-2 border-amber-400/60 shrink-0" />
                   )}
