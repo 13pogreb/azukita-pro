@@ -1,6 +1,6 @@
 'use client'
 
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useState } from 'react'
 import PasswordInput from '@/components/PasswordInput'
 

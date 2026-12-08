@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import Script from 'next/script'
 import { cleanGaId } from '@/lib/analyticsIds'
 

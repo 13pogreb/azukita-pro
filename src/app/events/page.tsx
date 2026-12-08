@@ -4,7 +4,9 @@ import { Suspense } from 'react'
 import Footer from '@/components/Footer'
 import EventCard from '@/components/events/EventCard'
 import EventFiltersBar from '@/components/events/EventFiltersBar'
+import JsonLd from '@/components/JsonLd'
 import { getPublicEvents } from '@/lib/server/events/publicEvents'
+import { SITE_URL, truncate } from '@/lib/site'
 import {
   EVENTS_TELEGRAM_URL,
   EVENTS_TITLE,
@@ -39,7 +41,13 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     description: DESCRIPTION,
     alternates: { canonical },
     robots: indexable ? undefined : { index: false, follow: true },
-    openGraph: { title: TITLE, description: DESCRIPTION, url: canonical },
+    openGraph: {
+      title,
+      description: DESCRIPTION,
+      url: canonical,
+      images: [{ url: '/events/opengraph-image', width: 1200, height: 630, alt: title }],
+    },
+    twitter: { card: 'summary_large_image', title, description: DESCRIPTION },
   }
 }
 
@@ -51,8 +59,31 @@ async function Results({ searchParams }: Props) {
   const f = parseEventFilters(await searchParams)
   const today = localDate(new Date())
   const data = await getPublicEvents(f, today)
+  const itemListSchema =
+    data.events.length > 0
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: TITLE,
+          description: DESCRIPTION,
+          url: `${SITE_URL}/events${filtersToQuery({ city: f.city, province: f.city ? '' : f.province, category: f.category })}`,
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: data.total,
+            itemListElement: data.events.map((ev, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              url: `${SITE_URL}/events/${ev.slug}`,
+              name: ev.title,
+              ...(ev.summary_ru ? { description: truncate(ev.summary_ru, 140) } : {}),
+            })),
+          },
+        }
+      : null
+
   return (
     <div className="space-y-8">
+      {itemListSchema && <JsonLd data={itemListSchema} />}
       <EventFiltersBar key={filtersToQuery({ ...f, page: 1 })} initial={f} />
       {data.error ? (
         <p className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-400">

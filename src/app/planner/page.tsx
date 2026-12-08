@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Footer from '@/components/Footer'
 import Onboarding from '@/components/planner/Onboarding'
@@ -294,10 +294,10 @@ export default function PlannerPage() {
           )}
         </header>
 
-        {loading ? (
-          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-20">Загрузка...</div>
-        ) : !userId ? (
+        {!userId ? (
           <Landing />
+        ) : loading ? (
+          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-20">Загрузка...</div>
         ) : error && !project && !creating ? (
           <div className="rounded-3xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-300">{error}</div>
         ) : creating || projects.length === 0 ? (

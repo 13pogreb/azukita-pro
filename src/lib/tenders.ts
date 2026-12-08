@@ -13,17 +13,21 @@ export function minPriceFor(budget: number) {
 
 // Подсказки для поля «Город / место»
 export const TENDER_LOCATIONS = [
-  'Torrevieja',
+  'Madrid',
+  'Barcelona',
+  'Valencia',
   'Alicante',
+  'Torrevieja',
   'Benidorm',
-  'Orihuela Costa',
+  'Málaga',
+  'Marbella',
+  'Sevilla',
+  'Murcia',
+  'Palma de Mallorca',
   'Elche',
-  'Santa Pola',
-  'Guardamar',
+  'Orihuela Costa',
   'Altea',
   'Calpe',
-  'Murcia',
-  'Costa Blanca',
 ]
 
 export type TenderStatus = 'open' | 'selected' | 'closed' | 'cancelled'

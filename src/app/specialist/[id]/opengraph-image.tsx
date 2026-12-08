@@ -94,7 +94,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             </div>
           )}
           <div style={{ fontSize: nameSize, fontWeight: 300, marginTop: 18, lineHeight: 1.1 }}>{name}</div>
-          <div style={{ fontSize: 28, fontWeight: 300, marginTop: 22, color: OG_COLORS.muted }}>Costa Blanca, Испания</div>
+          <div style={{ fontSize: 28, fontWeight: 300, marginTop: 22, color: OG_COLORS.muted }}>
+            {s?.nationwide
+              ? 'Вся Испания'
+              : [(s?.work_cities || [])[0], s?.work_province, s?.work_country || 'Испания'].filter(Boolean).join(', ') || 'Испания'}
+          </div>
           <div style={{ display: 'flex', marginTop: 56 }}>
             <Brand size={26} />
           </div>

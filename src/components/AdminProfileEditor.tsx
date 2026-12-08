@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { SPECIALIST_CATEGORIES, joinCategories, parseCategories } from '@/lib/categories'
 
 export interface EditableProfile {

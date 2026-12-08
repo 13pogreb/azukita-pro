@@ -1,4 +1,10 @@
+import type { Metadata } from 'next'
 import CabinetShell from '@/components/nav/CabinetShell'
+
+export const metadata: Metadata = {
+  title: 'Заказ — ProKonkurs',
+  robots: { index: false, follow: false },
+}
 
 // Меню кабинета вокруг страницы
 export default function CabinetLayout({ children }: { children: React.ReactNode }) {

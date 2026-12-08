@@ -11,10 +11,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // Переход для статистики в админке (supabase/referral-stats.sql). Повторные открытия тем же браузером не считаем.
   if (req.cookies.get(REF_COOKIE)?.value !== id) {
     try {
-      const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      })
-      await db.rpc('track_referral_click', { p_specialist: id })
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if (url && key) {
+        const db = createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        })
+        await db.rpc('track_referral_click', { p_specialist: id })
+      }
     } catch {
       /* статистика не должна мешать переходу */
     }

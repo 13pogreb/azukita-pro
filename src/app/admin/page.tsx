@@ -2,7 +2,7 @@
 
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useState } from 'react'
 import { uploadImage } from '@/lib/uploadImage'
 import { cleanAdsId, cleanGaId } from '@/lib/analyticsIds'

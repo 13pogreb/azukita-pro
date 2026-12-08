@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { Suspense, use, useCallback, useEffect, useMemo, useState } from 'react'
 import Footer from '@/components/Footer'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'

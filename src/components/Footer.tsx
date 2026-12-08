@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 // Кнопка Instagram в подвале временно скрыта. Поставьте true, чтобы вернуть.
 const SHOW_INSTAGRAM = false
 
@@ -20,7 +22,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Лучшие ивенты</h4>
-              <p className="text-zinc-500 text-[11px]">Проверенные ведущие, артисты и площадки на Costa Blanca.</p>
+              <p className="text-zinc-500 text-[11px]">Проверенные ведущие, артисты и площадки по всей Испании.</p>
             </div>
           </div>
 
@@ -120,7 +122,7 @@ export default function Footer() {
             <h4 className="text-zinc-200 font-medium uppercase tracking-wider text-xs">Контакты и связь</h4>
             <div className="text-[11px] space-y-1">
               <a href="tel:+34641551245" className="inline-block py-2 md:py-0 text-amber-400 font-mono font-medium text-sm hover:underline">+34 641 55 12 45</a>
-              <p className="text-zinc-500">Costa Blanca, Spain (Torrevieja / Benidorm)</p>
+              <p className="text-zinc-500">Испания · Мадрид · Барселона · Валенсия · Аликанте · Малага</p>
             </div>
           </div>
 
@@ -205,12 +207,12 @@ export default function Footer() {
         </div>
 
         <div>
-          <a
+          <Link
             href="/rules"
             className="inline-block py-2 text-[11px] uppercase tracking-widest text-zinc-500 hover:text-amber-400 transition"
           >
             Правила и возможности сервиса
-          </a>
+          </Link>
         </div>
 
       </div>

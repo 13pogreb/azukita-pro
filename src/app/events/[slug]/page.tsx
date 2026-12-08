@@ -6,6 +6,7 @@ import Footer from '@/components/Footer'
 import EventCard from '@/components/events/EventCard'
 import ShareEvent from '@/components/events/ShareEvent'
 import EventCover from '@/components/events/EventCover'
+import JsonLd from '@/components/JsonLd'
 import { getMoreEvents, getPublicEvent } from '@/lib/server/events/publicEvents'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
@@ -48,9 +49,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-// Разметка Schema.org Event — только подтверждённые поля, без выдумок
+// Разметка Schema.org Event + BreadcrumbList — только подтверждённые поля
 function StructuredData({ e }: { e: PublicEvent }) {
-  if (!e.venue_name && !e.address && !e.city) return null
   const status: Record<string, string> = {
     scheduled: 'https://schema.org/EventScheduled',
     cancelled: 'https://schema.org/EventCancelled',
@@ -70,7 +70,7 @@ function StructuredData({ e }: { e: PublicEvent }) {
     image: [e.image_url || `${SITE_URL}${eventPath(e.slug)}/opengraph-image`],
     location: {
       '@type': 'Place',
-      name: e.venue_name || cityRu(e.city),
+      name: e.venue_name || cityRu(e.city) || 'España',
       address: {
         '@type': 'PostalAddress',
         streetAddress: e.address || undefined,
@@ -90,7 +90,16 @@ function StructuredData({ e }: { e: PublicEvent }) {
       priceCurrency: e.currency || 'EUR',
     }
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json).replace(/</g, '\\u003c') }} />
+  const breadcrumbJson: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: EVENTS_TITLE, item: `${SITE_URL}/events` },
+      { '@type': 'ListItem', position: 3, name: e.title, item: `${SITE_URL}${eventPath(e.slug)}` },
+    ],
+  }
+  return <JsonLd data={[json, breadcrumbJson]} />
 }
 
 const row = 'flex gap-3 text-sm text-zinc-300'

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 
 // CRM специалиста: все клиенты (заявки с сайта + добавленные вручную)

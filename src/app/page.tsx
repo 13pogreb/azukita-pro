@@ -1,12 +1,48 @@
 import type { Metadata } from 'next'
 import HomeClient from './HomeClient'
-import { getPublicMemberships, getPublicSpecialists } from '@/lib/server/publicData'
+import JsonLd from '@/components/JsonLd'
+import { getPublicCashback, getPublicMemberships, getPublicSpecialists } from '@/lib/server/publicData'
+import { SITE_URL, truncate } from '@/lib/site'
+import { parseCategories } from '@/lib/categories'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
 export default async function Home() {
-  const [specialists, memberships] = await Promise.all([getPublicSpecialists(), getPublicMemberships()])
-  return <HomeClient initialSpecialists={specialists} initialMemberships={memberships} />
+  const [specialists, memberships, cashback] = await Promise.all([
+    getPublicSpecialists(),
+    getPublicMemberships(),
+    getPublicCashback(),
+  ])
+
+  const itemList =
+    specialists && specialists.length > 0
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'Каталог ивент-специалистов по всей Испании — AZUKITA PRO',
+          url: SITE_URL,
+          numberOfItems: specialists.length,
+          itemListElement: specialists.slice(0, 50).map((s, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            url: `${SITE_URL}/specialist/${s.id}`,
+            name: s.full_name || 'Специалист',
+            ...(s.avatar_url ? { image: s.avatar_url } : {}),
+            ...(s.category ? { description: truncate(`${parseCategories(s.category).join(', ')}${s.description ? ` — ${s.description}` : ''}`, 140) } : {}),
+          })),
+        }
+      : null
+
+  return (
+    <>
+      {itemList && <JsonLd data={itemList} />}
+      <HomeClient
+        initialSpecialists={specialists}
+        initialMemberships={memberships}
+        initialCashback={cashback}
+      />
+    </>
+  )
 }

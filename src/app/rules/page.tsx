@@ -1,19 +1,73 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Footer from '@/components/Footer'
+import JsonLd from '@/components/JsonLd'
 import RulesTabs from './RulesTabs'
+import { SITE_URL } from '@/lib/site'
+
+const RULES_TITLE = 'Правила и возможности сервиса'
+const RULES_DESC =
+  'Как работает AZUKITA PRO по всей Испании: бесплатный поиск специалистов, предложения, сервисный сбор, безопасная оплата через Stripe, тендеры и планер праздника.'
 
 export const metadata: Metadata = {
-  title: 'Правила и возможности сервиса',
-  description:
-    'Как работает AZUKITA PRO: бесплатный поиск специалистов, предложения, сервисный сбор, безопасная оплата через Stripe, тендеры и планер праздника.',
+  title: RULES_TITLE,
+  description: RULES_DESC,
   alternates: { canonical: '/rules' },
   openGraph: {
-    title: 'Правила и возможности | AZUKITA PRO',
-    description: 'Правила для клиентов и специалистов и все возможности платформы.',
+    title: `${RULES_TITLE} | AZUKITA PRO`,
+    description: RULES_DESC,
     url: '/rules',
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'AZUKITA PRO' }],
   },
+  twitter: { card: 'summary_large_image', title: `${RULES_TITLE} | AZUKITA PRO`, description: RULES_DESC },
+}
+
+const RULES_FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  url: `${SITE_URL}/rules`,
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Сколько стоит поиск специалистов и создание заявок на AZUKITA PRO?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Регистрация, заявки, чат, быстрые тендеры и планер праздника для клиентов бесплатны. Оплата сервисного сбора через Stripe происходит только при подтверждении бронирования специалиста.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Какой размер сервисного сбора и как проходит оплата?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'При бронировании клиент оплачивает через Stripe сервисный сбор 10% от согласованной цены (минимум 10 €), который входит в общую стоимость услуги. Остаток суммы оплачивается специалисту напрямую. Для клиентов, впервые зарегистрированных по личной ссылке специалиста, сбор у этого специалиста составляет 0 €.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'В каких городах Испании работает AZUKITA PRO?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Платформа объединяет проверенных специалистов по всей Испании — в Мадриде, Барселоне, Валенсии, Аликанте, Торревьехе, Бенидорме, Малаге, Марбелье, Севилье, Мурсии и других городах, а онлайн-курсы и ProKonkurs доступны по всему миру.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Как работает кэшбэк баллами на AZUKITA PRO?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Специалисты могут начислять кэшбэк от 1 до 20% от стоимости выполненного заказа. 1 балл равен 1 € скидки при повторном заказе у того же специалиста.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Сколько стоит участие в каталоге для специалистов и как работает ProKonkurs?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Размещение анкеты, получение заявок, чат, CRM и уведомления в Telegram для специалистов бесплатны. В разделах ProKonkurs и Курсы комиссия платформы составляет 10% с продажи.',
+      },
+    },
+  ],
 }
 
 type Card = { title: string; text: string }
@@ -318,12 +372,20 @@ function SpecialistsTab() {
 export default function RulesPage() {
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
+      <JsonLd data={RULES_FAQ_SCHEMA} />
       <div className="px-4 py-8 md:p-16 space-y-10 max-w-4xl mx-auto w-full">
         <header className="border-b border-zinc-800 pb-8">
           <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100">Правила и возможности</h1>
           <p className="text-xs text-zinc-500 uppercase tracking-widest mt-2">Коротко и по делу: как работает AZUKITA PRO</p>
         </header>
-        <Suspense fallback={<div className="space-y-10"><ClientsTab /></div>}>
+        <Suspense
+          fallback={
+            <div className="space-y-10">
+              <ClientsTab />
+              <div className="hidden"><SpecialistsTab /></div>
+            </div>
+          }
+        >
           <RulesTabs clients={<ClientsTab />} specialists={<SpecialistsTab />} />
         </Suspense>
       </div>

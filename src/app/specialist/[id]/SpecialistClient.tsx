@@ -1,7 +1,7 @@
 'use client'
 
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import OptimizedPhoto from '@/components/OptimizedPhoto'

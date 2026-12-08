@@ -133,3 +133,87 @@ export function parseCategories(value: string | null | undefined): string[] {
 export function joinCategories(list: string[]): string {
   return list.join(', ')
 }
+
+export interface CategorySeo {
+  value: string
+  label: string
+  slug: string
+  plural: string
+  h1: string
+  title: string
+  description: string
+  intro: string
+}
+
+const CATEGORY_SEO_OVERRIDES: Record<string, { slug: string; plural: string; h1?: string }> = {
+  'Ведущий': { slug: 'vedushchiy', plural: 'Ведущие и MC', h1: 'Ведущие и MC на свадьбы и мероприятия в Испании' },
+  'DJ': { slug: 'dj', plural: 'DJ на праздники и свадьбы', h1: 'DJ и диджеи на свадьбы, вечеринки и ивенты в Испании' },
+  'Фотограф': { slug: 'fotograf', plural: 'Фотографы', h1: 'Свадебные и ивент-фотографы в Испании' },
+  'Видеограф': { slug: 'videograf', plural: 'Видеографы', h1: 'Видеографы на свадьбы и мероприятия в Испании' },
+  'Организатор': { slug: 'organizator', plural: 'Организаторы свадеб и событий', h1: 'Организаторы свадеб и мероприятий по всей Испании' },
+  'Декоратор': { slug: 'dekorator', plural: 'Декораторы', h1: 'Декораторы и оформление мероприятий в Испании' },
+  'Артист': { slug: 'artist', plural: 'Артисты и шоу-программы', h1: 'Артисты и шоу на праздники в Испании' },
+  'Кейтеринг': { slug: 'keytering', plural: 'Кейтеринг и выездное питание' },
+  'Прокат звука': { slug: 'prokat-zvuka', plural: 'Прокат звука и аудиооборудования' },
+  'Музыкант': { slug: 'muzykant', plural: 'Живые музыканты' },
+  'Вокалист': { slug: 'vokalist', plural: 'Вокалисты и певцы' },
+  'Саксофонист': { slug: 'saksofonist', plural: 'Саксофонисты на welcome и банкет' },
+  'Кавер-группа': { slug: 'kaver-gruppa', plural: 'Кавер-группы' },
+  'Церемониймейстер': { slug: 'tseremoniymeyster', plural: 'Церемониймейстеры' },
+  'Контент-мейкер': { slug: 'kontent-meyker', plural: 'Свадебные контент-мейкеры' },
+  'Фотобудка': { slug: 'fotobudka', plural: 'Фотобудки и 360-спиннеры' },
+  'Аэросъёмка': { slug: 'aerosyomka', plural: 'Аэросъёмка с дрона' },
+  'Координатор': { slug: 'koordinator', plural: 'Координаторы мероприятий' },
+  'Флорист': { slug: 'florist', plural: 'Свадебные и ивент-флористы' },
+  'Прокат декора': { slug: 'prokat-dekora', plural: 'Аренда и прокат декора' },
+  'Площадка': { slug: 'ploshchadka', plural: 'Площадки для мероприятий' },
+  'Аниматор': { slug: 'animator', plural: 'Аниматоры на праздники' },
+  'Фокусник': { slug: 'fokusnik', plural: 'Фокусники и иллюзионисты' },
+  'Танцевальное шоу': { slug: 'tantsevalnoe-shou', plural: 'Танцевальные шоу-коллективы' },
+  'Детские праздники': { slug: 'detskie-prazdniki', plural: 'Организация детских праздников' },
+  'Шоу мыльных пузырей': { slug: 'shou-mylnykh-puzyrey', plural: 'Шоу мыльных пузырей' },
+  'Квизы и игры': { slug: 'kvizy-i-igry', plural: 'Ведущие квизов и игр' },
+  'Кондитер': { slug: 'konditer', plural: 'Кондитеры и свадебные торты' },
+  'Бармен': { slug: 'barmen', plural: 'Выездные бармены и коктейль-шоу' },
+  'Кальянный кейтеринг': { slug: 'kalyannyy-keytering', plural: 'Кальянный кейтеринг' },
+  'Повар': { slug: 'povar', plural: 'Шеф-повара на выезд' },
+  'Световое оборудование': { slug: 'svetovoe-oborudovanie', plural: 'Световое оборудование и свет для ивентов' },
+  'Технический специалист': { slug: 'tekhnicheskiy-spetsialist', plural: 'Технические специалисты и звукорежиссёры' },
+  'Прокат мебели': { slug: 'prokat-mebeli', plural: 'Аренда и прокат мебели для мероприятий' },
+  'Трансфер': { slug: 'transfer', plural: 'Трансфер для гостей и VIP' },
+  'Прокат транспорта': { slug: 'prokat-transporta', plural: 'Аренда свадебного и VIP-транспорта' },
+  'Визажист': { slug: 'vizazhist', plural: 'Свадебные и ивент-визажисты' },
+  'Стилист': { slug: 'stilist', plural: 'Стилисты для праздников и съёмок' },
+  'Парикмахер': { slug: 'parikmakher', plural: 'Свадебные парикмахеры и причёски' },
+}
+
+export const ALL_CATEGORY_SEO: CategorySeo[] = SPECIALIST_CATEGORIES.map((c) => {
+  const ov = CATEGORY_SEO_OVERRIDES[c.value] || { slug: encodeURIComponent(c.value), plural: c.label }
+  const h1 = ov.h1 || `${ov.plural} в Испании`
+  const title = `${ov.plural} в Испании — цены, отзывы, анкеты`
+  const description = `${ov.plural} в Испании (Мадрид, Барселона, Валенсия, Аликанте, Малага, Марбелья): проверенные анкеты, пакеты услуг, цены и прямые заявки на AZUKITA PRO.`
+  const intro = `Каталог проверенных специалистов направления «${c.label}» по всей Испании — от Мадрида и Барселоны до Валенсии, Аликанте, Торревьехи, Бенидорма, Малаги, Марбельи и Севильи. Вы можете сравнить цены, изучить портфолио и отзывы, отправить заявку напрямую или запустить быстрый тендер под ваш бюджет.`
+  return {
+    value: c.value,
+    label: c.label,
+    slug: ov.slug,
+    plural: ov.plural,
+    h1,
+    title,
+    description,
+    intro,
+  }
+})
+
+export function categorySlug(value: string): string {
+  return CATEGORY_SEO_OVERRIDES[value]?.slug || encodeURIComponent(value)
+}
+
+export function categoryBySlug(slug: string): CategorySeo | null {
+  const decoded = decodeURIComponent(slug).trim()
+  return (
+    ALL_CATEGORY_SEO.find((c) => c.slug === slug || c.slug === decoded || c.value.toLowerCase() === decoded.toLowerCase()) ||
+    null
+  )
+}
+

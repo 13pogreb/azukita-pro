@@ -243,6 +243,8 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       return [home, { label: 'AZUKITA PRO' }]
     case 'specialist':
       return [home, { label: 'Каталог', href: '/#catalog' }, { label: 'Анкета специалиста' }]
+    case 'specialists':
+      return [home, { label: 'Каталог', href: '/#catalog' }, { label: b ? decodeURIComponent(b) : 'Категория' }]
     case 'admin': {
       const admin: Crumb = { label: 'Админка', href: '/admin' }
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]

@@ -7,7 +7,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { cacheLife } from 'next/cache'
 import type { Geography } from '@/lib/geography'
-import { fetchMemberships, sortByStatus, type MembershipMap } from '@/lib/membership'
+import { fetchMemberships, isPro, isTop, sortByStatus, type MembershipMap } from '@/lib/membership'
+import { parseCategories } from '@/lib/categories'
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -155,6 +156,68 @@ export async function getPublicSpecialist(id: string): Promise<{
   }
 }
 
+export interface PublicPkProduct {
+  id: string
+  seller_id: string
+  kind?: string
+  city?: string | null
+  title: string
+  category: string
+  format: string
+  price: number
+  currency: string
+  short_description: string | null
+  description: string | null
+  preview_image_url: string | null
+  is_active: boolean
+  created_at: string
+}
+
+/** Кэшбэк (программа лояльности) специалистов: id -> процент. */
+export async function getPublicCashback(): Promise<Record<string, number>> {
+  cacheLife('minutes')
+  const supabase = client()
+  if (!supabase) return {}
+  try {
+    const { data } = await supabase.from('loyalty_programs').select('specialist_id, percent').eq('enabled', true)
+    const map: Record<string, number> = {}
+    ;(data || []).forEach((p: { specialist_id: string; percent: number }) => {
+      map[p.specialist_id] = p.percent
+    })
+    return map
+  } catch {
+    return {}
+  }
+}
+
+/** Активные товары ПроКонкурса или курсов для SSR-каталога. */
+export async function getPublicPkCatalog(kind: 'konkurs' | 'course'): Promise<{
+  products: PublicPkProduct[]
+  authors: Record<string, string>
+} | null> {
+  cacheLife('minutes')
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    let q = supabase.from('pk_products').select('*').eq('kind', kind).eq('is_active', true)
+    if (kind === 'course') q = q.gte('price', 0.01)
+    const { data, error } = await q.order('created_at', { ascending: false })
+    if (error || !data) return null
+    const products = data as PublicPkProduct[]
+    const ids = [...new Set(products.map((p) => p.seller_id))]
+    const authors: Record<string, string> = {}
+    if (ids.length) {
+      const { data: profs } = await supabase.from('profiles').select('id, full_name').in('id', ids)
+      ;(profs || []).forEach((p: { id: string; full_name: string | null }) => {
+        authors[p.id] = p.full_name || ''
+      })
+    }
+    return { products, authors }
+  } catch {
+    return null
+  }
+}
+
 /** Активные товары ПроКонкурса для карты сайта и заголовков. */
 export async function getPublicPkProducts(): Promise<{ id: string; created_at: string; kind?: string }[]> {
   cacheLife('hours')
@@ -173,24 +236,58 @@ export async function getPublicPkProducts(): Promise<{ id: string; created_at: s
   }
 }
 
-export async function getPublicPkProduct(id: string): Promise<{
-  id: string
-  title: string
-  short_description: string | null
-  preview_image_url: string | null
-} | null> {
+export async function getPublicPkProduct(
+  id: string,
+  expectedKind?: 'konkurs' | 'course'
+): Promise<(PublicPkProduct & { seller_name: string }) | null> {
   cacheLife('minutes')
   const supabase = client()
   if (!supabase || !UUID_RE.test(id)) return null
   try {
     const { data } = await supabase
       .from('pk_products')
-      .select('id, title, short_description, preview_image_url')
+      .select('*')
       .eq('id', id)
       .eq('is_active', true)
       .maybeSingle()
-    return data
+    if (!data) return null
+    const row = data as PublicPkProduct
+    const actualKind = row.kind === 'course' ? 'course' : 'konkurs'
+    if (expectedKind && actualKind !== expectedKind) return null
+    const { data: prof } = await supabase.from('profiles').select('full_name').eq('id', row.seller_id).maybeSingle()
+    return {
+      ...row,
+      seller_name: (prof as { full_name?: string | null } | null)?.full_name || '',
+    }
   } catch {
     return null
   }
 }
+
+export interface CategorySpecialistFlags {
+  isPro: boolean
+  isTop: boolean
+}
+
+/** Специалисты выбранной категории с предвычисленными статусами PRO/Top и кэшбэком. */
+export async function getPublicCategorySpecialists(categoryValue: string): Promise<{
+  specialists: PublicCard[]
+  cashback: Record<string, number>
+  flags: Record<string, CategorySpecialistFlags>
+}> {
+  cacheLife('minutes')
+  const [all, memberships, cashback] = await Promise.all([
+    getPublicSpecialists(),
+    getPublicMemberships(),
+    getPublicCashback(),
+  ])
+  const filtered = (all || []).filter((s) => parseCategories(s.category).includes(categoryValue))
+  const flags: Record<string, CategorySpecialistFlags> = {}
+  filtered.forEach((s) => {
+    const m = memberships[s.id]
+    flags[s.id] = { isPro: isPro(m), isTop: isTop(m) }
+  })
+  return { specialists: filtered, cashback, flags }
+}
+
+

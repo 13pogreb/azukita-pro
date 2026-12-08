@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import ProfileContacts from '@/components/ProfileContacts'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'

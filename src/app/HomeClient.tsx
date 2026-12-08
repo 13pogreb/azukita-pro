@@ -1,6 +1,6 @@
 'use client'
 
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import OptimizedPhoto from '@/components/OptimizedPhoto'
@@ -10,7 +10,7 @@ import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { COURSES_LABEL, canSeeProKonkurs } from '@/components/nav/links'
-import { SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, parseCategories } from '@/lib/categories'
+import { ALL_CATEGORY_SEO, SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, parseCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMemberships, isPro, isTop as isTopMember, sortByStatus, type MembershipMap } from '@/lib/membership'
@@ -49,9 +49,11 @@ function parseNumericPrice(priceStr: string | null): number | null {
 export default function HomeClient({
   initialSpecialists,
   initialMemberships = {},
+  initialCashback = {},
 }: {
   initialSpecialists: SpecialistCard[] | null
   initialMemberships?: MembershipMap
+  initialCashback?: Record<string, number>
 }) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
   // Кнопки разделов: ProKonkurs показываем только специалистам и администратору
@@ -87,7 +89,7 @@ export default function HomeClient({
   const [recommendedIds, setRecommendedIds] = useState<string[]>([])
   const [onlyCashback, setOnlyCashback] = useState(false)
   // Кэшбэк (программа лояльности): id специалиста → процент. Пусто, если SQL ещё не запущен.
-  const [cashback, setCashback] = useState<Record<string, number>>({})
+  const [cashback, setCashback] = useState<Record<string, number>>(initialCashback)
   const [provinceFilter,setProvinceFilter]=useState('')
   const [cityFilter,setCityFilter]=useState('')
   const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all')
@@ -210,14 +212,6 @@ export default function HomeClient({
     budgetFilter !== 'all' ||
     sortBy !== 'default'
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">
-        Загрузка платформы AZUKITA...
-      </div>
-    )
-  }
-
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
       <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
@@ -227,9 +221,12 @@ export default function HomeClient({
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
           <div className="relative flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">AZUKITA PRO</h1>
+              <h1 className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">
+                AZUKITA PRO
+                <span className="sr-only"> — ведущие, DJ и ивент-специалисты по всей Испании</span>
+              </h1>
               <p className="text-[10px] md:text-xs text-zinc-300/80 uppercase tracking-widest mt-2">
-                Ивент-специалисты и артисты
+                Ивент-специалисты и артисты по всей Испании
               </p>
             </div>
             <span className="shrink-0 pt-1.5 md:pt-2 text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] sm:tracking-[0.3em] text-amber-200/80 text-right whitespace-nowrap">
@@ -346,7 +343,11 @@ export default function HomeClient({
             </span>
           </div>
 
-          {filteredSpecialists.length === 0 ? (
+          {loading && specialists.length === 0 ? (
+            <div className="text-center py-20 bg-zinc-900/40 border border-zinc-800 rounded-3xl text-zinc-500 uppercase tracking-widest text-xs">
+              Загрузка каталога специалистов...
+            </div>
+          ) : filteredSpecialists.length === 0 ? (
             <div className="text-center py-20 bg-zinc-900/40 border border-zinc-800 rounded-3xl space-y-3">
               <p className="text-zinc-400 text-sm uppercase tracking-wider">Ничего не найдено</p>
               <p className="text-xs text-zinc-600">
@@ -490,6 +491,29 @@ export default function HomeClient({
             </div>
           </section>
         )}
+
+        {/* SEO-блок и прямые ссылки на категории специалистов по всей Испании */}
+        <section aria-labelledby="categories-seo-title" className="rounded-3xl border border-zinc-800/80 bg-zinc-900/30 p-6 md:p-8 space-y-5">
+          <div className="space-y-2">
+            <h2 id="categories-seo-title" className="text-lg font-light text-amber-100">
+              Ивент-специалисты по всей Испании
+            </h2>
+            <p className="text-xs md:text-sm text-zinc-400 leading-relaxed max-w-4xl">
+              AZUKITA PRO объединяет проверенных ведущих, DJ, фотографов, видеографов, организаторов свадеб, декораторов, артистов, кейтеринг и площадки по всей Испании: Мадрид, Барселона, Валенсия, Аликанте, Торревьеха, Бенидорм, Малага, Марбелья, Севилья, Мурсия и Балеарские острова. Выбирайте специалиста в нужной категории, запустите быстрый тендер или используйте бесплатный планер праздника.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ALL_CATEGORY_SEO.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/specialists/${cat.slug}`}
+                className="rounded-full border border-zinc-800 bg-zinc-950/70 hover:border-amber-500/50 hover:text-amber-200 px-3.5 py-1.5 text-xs text-zinc-400 transition"
+              >
+                {cat.label}
+              </Link>
+            ))}
+          </div>
+        </section>
 
       </div>
 

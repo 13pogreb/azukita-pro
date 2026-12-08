@@ -14,6 +14,11 @@ export const metadata: Metadata = {
     url: '/pro',
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'AZUKITA PRO' }],
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AZUKITA PRO — больше, чем членство',
+    description: 'Закрытый клуб лучших event-специалистов Испании. Только по приглашению.',
+  },
 }
 
 const ONLINE = [
@@ -28,7 +33,7 @@ const ONLINE = [
 const OFFLINE: RealLifeItem[] = [
   ...REAL_LIFE,
   { icon: '✈️', title: 'Закрытый Telegram', text: 'Закрытый чат участников клуба.' },
-  { icon: '🏆', title: 'Премия AZUKITA Awards', text: 'Ежегодная премия для лучших event-специалистов региона.' },
+  { icon: '🏆', title: 'Премия AZUKITA Awards', text: 'Ежегодная премия для лучших event-специалистов Испании.' },
 ]
 
 const RULES = [

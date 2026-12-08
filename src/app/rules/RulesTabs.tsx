@@ -28,7 +28,8 @@ export default function RulesTabs({ clients, specialists }: { clients: React.Rea
           </Link>
         ))}
       </nav>
-      <div className="space-y-10">{active === 'clients' ? clients : specialists}</div>
+      <div className={active === 'clients' ? 'space-y-10' : 'hidden'}>{clients}</div>
+      <div className={active === 'specialists' ? 'space-y-10' : 'hidden'}>{specialists}</div>
     </>
   )
 }

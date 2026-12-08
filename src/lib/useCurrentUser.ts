@@ -3,7 +3,7 @@
 // Кто сейчас вошёл на сайт: нужен шапке, меню кабинета и хлебным крошкам.
 // Профиль грузится один раз на вкладку и обновляется при входе или выходе.
 import { useSyncExternalStore } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { fetchMembership, type Membership } from './membership'
 
 export type CurrentUser = {

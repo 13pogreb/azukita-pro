@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 import Footer from '@/components/Footer'
 import { useCurrentUser } from '@/lib/useCurrentUser'
@@ -375,9 +375,7 @@ export default function TendersPage() {
           ))}
         </div>
 
-        {loading ? (
-          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-16">Загрузка...</div>
-        ) : !me ? (
+        {!me ? (
           <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-8 text-center space-y-5">
             <p className="text-zinc-300">Чтобы запустить тендер или откликнуться на него, войдите на сайт.</p>
             <Link
@@ -387,6 +385,8 @@ export default function TendersPage() {
               Войти или зарегистрироваться
             </Link>
           </div>
+        ) : loading ? (
+          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-16">Загрузка...</div>
         ) : error ? (
           <div className="rounded-3xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-300">{error}</div>
         ) : (
