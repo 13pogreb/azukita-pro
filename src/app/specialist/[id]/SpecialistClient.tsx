@@ -307,6 +307,7 @@ export default function SpecialistClient({
             {specialist.avatar_url ? (
               <img
                 src={specialist.avatar_url}
+                decoding="async"
                 alt={specialist.full_name || 'Специалист'}
                 className="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-2 border-amber-500/50 shadow-2xl shrink-0"
               />
@@ -422,6 +423,7 @@ export default function SpecialistClient({
                   >
                     <img
                       src={img}
+                      loading="lazy" decoding="async"
                       alt={`Portfolio ${idx + 1}`}
                       className="w-full h-full object-cover hover:scale-105 transition duration-500"
                     />
