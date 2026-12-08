@@ -1,0 +1,6 @@
+export const COUNTRIES = ['España','Andorra','Portugal']
+export const PROVINCES = ['Alicante','Valencia','Castellón','Murcia','Almería','Madrid','Barcelona','Málaga','Álava','Albacete','Asturias','Ávila','Badajoz','Baleares','Bizkaia','Burgos','Cáceres','Cádiz','Cantabria','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Coruña','La Rioja','Las Palmas','León','Lleida','Lugo','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valladolid','Zamora','Zaragoza','Ceuta','Melilla']
+export const CITY_HINTS = ['Torrevieja','Alicante','Elche','Benidorm','Orihuela','Valencia','Gandía','Castellón','Murcia','Cartagena','Almería','Madrid','Barcelona','Málaga','Marbella','Sevilla','Andorra la Vella','Lisboa','Porto']
+export interface Geography { work_country?: string | null; work_province?: string | null; work_cities?: string[] | null; nationwide?: boolean | null }
+export function geographyLabel(p: Geography) { return [p.work_country, p.work_province, ...(p.work_cities || []), p.nationwide ? 'Выезжаю по всей Испании' : null].filter(Boolean).join(' · ') }
+export interface Contacts { phone: string | null; whatsapp: string | null; telegram: string | null; instagram: string | null; email: string | null }
