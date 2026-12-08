@@ -61,6 +61,13 @@ export default function ChatOffers({ request, userId, onOfferStatus }: { request
   const accept = async (id: string) => {
     setBusy(true); setError('')
     try {
+      const offer = offers.find(o => o.id === id)
+      if (offer && Number(offer.fee_amount) === 0) {
+        const { error } = await getSupabase().rpc('accept_offer', { p_offer: id })
+        if (error) throw error
+        setOffers(await load())
+        return
+      }
       const res = await fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offerId: id }) })
       const data = await res.json()
       if (!res.ok || !data.url) { setError(data.error || 'Не удалось открыть оплату.'); return }
@@ -76,7 +83,7 @@ export default function ChatOffers({ request, userId, onOfferStatus }: { request
     <section className="mt-4 space-y-3 text-sm" aria-label="Предложения по заявке">
       {offers.map(o => (
         <article key={o.id} className="rounded-2xl border border-amber-500/40 bg-zinc-900 p-4 space-y-2">
-          <div className="flex flex-wrap justify-between gap-2"><strong className="text-amber-300">Предложение специалиста</strong><span className="text-zinc-400">{labels[o.status]}</span></div>
+          <div className="flex flex-wrap justify-between gap-2"><strong className="text-amber-300">Предложение специалиста</strong><span className="text-zinc-400">{o.status === 'paid' && Number(o.fee_amount) === 0 ? 'Бронь подтверждена' : labels[o.status]}</span></div>
           <div className="text-xs text-zinc-400">Цена предложения (включая сервисный сбор)</div>
           <div className="text-2xl font-bold text-zinc-100">{euro(o.price)}</div>
           <p className="text-zinc-300">Дата: {o.event_date.split('-').reverse().join('.')}</p>
@@ -91,12 +98,12 @@ export default function ChatOffers({ request, userId, onOfferStatus }: { request
           <ol className="space-y-1 text-xs text-zinc-300" aria-label="Этапы предложения">
             <li>✓ Специалист отправил предложение</li>
             {(o.status === 'accepted' || o.status === 'paid') && <li>✓ Клиент подтвердил предложение</li>}
-            {o.status === 'paid' && <li className="text-emerald-300">✓ Сервисный сбор оплачен</li>}
+            {o.status === 'paid' && <li className="text-emerald-300">✓ {Number(o.fee_amount) === 0 ? 'Бронирование без сбора' : 'Сервисный сбор оплачен'}</li>}
             {o.status === 'cancelled' && <li>Предложение отменено</li>}
           </ol>
-          {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <button type="button" className={button} disabled={busy} onClick={() => void accept(o.id)}>{busy ? 'Открываем оплату…' : o.status === 'sent' ? 'Подтвердить и оплатить сбор — ' + euro(o.fee_amount) : 'Оплатить сбор — ' + euro(o.fee_amount)}</button>}
-          {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <p className="text-xs text-zinc-400">Сейчас оплачивается только сервисный сбор через Stripe. Остаток оплачивается специалисту напрямую.</p>}
-          {o.status === 'paid' && client && <p className="text-emerald-300">Сбор оплачен. Остаток {euro(Math.max(0, Number(o.price) - Number(o.fee_amount)))} вы платите специалисту напрямую.</p>}
+          {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <button type="button" className={button} disabled={busy} onClick={() => void accept(o.id)}>{busy ? 'Подтверждаем…' : Number(o.fee_amount) === 0 ? 'Подтвердить бронирование бесплатно' : o.status === 'sent' ? 'Подтвердить и оплатить сбор — ' + euro(o.fee_amount) : 'Оплатить сбор — ' + euro(o.fee_amount)}</button>}
+          {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <p className="text-xs text-zinc-400">{Number(o.fee_amount) === 0 ? 'Вы приглашены специалистом: сбор не взимается. После подтверждения откроются контакты.' : 'Сейчас оплачивается только сервисный сбор через Stripe. Остаток оплачивается специалисту напрямую.'}</p>}
+          {o.status === 'paid' && client && <p className="text-emerald-300">{Number(o.fee_amount) === 0 ? 'Бронь подтверждена без сбора. Сумму' : 'Сбор оплачен. Остаток'} {euro(Math.max(0, Number(o.price) - Number(o.fee_amount)))} вы платите специалисту напрямую.</p>}
           {o.status === 'accepted' && <p className="text-zinc-400">Предложение подтверждено. Сбор ещё не оплачен.</p>}
         </article>
       ))}
@@ -110,7 +117,7 @@ export default function ChatOffers({ request, userId, onOfferStatus }: { request
             <label className="block">Что входит<textarea className={field} required maxLength={5000} value={details} onChange={e => setDetails(e.target.value)} /></label>
             <label className="block">Размер брони специалиста<textarea className={field} required maxLength={2000} value={deposit} onChange={e => setDeposit(e.target.value)} /></label>
             <label className="block">Условия отмены<textarea className={field} required maxLength={2000} value={terms} onChange={e => setTerms(e.target.value)} /></label>
-            <p className="text-zinc-400">Сервисный сбор входит в итоговую цену: 10%, минимум 10 €. Если цена ниже 10 €, общая сумма составит 10 €. Остаток клиент оплачивает вам напрямую.</p>
+            <p className="text-zinc-400">Для своих приглашённых клиентов сбор 0 €. Для остальных сервисный сбор входит в итоговую цену: 10%, минимум 10 €. Если цена ниже 10 €, общая сумма составит 10 €. Остаток клиент оплачивает вам напрямую.</p>
             <button className={button} disabled={busy} type="submit">{busy ? 'Отправка…' : 'Отправить'}</button>
           </form>}
         </>
