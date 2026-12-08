@@ -3,6 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { PROVINCES, type Geography } from '@/lib/geography'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
@@ -21,7 +22,7 @@ const CATEGORIES = ['Все', ...SPECIALIST_CATEGORIES.map((c) => c.value)]
 type BudgetFilter = 'all' | 'up_to_300' | '300_to_800' | 'over_800'
 type SortOption = 'default' | 'price_asc' | 'price_desc'
 
-export interface SpecialistCard {
+export interface SpecialistCard extends Geography {
   id: string
   full_name: string | null
   category: string | null
@@ -85,6 +86,8 @@ export default function HomeClient({
   const [onlyCashback, setOnlyCashback] = useState(false)
   // Кэшбэк (программа лояльности): id специалиста → процент. Пусто, если SQL ещё не запущен.
   const [cashback, setCashback] = useState<Record<string, number>>({})
+  const [provinceFilter,setProvinceFilter]=useState('')
+  const [cityFilter,setCityFilter]=useState('')
   const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all')
   const [sortBy, setSortBy] = useState<SortOption>('default')
 
@@ -137,7 +140,7 @@ export default function HomeClient({
     const fetchData = async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active')
+        .select('id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active, work_country, work_province, work_cities, nationwide')
         .eq('is_active', true)
         .eq('role', 'specialist')
         .eq('moderation_status', 'approved')
@@ -184,7 +187,7 @@ export default function HomeClient({
         }
       }
 
-      return matchesCategory && matchesSearch && matchesTop && matchesCashback && matchesBudget
+      return matchesCategory && matchesSearch && matchesTop && matchesCashback && matchesBudget && (!provinceFilter || spec.nationwide || spec.work_province===provinceFilter) && (!cityFilter.trim() || spec.nationwide || (spec.work_cities||[]).some(c=>c.toLowerCase().includes(cityFilter.trim().toLowerCase())))
     })
     .sort((a, b) => {
       if (sortBy === 'default') return 0
@@ -197,6 +200,7 @@ export default function HomeClient({
     })
 
   const hasActiveFilters =
+    !!provinceFilter || !!cityFilter.trim() ||
     searchQuery.trim() !== '' ||
     activeCategory !== 'Все' ||
     onlyTop ||
@@ -357,6 +361,8 @@ export default function HomeClient({
 
           {/* Бюджет и сортировка */}
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-zinc-800/60">
+            <select aria-label="Провинция" value={provinceFilter} onChange={e=>setProvinceFilter(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs"><option value="">Все провинции</option>{PROVINCES.map(p=><option key={p}>{p}</option>)}</select>
+            <input aria-label="Город" placeholder="Город" value={cityFilter} onChange={e=>setCityFilter(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs"/>
             <select
               value={budgetFilter}
               onChange={(e) => setBudgetFilter(e.target.value as BudgetFilter)}
@@ -388,7 +394,7 @@ export default function HomeClient({
                   setActiveCategory('Все')
                   setOnlyTop(false)
                   setOnlyCashback(false)
-                  setBudgetFilter('all')
+                  setBudgetFilter('all'); setProvinceFilter(''); setCityFilter('')
                   setSortBy('default')
                 }}
                 className="px-4 py-2 text-xs text-zinc-400 hover:text-amber-300 border border-zinc-800 rounded-full transition"
@@ -423,7 +429,7 @@ export default function HomeClient({
                   setActiveCategory('Все')
                   setOnlyTop(false)
                   setOnlyCashback(false)
-                  setBudgetFilter('all')
+                  setBudgetFilter('all'); setProvinceFilter(''); setCityFilter('')
                   setSortBy('default')
                 }}
                 className="mt-4 px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs uppercase tracking-widest rounded-full transition"
