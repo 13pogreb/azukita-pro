@@ -60,3 +60,22 @@ export async function POST(request: Request) {
     return json({ url: s.url })
   } catch { return json({ error: 'Ошибка Stripe. Повторите с теми же параметрами.' }, 502) }
 }
+
+export async function DELETE(request: Request) {
+  if (!await ownerAllowed()) return json({ error: 'Нет доступа' }, 403)
+  if (!configured()) return json({ error: 'AZUKITA PAY не активирован' }, 503)
+  if (request.headers.get('origin') !== origin()) return json({ error: 'Недопустимый источник запроса' }, 403)
+  const body = await request.json().catch(() => null)
+  const id = body?.id
+  const mode = process.env.VERCEL_ENV === 'production' ? 'live' : 'test'
+  if (typeof id !== 'string' || !new RegExp('^cs_' + mode + '_[a-zA-Z0-9]+$').test(id)) return json({ error: 'Неверная ссылка' }, 400)
+  try {
+    const s = await stripeSession('/' + id)
+    if (s.metadata?.purpose !== purpose || s.metadata?.owner_id !== process.env.AZUKITA_PAY_OWNER_ID) return json({ error: 'Ссылка не найдена' }, 404)
+    if (s.status === 'expired' && s.payment_status === 'unpaid') return json({ ok: true })
+    if (s.status !== 'open' || s.payment_status !== 'unpaid') return json({ error: 'Платёж уже завершён или обрабатывается' }, 409)
+    const expired = await stripeSession('/' + id + '/expire', new URLSearchParams())
+    if (expired.status !== 'expired') return json({ error: 'Не удалось отменить ссылку' }, 502)
+    return json({ ok: true })
+  } catch { return json({ error: 'Не удалось отменить ссылку. Обновите историю и проверьте статус.' }, 502) }
+}
