@@ -155,6 +155,9 @@ type Existing = {
   moderation_status: string
   admin_edited: boolean
   tg_message_id: number | null
+  price_min: number | null
+  ticket_url: string | null
+  summary_ru: string | null
 }
 
 const TEXT_FIELDS = ['title', 'original_title', 'source_excerpt', 'category', 'venue_name', 'address', 'image_url', 'image_credit'] as const
@@ -175,7 +178,7 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
     const ids = unique.slice(i, i + 100).map((x) => x.external_id)
     const { data } = await db
       .from('events')
-      .select('id, external_id, starts_at, ends_at, event_status, moderation_status, admin_edited, tg_message_id')
+      .select('id, external_id, starts_at, ends_at, event_status, moderation_status, admin_edited, tg_message_id, price_min, ticket_url, summary_ru')
       .eq('source_id', source.id)
       .in('external_id', ids)
     for (const row of (data || []) as Existing[]) existing.set(row.external_id, row)
@@ -191,7 +194,8 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
     const statusChanged = ex.event_status !== item.event_status
     // Отменённое вручную не «воскрешаем» автоматически
     const nextStatus = ex.event_status === 'cancelled' && item.event_status === 'scheduled' ? 'cancelled' : item.event_status
-    if (!dateChanged && !statusChanged) {
+    const enrich = !ex.admin_edited && ((ex.price_min == null && item.price_min != null) || (!ex.ticket_url && item.ticket_url) || (!ex.summary_ru && item.summary_ru))
+    if (!dateChanged && !statusChanged && !enrich) {
       unchangedIds.push(ex.id)
       continue
     }
@@ -206,7 +210,14 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
       ticket_url: item.ticket_url,
       last_checked_at: now,
     }
-    if (!ex.admin_edited) for (const f of TEXT_FIELDS) patch[f] = item[f]
+    if (!ex.admin_edited) {
+      for (const f of TEXT_FIELDS) patch[f] = item[f]
+      if (!ex.summary_ru && item.summary_ru) patch.summary_ru = item.summary_ru
+      if (item.price_min == null && ex.price_min != null) delete patch.price_min
+      if (!item.ticket_url && ex.ticket_url) delete patch.ticket_url
+    } else {
+      for (const f of ['price_min', 'price_max', 'is_free', 'ticket_url']) delete patch[f]
+    }
     const { error } = await db.from('events').update(patch).eq('id', ex.id)
     if (!error) {
       res.updated++
@@ -232,6 +243,7 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
       return
     }
     knownKeys.add(key)
+    if (item.event_status === 'cancelled') { res.skipped++; return }
     toInsert.push({
       ...item,
       category: (CATEGORY_VALUES as string[]).includes(item.category) ? item.category : ('other' satisfies EventCategory),
