@@ -4,12 +4,13 @@ import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { geographyLabel, type Geography } from '@/lib/geography'
 import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMembership, trackProfileEvent, type Membership } from '@/lib/membership'
 import { readRefCookie } from '@/lib/referrals'
 
-export interface SpecialistProfile {
+export interface SpecialistProfile extends Geography {
   id: string
   full_name: string | null
   category: string | null
@@ -330,6 +331,7 @@ export default function SpecialistClient({
               <h1 className="text-3xl md:text-4xl font-light tracking-wide text-zinc-100 break-words">
                 {specialist.full_name || 'Имя не указано'}
               </h1>
+              {geographyLabel(specialist) && <p className="text-sm text-zinc-400">{geographyLabel(specialist)}</p>}
 
               <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
                 <StatusBadges
