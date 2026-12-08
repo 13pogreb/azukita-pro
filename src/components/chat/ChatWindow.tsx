@@ -94,6 +94,7 @@ export default function ChatWindow({
   const otherId = iAmSpecialist ? request.client_id : request.specialist_id
 
   const [other, setOther] = useState<ChatPerson>({ name: fallbackName, avatar: null })
+  const [offerStatus, setOfferStatus] = useState<'sent' | 'accepted' | 'paid' | 'cancelled' | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
@@ -341,7 +342,7 @@ export default function ChatWindow({
             </div>
           </div>
           <span className="hidden sm:inline shrink-0 text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-            {statusLabel(request.status)}
+            {!['cancelled', 'rejected', 'completed'].includes(request.status) && offerStatus === 'accepted' ? 'Ожидает оплаты' : !['cancelled', 'rejected', 'completed'].includes(request.status) && offerStatus === 'paid' ? 'Сбор оплачен' : statusLabel(request.status)}
           </span>
           <button
             type="button"
@@ -435,7 +436,7 @@ export default function ChatWindow({
               )
             })
           )}
-          <ChatOffers key={request.id} request={request} userId={userId} />
+          <ChatOffers key={request.id} request={request} userId={userId} onOfferStatus={setOfferStatus} />
         </div>
 
         {/* Кнопка «новые сообщения», если человек листает старую переписку */}
