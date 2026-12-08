@@ -20,6 +20,18 @@ export async function POST(request: Request) {
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded')
     return Response.json({ received: true })
   const s = event.data?.object
+  // Owner payments have no marketplace fulfillment. Stripe is the authoritative
+  // ledger; the private history retrieves the current Checkout Session state.
+  if (s?.metadata?.purpose === 'azukita_owner_pay') {
+    if (s.payment_status !== 'paid') return Response.json({ received: true })
+    const m = s.metadata
+    const base = Number(m.base_cents), vat = Number(m.vat_cents), rate = Number(m.vat_rate)
+    if (s.mode !== 'payment' || s.currency !== 'eur' || !m.owner_id ||
+        !Number.isSafeInteger(base) || base < 100 || ![21, 10, 4].includes(rate) ||
+        vat !== Math.round(base * rate / 100) || s.amount_total !== base + vat)
+      return Response.json({ error: 'owner_payment_mismatch' }, { status: 400 })
+    return Response.json({ received: true })
+  }
   if (!s || s.metadata?.purpose !== 'azukita_offer_fee') return Response.json({ received: true })
   if (s.payment_status !== 'paid') return Response.json({ received: true })
   const id = s.metadata.offer_id
