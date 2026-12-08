@@ -5,7 +5,7 @@ export const PK_FORMATS = ['Офлайн', 'Онлайн', 'Детский', 'С
 
 export const PK_COMMISSION = 0.1 // 10% платформе
 
-// Раздел «Обучение» использует те же таблицы и ту же схему покупки, что и ProKonkurs.
+// Раздел «Курсы для специалистов» использует те же таблицы и ту же схему покупки, что и ProKonkurs.
 // kind = 'konkurs' — конкурс ProKonkurs, kind = 'course' — курс.
 export type PkKind = 'konkurs' | 'course'
 

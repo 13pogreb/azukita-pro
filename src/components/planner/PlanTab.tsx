@@ -18,10 +18,14 @@ import {
 import type { PlannerCtx } from './types'
 import { Bar, Check, btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from './ui'
 
-const LINK_LABELS: Record<string, string> = {
-  '/prokonkurs': '🎲 Сценарии и конкурсы в ProKonkurs',
-  '/courses': '🎓 Курсы в разделе «Обучение»',
-}
+// Ссылки на ProKonkurs и курсы для специалистов клиентам в планере не показываем
+const LINK_LABELS: Record<string, string> = {}
+
+// В уже созданных планах подсказки могли сохраниться со ссылками на эти разделы — убираем такие предложения
+const cleanHint = (hint: string) =>
+  hint
+    .replace(/[^.]*(ProKonkurs|«Обучение»)[^.]*\.\s*/g, '')
+    .trim()
 
 export default function PlanTab({ ctx }: { ctx: PlannerCtx }) {
   const { project, tasks } = ctx
@@ -188,7 +192,7 @@ function TaskRow({ ctx, task, short }: { ctx: PlannerCtx; task: PlannerTask; sho
       </div>
       {expanded && (
         <div className="ml-9 mt-3 space-y-3">
-          {task.hint && <p className="text-sm text-zinc-400 leading-relaxed">{task.hint}</p>}
+          {task.hint && cleanHint(task.hint) && <p className="text-sm text-zinc-400 leading-relaxed">{cleanHint(task.hint)}</p>}
           {task.auto_key && !task.done && (
             <button type="button" onClick={ctx.openSettings} className={btnGhost}>
               Заполнить в настройках праздника

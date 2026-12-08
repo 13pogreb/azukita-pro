@@ -4,13 +4,22 @@ import { isPro } from '@/lib/membership'
 
 export type NavLink = { href: string; label: string; icon?: string; exact?: boolean }
 
+// Название раздела /courses: курсы, которые специалисты продают друг другу
+export const COURSES_LABEL = 'Курсы для специалистов'
+
+// ProKonkurs (конкурсы и сценарии для ведущих) видят только специалисты и администратор.
+// Клиентам и гостям без входа раздел не показываем, чтобы не путать.
+export const canSeeProKonkurs = (u: CurrentUser | null) => u?.role === 'specialist' || Boolean(u?.is_admin)
+
 // Главное меню в шапке
-export const MAIN_LINKS: NavLink[] = [
-  { href: '/#catalog', label: 'Каталог', icon: '👥' },
-  { href: '/tenders', label: 'Тендеры', icon: '⚡' },
-  { href: '/prokonkurs', label: 'ProKonkurs', icon: '🎲' },
-  { href: '/courses', label: 'Обучение', icon: '🎓' },
-]
+export function mainLinks(u: CurrentUser | null): NavLink[] {
+  return [
+    { href: '/#catalog', label: 'Каталог', icon: '👥' },
+    { href: '/tenders', label: 'Тендеры', icon: '⚡' },
+    ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs', label: 'ProKonkurs', icon: '🎲' }] : []),
+    { href: '/courses', label: COURSES_LABEL, icon: '🎓' },
+  ]
+}
 export const PLANNER_LINK: NavLink = { href: '/planner', label: 'Планер', icon: '🎉' }
 
 const isSpecialist = (u: CurrentUser | null) => u?.role === 'specialist'
@@ -46,12 +55,16 @@ const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
     divider: isSpecialist(u),
   },
   { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
-  {
-    href: '/prokonkurs/my',
-    label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки',
-    short: isSpecialist(u) ? 'Товары' : 'Покупки',
-    icon: '🎲',
-  },
+  ...(canSeeProKonkurs(u)
+    ? [
+        {
+          href: '/prokonkurs/my',
+          label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки',
+          short: isSpecialist(u) ? 'Товары' : 'Покупки',
+          icon: '🎲',
+        },
+      ]
+    : []),
   { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
 ]
 
@@ -163,7 +176,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', icon: '👑' }] : []),
     ...(canSeePromotion(u) ? [{ href: PROMOTION_LINK.href, label: 'Продвижение', icon: '📣' }] : []),
     ...(isSpecialist(u) ? [] : [{ href: POINTS_LINK.href, label: POINTS_LINK.label, icon: POINTS_LINK.icon }]),
-    { href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' },
+    ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' }] : []),
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
     { href: '/rules', label: 'Правила', icon: '📖' },
     ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
@@ -210,7 +223,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
     case 'prokonkurs':
     case 'courses': {
       const isCourse = a === 'courses'
-      const section: Crumb = { label: isCourse ? 'Обучение' : 'ProKonkurs', href: `/${a}` }
+      const section: Crumb = { label: isCourse ? COURSES_LABEL : 'ProKonkurs', href: `/${a}` }
       const my: Crumb = { label: isCourse ? 'Мои курсы' : myGoods, href: `/${a}/my` }
       if (!b) return [home, { label: section.label }]
       if (b === 'my') return [home, cabinet, { label: my.label }]
@@ -230,7 +243,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]
       if (b === 'club') return [home, admin, { label: 'Топ и PRO' }]
       if (b === 'referrals') return [home, admin, { label: 'Реферальные ссылки' }]
-      if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и Обучение' }]
+      if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и курсы' }]
       if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
       return [home, { label: 'Админка' }]
     }

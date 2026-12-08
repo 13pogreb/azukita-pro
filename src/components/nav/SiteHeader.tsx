@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useCurrentUser, logout } from '@/lib/useCurrentUser'
-import { MAIN_LINKS, PLANNER_LINK, accountLinks, isActive } from './links'
+import { PLANNER_LINK, accountLinks, isActive, mainLinks } from './links'
 
 function Avatar({ url, name }: { url: string | null; name: string | null }) {
   if (url) {
@@ -71,7 +71,7 @@ export default function SiteHeader() {
 
         {/* Главное меню: компьютер */}
         <nav aria-label="Главное меню" className="hidden lg:flex items-center gap-1">
-          {MAIN_LINKS.map((l) => (
+          {mainLinks(user).map((l) => (
             <Link key={l.href} href={l.href} className={linkCls(isActive(pathname, l))} aria-current={isActive(pathname, l) ? 'page' : undefined}>
               {l.label}
             </Link>
@@ -175,7 +175,7 @@ export default function SiteHeader() {
       {/* Меню на телефоне */}
       {menuOpen && (
         <nav aria-label="Главное меню" className="lg:hidden border-t border-zinc-800 bg-[#0a0a0a] px-4 py-4 space-y-2">
-          {MAIN_LINKS.map((l) => (
+          {mainLinks(user).map((l) => (
             <Link
               key={l.href}
               href={l.href}

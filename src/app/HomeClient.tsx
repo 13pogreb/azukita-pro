@@ -6,6 +6,8 @@ import Link from 'next/link'
 import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
+import { useCurrentUser } from '@/lib/useCurrentUser'
+import { COURSES_LABEL, canSeeProKonkurs } from '@/components/nav/links'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
@@ -50,6 +52,14 @@ export default function HomeClient({
   initialMemberships?: MembershipMap
 }) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
+  // Кнопки разделов: ProKonkurs показываем только специалистам и администратору
+  const { user: currentUser } = useCurrentUser()
+  const sectionButtons = [
+    { href: '#catalog', label: '👥 Каталог' },
+    { href: '/tenders', label: '⚡ Тендеры' },
+    ...(canSeeProKonkurs(currentUser) ? [{ href: '/prokonkurs', label: '🎲 ProKonkurs' }] : []),
+    { href: '/courses', label: `🎓 ${COURSES_LABEL}` },
+  ]
   const [loading, setLoading] = useState(!initialSpecialists)
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -221,16 +231,11 @@ export default function HomeClient({
             </span>
           </div>
           <nav aria-label="Разделы сайта" className="relative grid grid-cols-2 md:flex md:flex-wrap md:justify-center gap-2.5 md:gap-3">
-            {[
-              { href: '#catalog', label: '👥 Каталог' },
-              { href: '/tenders', label: '⚡ Тендеры' },
-              { href: '/prokonkurs', label: '🎲 ProKonkurs' },
-              { href: '/courses', label: '🎓 Обучение' },
-            ].map((b) => (
+            {sectionButtons.map((b, i) => (
               <Link
                 key={b.href}
                 href={b.href}
-                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg"
+                className={`${i === sectionButtons.length - 1 && sectionButtons.length % 2 ? 'col-span-2 ' : ''}flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg`}
               >
                 {b.label}
               </Link>

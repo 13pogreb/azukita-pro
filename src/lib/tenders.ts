@@ -4,6 +4,8 @@
 export const TENDER_MIN_SHARE = 0.65
 export const TENDER_MIN_BUDGET = 100
 export const TENDER_COMMISSION_PERCENT = 10
+// Сколько тендеров клиент может держать открытыми одновременно (то же правило в базе)
+export const MAX_OPEN_TENDERS = 5
 
 export function minPriceFor(budget: number) {
   return Math.ceil(budget * TENDER_MIN_SHARE)

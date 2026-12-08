@@ -8,6 +8,7 @@ import Footer from '@/components/Footer'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
 import {
+  MAX_OPEN_TENDERS,
   TENDER_LOCATIONS,
   TENDER_MIN_BUDGET,
   TENDER_STATUS_LABELS,
@@ -105,7 +106,8 @@ export default function TendersPage() {
 
   // Форма создания
   const [showForm, setShowForm] = useState(false)
-  const [category, setCategory] = useState('')
+  // Можно выбрать сразу несколько категорий: на каждую создаётся свой тендер
+  const [categories, setCategories] = useState<string[]>([])
   const [eventDate, setEventDate] = useState('')
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
@@ -121,6 +123,15 @@ export default function TendersPage() {
   const isSpecialist = me?.role === 'specialist'
   const myCategories = parseCategories(me?.category)
 
+  // Сколько тендеров только что создано за раз (/tenders?created=3)
+  const [justCreated, setJustCreated] = useState(0)
+  useEffect(() => {
+    const n = Number(new URLSearchParams(window.location.search).get('created'))
+    if (!n) return
+    const timer = setTimeout(() => setJustCreated(n), 0)
+    return () => clearTimeout(timer)
+  }, [])
+
   // Поля из планера праздника: /tenders?category=Фотограф&date=2027-02-12&location=Alicante&budget=2500&desc=...
   const [prefilled, setPrefilled] = useState(false)
   useEffect(() => {
@@ -128,7 +139,7 @@ export default function TendersPage() {
     const cat = q.get('category')
     if (!cat && !q.get('desc')) return
     const timer = setTimeout(() => {
-      if (cat && SPECIALIST_CATEGORIES.some((c) => c.value === cat)) setCategory(cat)
+      if (cat && SPECIALIST_CATEGORIES.some((c) => c.value === cat)) setCategories([cat])
       const d = q.get('date')
       if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= todayIso()) setEventDate(d)
       const loc = q.get('location')
@@ -224,10 +235,26 @@ export default function TendersPage() {
   const budgetNum = Number(budget.replace(',', '.'))
   const budgetValid = Number.isFinite(budgetNum) && budgetNum >= TENDER_MIN_BUDGET
 
+  // Открытых тендеров одновременно не больше 5 (то же правило в базе)
+  const openMine = mine.filter((t) => effectiveStatus(t) === 'open').length
+  const maxCategories = Math.max(1, MAX_OPEN_TENDERS - openMine)
+  const toggleCategory = (value: string) => {
+    setFormError('')
+    if (categories.includes(value)) return setCategories(categories.filter((c) => c !== value))
+    if (categories.length >= maxCategories) {
+      return setFormError(
+        openMine > 0
+          ? `Сейчас можно выбрать не больше ${maxCategories}: одновременно открыто до ${MAX_OPEN_TENDERS} тендеров, у вас уже ${openMine}.`
+          : `Можно выбрать не больше ${MAX_OPEN_TENDERS} специалистов за раз.`
+      )
+    }
+    setCategories([...categories, value])
+  }
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    if (!category) return setFormError('Выберите, какой специалист нужен')
+    if (!categories.length) return setFormError('Выберите, какой специалист нужен')
     if (!eventDate || eventDate < todayIso()) return setFormError('Укажите дату мероприятия (не раньше сегодняшней)')
     if (!location.trim()) return setFormError('Укажите город или место')
     if (description.trim().length < 10) return setFormError('Опишите задачу хотя бы парой предложений')
@@ -236,35 +263,65 @@ export default function TendersPage() {
     if (clientPhone.replace(/\D/g, '').length < 6) return setFormError('Укажите телефон для связи')
 
     setSaving(true)
-    const { data, error } = await supabase.rpc('quick_tender_create', {
-      p_category: category,
-      p_event_date: eventDate,
-      p_location: location.trim(),
-      p_description: description.trim(),
-      p_budget: budgetNum,
-      p_client_name: clientName.trim(),
-      p_client_phone: clientPhone.trim(),
-    })
-    if (error || !data) {
-      setSaving(false)
-      setFormError(tenderError(error))
-      return
-    }
     try {
       window.localStorage.setItem('azukita_tender_phone', clientPhone.trim())
     } catch {
       // не критично
     }
-    if (proOnly && currentUser?.is_admin) {
-      const { error: flagError } = await supabase.rpc('admin_set_tender_pro_only', { p_tender_id: data, p_pro_only: true })
-      if (flagError) {
-        setSaving(false)
-        setFormError('Тендер создан, но не получилось сделать его закрытым. Проверьте, что запущен supabase/top-pro-club.sql.')
-        return
+    // На каждую выбранную категорию — отдельный тендер: у каждого свой победитель
+    const created: string[] = []
+    let failure = ''
+    for (const cat of categories) {
+      const { data, error } = await supabase.rpc('quick_tender_create', {
+        p_category: cat,
+        p_event_date: eventDate,
+        p_location: location.trim(),
+        p_description: description.trim(),
+        p_budget: budgetNum,
+        p_client_name: clientName.trim(),
+        p_client_phone: clientPhone.trim(),
+      })
+      if (error || !data) {
+        failure = `«${categoryLabel(cat)}»: ${tenderError(error)}`
+        break
       }
+      const id = data as string
+      if (proOnly && currentUser?.is_admin) {
+        const { error: flagError } = await supabase.rpc('admin_set_tender_pro_only', { p_tender_id: id, p_pro_only: true })
+        if (flagError) {
+          failure = 'Тендер создан, но не получилось сделать его закрытым. Проверьте, что запущен supabase/top-pro-club.sql.'
+          created.push(id)
+          notifyTender(id, 'new_tender')
+          break
+        }
+      }
+      created.push(id)
+      notifyTender(id, 'new_tender')
     }
-    notifyTender(data as string, 'new_tender')
-    router.push(`/tenders/${data}?created=1`)
+
+    if (!failure) {
+      if (created.length === 1) router.push(`/tenders/${created[0]}?created=1`)
+      // Полная перезагрузка, чтобы список «Мои тендеры» подтянул все новые тендеры
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      else window.location.assign(`/tenders?created=${created.length}`)
+      return
+    }
+    setSaving(false)
+    if (!created.length) {
+      setFormError(failure)
+      return
+    }
+    // Часть тендеров создана: показываем их в списке, в форме оставляем остальные категории
+    setCategories((prev) => prev.slice(created.length))
+    setFormError(`Опубликовано тендеров: ${created.length}. Остальные не получилось: ${failure}`)
+    if (me) {
+      const { data: fresh } = await supabase
+        .from('quick_tenders')
+        .select('*')
+        .eq('client_id', me.id)
+        .order('created_at', { ascending: false })
+      if (fresh) setMine(fresh as Tender[])
+    }
   }
 
   const visibleFeed = feed.filter((t) => feedCategory === 'Все' || t.category === feedCategory)
@@ -434,6 +491,12 @@ export default function TendersPage() {
 
             {tab === 'mine' && (
               <section className="space-y-6">
+                {justCreated > 1 && (
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-5 py-4 text-sm text-emerald-200">
+                    ✅ Опубликовано тендеров: {justCreated}. Специалисты каждого направления уже получили уведомление. Предложения
+                    появятся в карточках ниже.
+                  </div>
+                )}
                 {!showForm ? (
                   <button
                     type="button"
@@ -467,14 +530,19 @@ export default function TendersPage() {
 
                     <div>
                       <span className={labelCls}>Кто нужен</span>
+                      <p className="text-xs text-zinc-500 -mt-1 mb-3">
+                        Можно выбрать сразу несколько: например, ведущего, фотографа и диджея. Каждому направлению уйдёт
+                        отдельный тендер, и вы выберете исполнителя в каждом.
+                      </p>
                       <div className="flex flex-wrap gap-2">
                         {SPECIALIST_CATEGORIES.map((c) => (
                           <button
                             key={c.value}
                             type="button"
-                            onClick={() => setCategory(c.value)}
+                            aria-pressed={categories.includes(c.value)}
+                            onClick={() => toggleCategory(c.value)}
                             className={`px-4 py-2.5 rounded-full border text-xs transition ${
-                              category === c.value
+                              categories.includes(c.value)
                                 ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500'
                                 : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-amber-500/50'
                             }`}
@@ -595,7 +663,11 @@ export default function TendersPage() {
                       disabled={saving}
                       className="w-full py-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
                     >
-                      {saving ? 'Публикуем...' : 'Запустить тендер'}
+                      {saving
+                        ? 'Публикуем...'
+                        : categories.length > 1
+                          ? `Запустить ${categories.length} ${categories.length < 5 ? 'тендера' : 'тендеров'}`
+                          : 'Запустить тендер'}
                     </button>
                   </form>
                 )}

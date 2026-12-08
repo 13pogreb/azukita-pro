@@ -419,7 +419,7 @@ export default function AdminPage() {
               Тендеры
             </Link>
             <Link href="/admin/prokonkurs" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
-              ProKonkurs и Обучение
+              ProKonkurs и курсы
             </Link>
             <Link href="/admin/promotion" className="px-5 py-2.5 bg-zinc-900 border border-fuchsia-500/40 hover:border-fuchsia-500 rounded-full text-xs uppercase tracking-wider text-fuchsia-200 transition">
               Продвижение{marketerPending > 0 ? ` · ${marketerPending} на проверке` : ''}
