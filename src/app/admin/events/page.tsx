@@ -3,7 +3,7 @@
 // Админка → «Афиша / Импорт мероприятий». Все действия идут через /api/admin/events,
 // где сервер заново проверяет, что пользователь — администратор.
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import {
   CATEGORY_VALUES,
@@ -133,6 +133,8 @@ export default function AdminEventsPage() {
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
   const [origin, setOrigin] = useState('')
+  const [city, setCity] = useState('')
+  const requestVersion = useRef(0)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<AdminEvent | 'new' | null>(null)
   const [message, setMessage] = useState('')
@@ -151,16 +153,18 @@ export default function AdminEventsPage() {
 
   const loadEvents = useCallback(async () => {
     if (tab !== 'moderation' && tab !== 'approved' && tab !== 'hidden') return
+    const version = ++requestVersion.current
     const p = new URLSearchParams({ view: tab, page: String(page) })
+    if (city) p.set('city', city)
     if (q.trim()) p.set('q', q.trim())
     if (origin) p.set('origin', origin)
     const res = await fetch(`/api/admin/events?${p}`)
     const json = await res.json().catch(() => null)
-    if (!res.ok) return
+    if (!res.ok || version !== requestVersion.current) return
     setEvents(json.events || [])
     setTotal(json.total || 0)
     setSelected(new Set())
-  }, [tab, page, q, origin])
+  }, [tab, page, q, origin, city])
 
   useEffect(() => {
     if (user?.is_admin) void Promise.resolve().then(loadMeta)
@@ -278,6 +282,10 @@ export default function AdminEventsPage() {
                 placeholder="Поиск по названию"
                 className={`${input} md:max-w-xs`}
               />
+              <select aria-label="Город" value={city} onChange={(e) => { requestVersion.current++; setCity(e.target.value); setPage(1); setSelected(new Set()); setEvents([]); setTotal(0) }} className={`${input} md:max-w-[220px]`}>
+                <option value="">Все города</option>
+                {[...new Set(['Torrevieja', ...EVENT_CITIES.map(c => c.name), ...(meta?.settings.cities || []), ...(meta?.sources.map(s => s.default_city).filter((c): c is string => Boolean(c)) || [])])].map(c => <option key={c} value={c}>{cityRu(c)}</option>)}
+              </select>
               <select value={origin} onChange={(e) => { setOrigin(e.target.value); setPage(1) }} className={`${input} md:max-w-[220px]`}>
                 <option value="">Все источники</option>
                 <option value="import">Найдено автоматически</option>
@@ -326,6 +334,7 @@ export default function AdminEventsPage() {
             </div>
 
             <div className="divide-y divide-zinc-800/70 rounded-3xl border border-zinc-800 bg-zinc-900/40">
+              {city && <p className="text-xs text-zinc-400 px-4 pt-3">{cityRu(city)} · Найдено: {total}</p>}
               {events.length === 0 && <p className="p-6 text-sm text-zinc-500 text-center">Пусто</p>}
               {events.map((e) => (
                 <div key={e.id} className="p-4 grid md:grid-cols-[auto_1fr_auto] gap-3 items-start">
