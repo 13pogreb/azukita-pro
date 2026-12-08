@@ -41,6 +41,26 @@ export const EVENT_CATEGORIES: { value: EventCategory; label: string; emoji: str
   { value: 'other', label: 'Другие события', emoji: '✨', tag: 'афиша' },
 ]
 export const CATEGORY_VALUES = EVENT_CATEGORIES.map((c) => c.value)
+
+// Фирменные цвета обложек по категориям (для событий без своей афиши): [фон 1, фон 2, акцент]
+export const CATEGORY_COVERS: Record<EventCategory, [string, string, string]> = {
+  concerts: ['#3b0764', '#0a0a0a', '#c084fc'],
+  festivals: ['#7c2d12', '#0a0a0a', '#fb923c'],
+  parties: ['#831843', '#0a0a0a', '#f472b6'],
+  theatre: ['#7f1d1d', '#0a0a0a', '#f87171'],
+  standup: ['#713f12', '#0a0a0a', '#facc15'],
+  kids: ['#065f46', '#0a0a0a', '#6ee7b7'],
+  exhibitions: ['#1e3a8a', '#0a0a0a', '#93c5fd'],
+  fairs: ['#78350f', '#0a0a0a', '#fbbf24'],
+  sport: ['#14532d', '#0a0a0a', '#4ade80'],
+  quiz: ['#312e81', '#0a0a0a', '#a5b4fc'],
+  workshops: ['#134e4a', '#0a0a0a', '#5eead4'],
+  food: ['#7c2d12', '#0a0a0a', '#fdba74'],
+  networking: ['#0c4a6e', '#0a0a0a', '#7dd3fc'],
+  free_city: ['#3f3f46', '#0a0a0a', '#fcd34d'],
+  other: ['#3b2f12', '#0a0a0a', '#f59e0b'],
+}
+export const categoryCover = (v: string | null | undefined) => CATEGORY_COVERS[(isEventCategory(v) ? v : 'other') as EventCategory]
 export const isEventCategory = (v: unknown): v is EventCategory =>
   typeof v === 'string' && (CATEGORY_VALUES as string[]).includes(v)
 export const categoryInfo = (v: string | null | undefined) =>

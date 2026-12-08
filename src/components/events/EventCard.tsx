@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import EventCover from './EventCover'
 import {
   EVENT_STATUS_LABELS,
   categoryInfo,
@@ -30,11 +31,11 @@ export default function EventCard({ event }: { event: PublicEvent }) {
             className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-6xl opacity-60 select-none">{cat.emoji}</div>
+          <EventCover category={event.category} city={event.city} />
         )}
-        <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur text-[10px] uppercase tracking-wider text-amber-200">
+        {event.image_url && <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur text-[10px] uppercase tracking-wider text-amber-200">
           {cat.emoji} {cat.label}
-        </span>
+        </span>}
         {event.is_free && (
           <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-500/90 text-[10px] uppercase tracking-wider text-zinc-950 font-bold">
             Бесплатно

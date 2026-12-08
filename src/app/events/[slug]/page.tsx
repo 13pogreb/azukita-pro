@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import Footer from '@/components/Footer'
 import EventCard from '@/components/events/EventCard'
 import ShareEvent from '@/components/events/ShareEvent'
+import EventCover from '@/components/events/EventCover'
 import { getMoreEvents, getPublicEvent } from '@/lib/server/events/publicEvents'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
@@ -42,9 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `${e.title} | ${EVENTS_TITLE}`,
       description,
       url: eventPath(e.slug),
-      images: e.image_url ? [{ url: e.image_url }] : undefined,
     },
-    twitter: { card: e.image_url ? 'summary_large_image' : 'summary', title: e.title, description },
+    twitter: { card: 'summary_large_image', title: e.title, description },
   }
 }
 
@@ -67,7 +67,7 @@ function StructuredData({ e }: { e: PublicEvent }) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     url: `${SITE_URL}${eventPath(e.slug)}`,
     description: e.summary_ru ? truncate(e.summary_ru, 300) : undefined,
-    image: e.image_url ? [e.image_url] : undefined,
+    image: [e.image_url || `${SITE_URL}${eventPath(e.slug)}/opengraph-image`],
     location: {
       '@type': 'Place',
       name: e.venue_name || cityRu(e.city),
@@ -120,7 +120,7 @@ async function EventContent({ params }: Props) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={e.image_url} alt={e.title} referrerPolicy="no-referrer" decoding="async" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-8xl opacity-60">{cat.emoji}</div>
+              <EventCover category={e.category} city={e.city} size="large" />
             )}
           </div>
           {e.image_credit && <p className="text-[10px] text-zinc-600 -mt-4">Фото: {e.image_credit}</p>}

@@ -30,6 +30,8 @@ export type PublishAction = 'post' | 'edit'
 const MAX_ATTEMPTS = 5
 const STUCK_MS = 15 * 60 * 1000
 const PAUSE_BETWEEN_POSTS_MS = 1500
+const TEASER = 220
+export const MORE_BUTTON = '👉 Смотреть подробнее'
 
 export function telegramTarget(): { chat: string; test: boolean } | null {
   if (!process.env.TELEGRAM_BOT_TOKEN) return null
@@ -58,6 +60,13 @@ export function eventUrlWithUtm(slug: string) {
 
 type EventForPost = PublicEvent & { moderation_status: string }
 
+/** Адрес фирменной карточки события (картинка генерируется сайтом). */
+export function brandedCardUrl(slug: string, version?: string) {
+  const u = new URL(`${eventPath(slug)}/opengraph-image`, SITE_URL)
+  if (version) u.searchParams.set('v', String(new Date(version).getTime() || ''))
+  return u.toString()
+}
+
 /** Текст поста (HTML для Telegram). limit — 1024 для подписи к фото, 4096 для сообщения. */
 export function buildPostText(e: EventForPost, limit: number) {
   const cat = categoryInfo(e.category)
@@ -73,7 +82,9 @@ export function buildPostText(e: EventForPost, limit: number) {
   lines.push(`🎟 ${esc(formatEventPrice(e))}`)
   const tags = [hashtag(cityRu(e.city)), hashtag(cat.tag), '#ДавайСходим'].filter(Boolean).join(' ')
   const head = lines.join('\n')
+  // В канале — только «кусочек»: остальное на сайте по кнопке
   let summary = (e.summary_ru || '').trim()
+  if (summary.length > TEASER) summary = summary.slice(0, TEASER).replace(/\s+\S*$/, '') + '…'
   const footer = (e.origin === 'import' ? '\n\nℹ️ Мероприятие из открытого источника, AZUKITA PRO не организатор.' : '') + `\n\n${tags}`
   const room = limit - head.length - footer.length - 4
   if (summary && room > 40) {
@@ -227,7 +238,9 @@ async function runJob(db: Db, job: QueueRow, chat: string): Promise<'posted' | '
     return 'skipped'
   }
   const e = ev as EventForPost & { tg_message_id: number | null; tg_has_photo: boolean | null; tg_chat: string | null }
-  const keyboard = { inline_keyboard: [[{ text: 'Подробнее', url: eventUrlWithUtm(e.slug) }]] }
+  const keyboard = { inline_keyboard: [[{ text: MORE_BUTTON, url: eventUrlWithUtm(e.slug) }]] }
+  // Своя афиша события или фирменная карточка «Давай сходим?»
+  const photo = e.image_url || brandedCardUrl(e.slug, e.updated_at)
 
   if (job.action === 'post') {
     if (e.tg_message_id) {
@@ -239,16 +252,11 @@ async function runJob(db: Db, job: QueueRow, chat: string): Promise<'posted' | '
       await db.from('events').update({ tg_status: 'skipped' }).eq('id', e.id).is('tg_message_id', null)
       return 'skipped'
     }
-    let res: TgResult<{ message_id: number }>
-    let withPhoto = Boolean(e.image_url)
-    if (withPhoto) {
-      res = await tg('sendPhoto', { chat_id: chat, photo: e.image_url, caption: buildPostText(e, 1024), parse_mode: 'HTML', reply_markup: keyboard })
-      // Telegram не смог скачать картинку — отправляем без неё
-      if (!res.ok && res.error_code === 400 && /photo|image|url|file|wrong type/i.test(res.description || '')) {
-        withPhoto = false
-        res = await tg('sendMessage', { chat_id: chat, text: buildPostText(e, 4096), parse_mode: 'HTML', reply_markup: keyboard, link_preview_options: { is_disabled: true } })
-      }
-    } else {
+    let withPhoto = true
+    let res = await tg<{ message_id: number }>('sendPhoto', { chat_id: chat, photo, caption: buildPostText(e, 1024), parse_mode: 'HTML', reply_markup: keyboard })
+    // Telegram не смог скачать картинку — отправляем без неё
+    if (!res.ok && res.error_code === 400 && /photo|image|url|file|wrong type/i.test(res.description || '')) {
+      withPhoto = false
       res = await tg('sendMessage', { chat_id: chat, text: buildPostText(e, 4096), parse_mode: 'HTML', reply_markup: keyboard, link_preview_options: { is_disabled: true } })
     }
     if (res.ok && res.result?.message_id) {
@@ -283,7 +291,10 @@ async function runJob(db: Db, job: QueueRow, chat: string): Promise<'posted' | '
     await finishJob(db, job.id, 'cancelled', 'Пост ещё не опубликован')
     return 'skipped'
   }
-  const res = e.tg_has_photo
+  const res = e.tg_has_photo && !e.image_url
+    ? // Фирменная карточка содержит дату и статус — обновляем и картинку
+      await tg('editMessageMedia', { chat_id: e.tg_chat, message_id: e.tg_message_id, media: { type: 'photo', media: photo, caption: buildPostText(e, 1024), parse_mode: 'HTML' }, reply_markup: keyboard })
+    : e.tg_has_photo
     ? await tg('editMessageCaption', { chat_id: e.tg_chat, message_id: e.tg_message_id, caption: buildPostText(e, 1024), parse_mode: 'HTML', reply_markup: keyboard })
     : await tg('editMessageText', { chat_id: e.tg_chat, message_id: e.tg_message_id, text: buildPostText(e, 4096), parse_mode: 'HTML', reply_markup: keyboard, link_preview_options: { is_disabled: true } })
   if (res.ok || /not modified/i.test(res.description || '')) {

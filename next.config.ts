@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/opengraph-image': ['./src/lib/og/*.woff'],
     '/specialist/[id]/opengraph-image': ['./src/lib/og/*.woff'],
+    '/events/[slug]/opengraph-image': ['./src/lib/og/*.woff'],
   },
   // Service worker всегда свежий: иначе телефоны могут неделями держать старую версию
   async headers() {
