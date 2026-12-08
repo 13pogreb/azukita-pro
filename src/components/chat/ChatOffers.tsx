@@ -61,9 +61,10 @@ export default function ChatOffers({ request, userId }: { request: ChatRequest; 
   const accept = async (id: string) => {
     setBusy(true); setError('')
     try {
-      const { error } = await getSupabase().rpc('accept_offer', { p_offer: id })
-      if (error) throw error
-      setOffers(await load())
+      const res = await fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offerId: id }) })
+      const data = await res.json()
+      if (!res.ok || !data.url) { setError(data.error || 'Не удалось открыть оплату.'); return }
+      window.location.assign(data.url)
     } catch { setError('Не удалось подтвердить предложение. Возможно, оно изменилось.') }
     finally { setBusy(false) }
   }
@@ -80,8 +81,9 @@ export default function ChatOffers({ request, userId }: { request: ChatRequest; 
           <p className="whitespace-pre-wrap break-words"><strong>Бронь специалиста:</strong> {o.deposit_note}</p>
           <p className="whitespace-pre-wrap break-words"><strong>Условия отмены:</strong> {o.cancellation_terms}</p>
           <p className="text-amber-300">Сервисный сбор: {euro(o.fee_amount)}</p>
-          {client && !closed && o.status === 'sent' && <button type="button" className={button} disabled={busy} onClick={() => { if (confirm('Подтвердить предложение? Онлайн-оплата пока недоступна; деньги не будут списаны.')) void accept(o.id) }}>Подтвердить и оплатить сбор</button>}
-          {o.status === 'accepted' && <p className="text-zinc-400">Предложение подтверждено. Онлайн-оплата пока недоступна; сбор не оплачен.</p>}
+          {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <button type="button" className={button} disabled={busy} onClick={() => void accept(o.id)}>{busy ? 'Открываем оплату…' : o.status === 'sent' ? 'Подтвердить и оплатить сбор' : 'Оплатить сбор'}</button>}
+          {o.status === 'paid' && client && <p className="text-emerald-300">Сбор оплачен. Остаток {euro(Math.max(0, Number(o.price) - Number(o.fee_amount)))} вы платите специалисту напрямую.</p>}
+          {o.status === 'accepted' && <p className="text-zinc-400">Предложение подтверждено. Сбор ещё не оплачен.</p>}
         </article>
       ))}
       {specialist && request.client_id && !closed && (!active || active.status === 'sent') && (
