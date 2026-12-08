@@ -149,7 +149,7 @@ export default function MyProKonkurs() {
       category: p.category,
       format: p.format,
       city: p.city || '',
-      price: String(p.price),
+      price: p.kind === 'course' && Number(p.price) < 0.01 ? '' : String(p.price),
       short_description: p.short_description || '',
       description: p.description || '',
       preview_image_url: p.preview_image_url || '',
@@ -422,8 +422,11 @@ export default function MyProKonkurs() {
                   </Link>
                   <div className="text-xs text-zinc-500 mt-1">
                     {p.category} · {p.format}
-                    {p.city ? ` · ${p.city}` : ''} · {formatPrice(p.price, p.currency)} · {p.is_active ? 'в каталоге' : 'скрыт'}
+                    {p.city ? ` · ${p.city}` : ''} · {p.kind === 'course' && Number(p.price) < 0.01 ? 'Требуется указать цену · скрыт из каталога' : `${formatPrice(p.price, p.currency)} · ${p.is_active ? 'в каталоге' : 'скрыт'}`}
                   </div>
+                  {p.kind === 'course' && Number(p.price) < 0.01 && (
+                    <p className="mt-3 text-sm text-amber-300">Стоимость курса — обязательное условие публикации на AZUKITA PRO. Без неё сервис не может рассчитать комиссию 10%. Укажите фактическую стоимость обучения и повторно опубликуйте курс.</p>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -431,11 +434,12 @@ export default function MyProKonkurs() {
                     onClick={() => editProduct(p)}
                     className="px-4 py-2 rounded-full border border-zinc-700 text-[10px] uppercase tracking-widest text-zinc-300 hover:border-amber-500/50"
                   >
-                    Изменить
+                    {p.kind === 'course' && Number(p.price) < 0.01 ? 'Указать цену' : 'Изменить'}
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleActive(p)}
+                    disabled={!p.is_active && p.kind === 'course' && Number(p.price) < 0.01}
                     className="px-4 py-2 rounded-full border border-zinc-700 text-[10px] uppercase tracking-widest text-zinc-300 hover:border-amber-500/50"
                   >
                     {p.is_active ? 'Скрыть' : 'Показать'}
