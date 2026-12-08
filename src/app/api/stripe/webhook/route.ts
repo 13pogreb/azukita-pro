@@ -2,6 +2,11 @@ import { adminDb } from '@/lib/server/telegram'
 import { verifyStripeSignature, type StripeSession } from '@/lib/server/stripe'
 
 export async function POST(request: Request) {
+  // Production payments require a separate explicit activation and a live key.
+  if (process.env.VERCEL_ENV === 'production' && (process.env.STRIPE_LIVE_ENABLED !== 'true' || !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || '')))
+    return Response.json({ error: 'Оплата пока не активирована.' }, { status: 503 })
+  if (process.env.VERCEL_ENV === 'preview' && !/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY || ''))
+    return Response.json({ error: 'Тестовая оплата не настроена.' }, { status: 503 })
   const secret = process.env.STRIPE_WEBHOOK_SECRET
   if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.STRIPE_SECRET_KEY)
     return Response.json({ error: 'not_configured' }, { status: 503 })
