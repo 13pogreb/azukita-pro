@@ -4,6 +4,7 @@ import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import OptimizedPhoto from '@/components/OptimizedPhoto'
 import { geographyLabel, type Geography } from '@/lib/geography'
 import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
@@ -305,7 +306,7 @@ export default function SpecialistClient({
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
             {specialist.avatar_url ? (
-              <img
+              <OptimizedPhoto width={320} height={320} sizes="160px" loading="eager"
                 src={specialist.avatar_url}
                 decoding="async"
                 alt={specialist.full_name || 'Специалист'}
@@ -421,7 +422,7 @@ export default function SpecialistClient({
                     key={`${img}-${idx}`}
                     className="rounded-2xl overflow-hidden border border-zinc-800 aspect-square bg-zinc-950"
                   >
-                    <img
+                    <OptimizedPhoto width={640} height={640} sizes="(max-width: 640px) 50vw, 320px"
                       src={img}
                       loading="lazy" decoding="async"
                       alt={`Portfolio ${idx + 1}`}
