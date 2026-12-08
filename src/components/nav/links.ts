@@ -15,7 +15,7 @@ export const canSeeProKonkurs = (u: CurrentUser | null) => u?.role === 'speciali
 export function mainLinks(u: CurrentUser | null): NavLink[] {
   return [
     { href: '/#catalog', label: 'Каталог', icon: '👥' },
-    { href: '/tenders', label: 'Тендеры', icon: '⚡' },
+    { href: '/tenders', label: 'Быстрый тендер', icon: '⚡' },
     ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs', label: 'ProKonkurs', icon: '🎲' }] : []),
     { href: '/courses', label: COURSES_LABEL, icon: '🎓' },
   ]
@@ -48,7 +48,7 @@ export type SpecialistTab = (typeof SPECIALIST_TABS)[number]
 
 const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
   {
-    href: '/tenders',
+    href: isSpecialist(u) ? '/tenders?view=feed' : '/tenders',
     label: isSpecialist(u) ? 'Лента тендеров' : 'Мои тендеры',
     short: 'Тендеры',
     icon: '⚡',
@@ -184,6 +184,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
 }
 
 export function isActive(pathname: string, link: NavLink) {
+  if (link.href === '/tenders?view=feed') return pathname === '/tenders' || pathname.startsWith('/tenders/')
   if (link.href === '/#catalog') return pathname === '/' || pathname.startsWith('/specialist')
   if (link.exact) return pathname === link.href
   // «Мои курсы» и «Мои товары» не подсвечивают общий раздел, и наоборот
