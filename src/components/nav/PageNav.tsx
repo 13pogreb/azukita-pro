@@ -26,7 +26,8 @@ export default function PageNav() {
 
   // «Назад» показываем на внутренних страницах (глубже одного уровня)
   const parent = [...crumbs].reverse().find((c, i) => i > 0 && c.href)
-  const showBack = crumbs.length >= 3 && parent
+  const cabinetExternal = user?.role === 'specialist' && ['/tenders', '/planner', '/rules'].some(p => pathname === p || pathname.startsWith(p + '/'))
+  const showBack = !cabinetExternal && crumbs.length >= 3 && parent
 
   const goBack = () => {
     if (visited > 1) router.back()
@@ -35,6 +36,7 @@ export default function PageNav() {
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 md:px-8 pt-4 md:pt-5 flex items-center gap-3 min-w-0">
+      {cabinetExternal && <Link href="/dashboard" className="shrink-0 rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-amber-200 hover:border-amber-500/60">← В кабинет</Link>}
       {showBack && (
         <button
           type="button"
