@@ -1,7 +1,6 @@
 import { calculate, configured, money, origin, ownerAllowed, purpose } from '@/lib/server/owner-pay'
 import { stripeSession } from '@/lib/server/stripe'
 
-export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
 function json(data: unknown, status = 200) { return Response.json(data, { status, headers }) }
 type Session = Awaited<ReturnType<typeof stripeSession>> & { created: number; expires_at: number }
