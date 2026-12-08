@@ -4,9 +4,9 @@
 // Текущий раздел подсвечен янтарным. У раздела с подразделами (CRM, Продвижение, PRO-клуб)
 // подразделы показываются, когда раздел открыт.
 import Link from 'next/link'
-import { usePathname, useSearchParams, useRouter } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useCurrentUser } from '@/lib/useCurrentUser'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { cabinetLinks, isCabinetLinkActive, type CabinetLink } from './links'
 
 // Рамка кабинета: меню слева (телефон — сверху) и содержимое страницы справа.
@@ -24,7 +24,7 @@ export default function CabinetShell({ children }: { children: React.ReactNode }
 function CabinetNav() {
   const pathname = usePathname() || '/'
   const tab = useSearchParams().get('tab')
-  const router = useRouter()
+  const [expanded, setExpanded] = useState(false)
   const { loading, user } = useCurrentUser()
   const stripRef = useRef<HTMLDivElement>(null)
 
@@ -37,6 +37,10 @@ function CabinetNav() {
   const groupActive = (l: CabinetLink) =>
     selfActive(l) || Boolean(l.children?.some((c) => isCabinetLinkActive(pathname, tab, c)))
   const current = links.find(groupActive)
+  const primary = links.filter(l => ['overview', 'requests', 'clients', 'profile'].includes(l.tab || '') || l.href === '/tenders?view=feed')
+  const secondary = links.filter(l => !primary.includes(l))
+  const secondaryActive = secondary.some(groupActive)
+  useEffect(() => { setExpanded(false) }, [pathname, tab])
 
   // На телефоне прокручиваем полоску так, чтобы открытый раздел был виден
   useEffect(() => {
@@ -101,7 +105,27 @@ function CabinetNav() {
         className="lg:hidden sticky top-14 md:top-16 z-30 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800"
       >
         {user?.role === 'specialist' ? (
-          <div className="px-4 py-2 flex items-center gap-3"><label htmlFor="cabinet-section" className="text-xs text-zinc-400">Раздел</label><select id="cabinet-section" value={current?.href || '/dashboard'} onChange={e => router.push(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-sm text-amber-200">{links.map(l => <option key={l.href} value={l.href}>{l.label}</option>)}</select></div>
+          <div className="px-3 py-3 space-y-3">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {primary.map(l => {
+                const active = groupActive(l)
+                const icon = l.tab === 'overview' ? 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' : l.tab === 'requests' ? 'M21 11a8 8 0 0 1-8 8H5l-3 3v-9a9 9 0 0 1 19-2z M7 10h10 M7 14h7' : l.tab === 'clients' ? 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8' : l.tab === 'profile' ? 'M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2 M12 8a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7' : 'M13 2 3 14h8l-1 8 11-12h-8z'
+                return <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={`min-w-0 flex flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-3 text-xs font-medium transition ${active ? 'border-amber-500 bg-amber-500/15 text-amber-300' : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-amber-500/50'}`}>
+                  <svg aria-hidden="true" className="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={icon}/></svg>
+                  <span>{l.tab === 'clients' ? 'CRM' : l.short}</span>
+                </Link>
+              })}
+              <button type="button" aria-expanded={expanded} aria-controls="cabinet-extra" onClick={() => setExpanded(v => !v)} className={`min-w-0 flex flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-3 text-xs font-medium ${expanded || secondaryActive ? 'border-amber-500 bg-amber-500/15 text-amber-300' : 'border-zinc-800 bg-zinc-900 text-zinc-200'}`}>
+                <svg aria-hidden="true" className="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>
+                Все разделы
+              </button>
+            </div>
+            {expanded && <div id="cabinet-extra" className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-800 p-2">
+              {secondary.map(l => <Link key={l.href} href={l.href} aria-current={groupActive(l) ? 'page' : undefined} className={`rounded-lg px-3 py-3 text-sm ${groupActive(l) ? 'bg-amber-500/15 text-amber-300' : 'bg-zinc-900 text-zinc-200'}`}>{l.label}</Link>)}
+              <Link href="/dashboard?tab=packages" className="rounded-lg bg-zinc-900 px-3 py-3 text-sm text-zinc-200">Пакеты услуг</Link>
+              <Link href="/rules?tab=specialists" className="rounded-lg bg-zinc-900 px-3 py-3 text-sm text-zinc-200">Правила и помощь</Link>
+            </div>}
+          </div>
         ) : <div ref={stripRef} className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 py-2">
           {links.map((l) => {
             const active = groupActive(l)
