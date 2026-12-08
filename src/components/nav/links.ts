@@ -16,6 +16,7 @@ export function mainLinks(u: CurrentUser | null): NavLink[] {
   return [
     { href: '/#catalog', label: 'Каталог', icon: '👥' },
     { href: '/tenders', label: 'Быстрый тендер', icon: '⚡' },
+    { href: '/events', label: 'Афиша', icon: '🎟' },
     ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs', label: 'ProKonkurs', icon: '🎲' }] : []),
     { href: '/courses', label: COURSES_LABEL, icon: '🎓' },
   ]
@@ -232,6 +233,10 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
     }
     case 'planner':
       return [home, { label: 'Планер праздника' }]
+    case 'events':
+      if (b === 'new') return [home, { label: 'Афиша', href: '/events' }, { label: 'Добавить мероприятие' }]
+      if (b) return [home, { label: 'Афиша', href: '/events' }, { label: 'Мероприятие' }]
+      return [home, { label: 'Афиша' }]
     case 'rules':
       return [home, { label: 'Правила' }]
     case 'pro':
@@ -245,6 +250,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       if (b === 'referrals') return [home, admin, { label: 'Реферальные ссылки' }]
       if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и курсы' }]
       if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
+      if (b === 'events') return [home, admin, { label: 'Афиша / Импорт' }]
       return [home, { label: 'Админка' }]
     }
     default:
