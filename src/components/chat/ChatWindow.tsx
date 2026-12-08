@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { statusLabel } from '@/lib/requestStatus'
+import ChatOffers from './ChatOffers'
 
 export interface ChatMessage {
   id: string
@@ -434,6 +435,7 @@ export default function ChatWindow({
               )
             })
           )}
+          <ChatOffers key={request.id} request={request} userId={userId} />
         </div>
 
         {/* Кнопка «новые сообщения», если человек листает старую переписку */}
