@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // Отдельные бакеты для каждого типа картинок, чтобы они никогда не пересекались
-export type ImageBucket = 'avatars' | 'portfolio' | 'promos'
+export type ImageBucket = 'avatars' | 'portfolio' | 'promos' | 'events'
 
 function resolveExtension(file: File): string {
   const parts = file.name.split('.')
@@ -60,7 +60,7 @@ export async function uploadImage(
   originalFile: File,
   folder?: string
 ): Promise<string> {
-  const file = bucket === 'avatars' ? await toJpeg(originalFile, 512, 0.86) : bucket === 'portfolio' ? await toJpeg(originalFile, 1600, 0.84) : await toBrowserFriendly(originalFile)
+  const file = bucket === 'avatars' ? await toJpeg(originalFile, 512, 0.86) : bucket === 'portfolio' ? await toJpeg(originalFile, 1600, 0.84) : bucket === 'events' ? await toJpeg(originalFile, 1280, 0.82) : await toBrowserFriendly(originalFile)
   const ext = resolveExtension(file)
   const fileName = `${uniqueId()}.${ext}`
   const filePath = folder ? `${folder}/${fileName}` : fileName

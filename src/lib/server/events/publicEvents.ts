@@ -1,0 +1,121 @@
+'use cache'
+
+// Данные публичной афиши: только одобренные мероприятия и только публичные колонки.
+// Фильтры и пагинация выполняются в базе; результат кешируется на несколько минут (тег events).
+
+import { createClient } from '@supabase/supabase-js'
+import { cacheLife, cacheTag } from 'next/cache'
+import {
+  EVENTS_PAGE_SIZE,
+  PUBLIC_EVENT_COLUMNS,
+  dateRange,
+  zonedToUtcIso,
+  addDays,
+  type EventFilters,
+  type PublicEvent,
+} from '@/lib/events'
+
+function client() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+export interface EventsPage {
+  events: PublicEvent[]
+  total: number
+  page: number
+  pages: number
+  error?: boolean
+}
+
+/** Страница афиши. today — дата YYYY-MM-DD по Мадриду (входит в ключ кеша). */
+export async function getPublicEvents(f: EventFilters, today: string): Promise<EventsPage> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase) return { events: [], total: 0, page: 1, pages: 0, error: true }
+  const range = dateRange(f, today)
+  const fromIso = zonedToUtcIso(range.from, '00:00') as string
+  const toIso = range.to ? (zonedToUtcIso(addDays(range.to, 1), '00:00') as string) : null
+  const from = (f.page - 1) * EVENTS_PAGE_SIZE
+  try {
+    let q = supabase
+      .from('events')
+      .select(PUBLIC_EVENT_COLUMNS, { count: 'exact' })
+      .eq('moderation_status', 'approved')
+      .eq('archived', false)
+      .gte('visible_until', fromIso)
+    if (toIso) q = q.lt('starts_at', toIso)
+    if (f.q) q = q.ilike('title', `%${f.q}%`)
+    if (f.city) q = q.eq('city', f.city)
+    else if (f.province) q = q.eq('province', f.province)
+    if (f.category) q = q.eq('category', f.category)
+    if (f.price === 'free') q = q.eq('is_free', true)
+    if (f.price === 'paid') q = q.eq('is_free', false)
+    const { data, count, error } = await q
+      .order('starts_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + EVENTS_PAGE_SIZE - 1)
+    if (error) return { events: [], total: 0, page: f.page, pages: 0, error: true }
+    const total = count || 0
+    return { events: (data || []) as unknown as PublicEvent[], total, page: f.page, pages: Math.ceil(total / EVENTS_PAGE_SIZE) }
+  } catch {
+    return { events: [], total: 0, page: f.page, pages: 0, error: true }
+  }
+}
+
+/** Одно мероприятие по адресу страницы. null — не найдено или не одобрено. */
+export async function getPublicEvent(slug: string): Promise<PublicEvent | null> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase || !/^[a-z0-9-]{1,80}$/.test(slug)) return null
+  try {
+    const { data } = await supabase
+      .from('events')
+      .select(PUBLIC_EVENT_COLUMNS)
+      .eq('slug', slug)
+      .eq('moderation_status', 'approved')
+      .maybeSingle()
+    return (data as unknown as PublicEvent) || null
+  } catch {
+    return null
+  }
+}
+
+/** Ещё мероприятия в этом городе (для страницы события). */
+export async function getMoreEvents(city: string | null, excludeId: string, today: string): Promise<PublicEvent[]> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase || !city) return []
+  const { data } = await supabase
+    .from('events')
+    .select(PUBLIC_EVENT_COLUMNS)
+    .eq('moderation_status', 'approved')
+    .eq('archived', false)
+    .eq('city', city)
+    .neq('id', excludeId)
+    .gte('visible_until', zonedToUtcIso(today, '00:00') as string)
+    .order('starts_at')
+    .limit(3)
+  return (data || []) as unknown as PublicEvent[]
+}
+
+/** Для карты сайта: ближайшие одобренные мероприятия. */
+export async function getSitemapEvents(): Promise<{ slug: string; updated_at: string }[]> {
+  cacheLife('hours')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase) return []
+  const { data } = await supabase
+    .from('events')
+    .select('slug, updated_at')
+    .eq('moderation_status', 'approved')
+    .eq('archived', false)
+    .order('starts_at')
+    .limit(2000)
+  return (data || []) as { slug: string; updated_at: string }[]
+}
