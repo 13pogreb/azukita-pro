@@ -406,6 +406,9 @@ export default function AdminPage() {
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Управление анкетами, заявками, Топом и клубом PRO</p>
           </div>
           <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4">
+            <Link href="/admin/pay" className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
+              💳 AZUKITA PAY
+            </Link>
             <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               CRM заявок
             </Link>
