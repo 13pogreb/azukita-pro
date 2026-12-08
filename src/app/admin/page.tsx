@@ -655,13 +655,13 @@ export default function AdminPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="m-cards w-full text-left text-sm">
+            <table className="m-cards w-full text-left text-sm md:table-fixed">
               <thead className="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-800">
                 <tr>
-                  <th className="pb-3 font-medium">Специалист</th>
-                  <th className="pb-3 font-medium">Категория</th>
-                  <th className="pb-3 font-medium">Статусы</th>
-                  <th className="pb-3 font-medium text-right">Управление</th>
+                  <th className="pb-3 pr-3 font-medium md:w-[29%]">Специалист</th>
+                  <th className="pb-3 pr-3 font-medium md:w-[19%]">Категория</th>
+                  <th className="pb-3 pr-3 font-medium md:w-[27%]">Статусы</th>
+                  <th className="pb-3 font-medium text-right md:w-[25%]">Управление</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
@@ -670,10 +670,10 @@ export default function AdminPage() {
                   const isTop = isTopMember(memberships[p.id])
                   return (
                     <tr key={p.id} className="hover:bg-zinc-800/20 transition">
-                      <td data-full="" className="py-4 flex items-center gap-3">
-                        <img src={p.avatar_url || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-full object-cover border border-zinc-700" />
-                        <div>
-                          <div className="font-medium text-amber-100 flex items-center gap-1.5">
+                      <td data-full="" className="py-4 md:pr-3 align-middle"><div className="flex items-center gap-3 min-w-0">
+                        <img src={p.avatar_url || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 shrink-0 rounded-full object-cover border border-zinc-700" />
+                        <div className="min-w-0">
+                          <div className="font-medium text-amber-100 break-words">
                             {p.full_name || 'Без имени'}
                             {isProMember(memberships[p.id]) ? (
                               <span className="text-xs" title="AZUKITA PRO">👑</span>
@@ -683,9 +683,10 @@ export default function AdminPage() {
                           </div>
                           <div className="text-xs text-zinc-500">{p.price || 'Цена не указана'}</div>
                         </div>
+                        </div>
                       </td>
-                      <td data-label="Категория" className="py-4 text-xs text-zinc-400 uppercase tracking-wider">{p.category || '—'}</td>
-                      <td data-label="Статусы" className="py-4 space-x-1">
+                      <td data-label="Категория" className="py-4 md:pr-3 text-xs text-zinc-400 uppercase tracking-wider break-words align-middle">{p.category || '—'}</td>
+                      <td data-label="Статусы" className="py-4 md:pr-3 align-middle"><div className="flex flex-wrap items-center gap-1.5 justify-end md:justify-start">
                         {isProMember(memberships[p.id]) ? (
                           <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-300 text-zinc-950 border-amber-200 font-bold">PRO</span>
                         ) : isTop ? (
@@ -699,29 +700,31 @@ export default function AdminPage() {
                         <span className={`text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${isActive ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'}`}>
                           {isActive ? 'Активен' : 'Скрыт'}
                         </span>
+                        </div>
                       </td>
-                      <td data-actions="" className="py-4 text-right space-x-2">
+                      <td data-actions="" className="py-4 align-middle"><div className="grid grid-cols-2 gap-2 w-full max-w-[260px] md:ml-auto">
                         <button
                           type="button"
                           onClick={() => setEditingProfileId(p.id)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
+                          className="col-span-2 min-h-9 px-2 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition"
                         >
                           Редактировать
                         </button>
                         <button
                           type="button"
                           onClick={() => handleToggleActive(p.id, isActive)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
+                          className="min-h-9 px-1 py-2 break-words bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl transition"
                         >
                           {isActive ? 'Приостановить' : 'Активировать'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteProfile(p.id)}
-                          className="px-4 py-2.5 md:px-3 md:py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
+                          className="min-h-9 px-1 py-2 break-words bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs rounded-xl transition"
                         >
                           Удалить
                         </button>
+                        </div>
                       </td>
                     </tr>
                   )
