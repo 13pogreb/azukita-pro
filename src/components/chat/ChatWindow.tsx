@@ -188,7 +188,7 @@ export default function ChatWindow({
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `request_id=eq.${requestId}` },
         (payload: { new: unknown }) => mergeMessages([payload.new as ChatMessage])
       )
-      .subscribe((status) => { subscribed = status === 'SUBSCRIBED'; if (subscribed) fetchMessages() })
+      .subscribe((status: string) => { subscribed = status === 'SUBSCRIBED'; if (subscribed) fetchMessages() })
 
     const poll = setInterval(() => {
       if (document.visibilityState === 'visible' && (!subscribed || Date.now() - lastFetch >= 24000)) fetchMessages()
