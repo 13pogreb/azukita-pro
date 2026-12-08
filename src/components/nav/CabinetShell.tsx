@@ -4,7 +4,7 @@
 // Текущий раздел подсвечен янтарным. У раздела с подразделами (CRM, Продвижение, PRO-клуб)
 // подразделы показываются, когда раздел открыт.
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams, useRouter } from 'next/navigation'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { Suspense, useEffect, useRef } from 'react'
 import { cabinetLinks, isCabinetLinkActive, type CabinetLink } from './links'
@@ -24,6 +24,7 @@ export default function CabinetShell({ children }: { children: React.ReactNode }
 function CabinetNav() {
   const pathname = usePathname() || '/'
   const tab = useSearchParams().get('tab')
+  const router = useRouter()
   const { loading, user } = useCurrentUser()
   const stripRef = useRef<HTMLDivElement>(null)
 
@@ -55,6 +56,7 @@ function CabinetNav() {
             const active = groupActive(l)
             return (
               <div key={l.href + l.label}>
+                {l.group && <div className="px-4 pt-5 pb-2 text-[10px] uppercase tracking-widest text-zinc-500">{l.group}</div>}
                 {l.divider && <div className="mx-4 my-3 border-t border-zinc-800" />}
                 <Link
                   href={l.href}
@@ -98,7 +100,9 @@ function CabinetNav() {
         aria-label="Кабинет"
         className="lg:hidden sticky top-14 md:top-16 z-30 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800"
       >
-        <div ref={stripRef} className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 py-2">
+        {user?.role === 'specialist' ? (
+          <div className="px-4 py-2 flex items-center gap-3"><label htmlFor="cabinet-section" className="text-xs text-zinc-400">Раздел</label><select id="cabinet-section" value={current?.href || '/dashboard'} onChange={e => router.push(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-sm text-amber-200">{links.map(l => <option key={l.href} value={l.href}>{l.label}</option>)}</select></div>
+        ) : <div ref={stripRef} className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 py-2">
           {links.map((l) => {
             const active = groupActive(l)
             return (
@@ -117,7 +121,7 @@ function CabinetNav() {
               </Link>
             )
           })}
-        </div>
+        </div>}
         {current?.children && current.children.length > 1 && (
           <div className="flex gap-4 overflow-x-auto no-scrollbar px-4 pb-2 text-[13px]">
             {current.children.map((c) => {
