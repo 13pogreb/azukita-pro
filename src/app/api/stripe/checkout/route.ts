@@ -3,6 +3,11 @@ import { stripeSession } from '@/lib/server/stripe'
 import { SITE_URL } from '@/lib/site'
 
 export async function POST(request: Request) {
+  // Production payments require a separate explicit activation and a live key.
+  if (process.env.VERCEL_ENV === 'production' && (process.env.STRIPE_LIVE_ENABLED !== 'true' || !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || '')))
+    return Response.json({ error: 'Оплата пока не активирована.' }, { status: 503 })
+  if (process.env.VERCEL_ENV === 'preview' && !/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY || ''))
+    return Response.json({ error: 'Тестовая оплата не настроена.' }, { status: 503 })
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET || !process.env.SUPABASE_SERVICE_ROLE_KEY)
     return Response.json({ error: 'Оплата пока не настроена.' }, { status: 503 })
   const body = await request.json().catch(() => null)
