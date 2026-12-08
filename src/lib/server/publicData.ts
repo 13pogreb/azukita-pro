@@ -6,6 +6,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { cacheLife } from 'next/cache'
+import type { Geography } from '@/lib/geography'
 import { fetchMemberships, sortByStatus, type MembershipMap } from '@/lib/membership'
 
 function client() {
@@ -16,10 +17,10 @@ function client() {
 }
 
 const PROFILE_COLUMNS =
-  'id, full_name, category, price, description, avatar_url, portfolio_images, is_top, is_verified'
-const CARD_COLUMNS = 'id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active'
+  'id, full_name, category, price, description, avatar_url, portfolio_images, is_top, is_verified, work_country, work_province, work_cities, nationwide'
+const CARD_COLUMNS = 'id, full_name, category, price, description, avatar_url, is_top, is_verified, is_active, work_country, work_province, work_cities, nationwide'
 
-export interface PublicProfile {
+export interface PublicProfile extends Geography {
   id: string
   full_name: string | null
   category: string | null
