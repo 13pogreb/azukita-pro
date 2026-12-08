@@ -1,6 +1,7 @@
 import { after, connection, type NextRequest } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { adminDb, requireAdmin } from '@/lib/server/events/auth'
+import { translatePendingEvents } from '@/lib/server/events/translate'
 import { loadSettings } from '@/lib/server/events/importer'
 import { deleteChannelPost, enqueuePublish, processPublishQueue, telegramTarget } from '@/lib/server/events/telegram'
 import { assertSafeUrl, SafeFetchError } from '@/lib/server/events/safeFetch'
@@ -208,6 +209,16 @@ export async function POST(request: NextRequest) {
   const fail = (msg: string, status = 400) => Response.json({ error: msg }, { status })
 
   switch (body.action) {
+    case 'translate_city': {
+      const city = typeof body.city === 'string' ? body.city.trim().slice(0,80) : ''
+      if (!city) return fail('Выберите город')
+      const { data, error } = await db.from('event_allowed_domains').select('domain')
+      if (error) return fail('Не удалось загрузить источники', 500)
+      try {
+        const translated = await translatePendingEvents(db, (data || []).map(d => String(d.domain).toLowerCase()), city)
+        return Response.json({ ok: true, translated })
+      } catch (e) { return fail(e instanceof Error ? e.message : 'Перевод не удался', 503) }
+    }
     case 'approve': {
       if (!list.length) return fail('Не выбраны мероприятия')
       const { data, error } = await db

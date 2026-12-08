@@ -236,7 +236,7 @@ export default function AdminEventsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => startImport()} disabled={busy === 'import'} className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider">
+            <button onClick={() => startImport()} disabled={!!busy} className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider">
               {busy === 'import' ? 'Ищем…' : '🔎 Запустить поиск'}
             </button>
             <button onClick={() => setEditing('new')} className="px-5 py-2.5 border border-zinc-700 hover:border-zinc-500 rounded-full text-xs uppercase tracking-wider text-zinc-300">
@@ -294,6 +294,12 @@ export default function AdminEventsPage() {
               </select>
             </div>
 
+            {tab === 'moderation' && <div className="flex flex-wrap items-center gap-2">
+              <button disabled={!city || !!busy} onClick={() => run('translate_city', { action: 'translate_city', city }, r => Number(r.translated) > 0 ? `Обработано: ${r.translated} · ${cityRu(city)}` : 'Нет необработанных событий в выбранном городе')} className={`${btn} border border-amber-500/40 text-amber-200`}>
+                {busy === 'translate_city' ? 'Переводим…' : 'Перевести выбранный город (до 20)'}
+              </button>
+              {!city && <span className="text-xs text-zinc-400">Выберите город для перевода</span>}
+            </div>}
             {/* Массовые действия */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <label className="flex items-center gap-2 text-zinc-400">
@@ -362,6 +368,7 @@ export default function AdminEventsPage() {
                       {e.tg_error && <span className="text-red-400"> ({e.tg_error})</span>}
                     </div>
                     {!e.summary_ru && e.source_excerpt && <p className="text-[11px] text-zinc-600 line-clamp-2">Из источника: {e.source_excerpt}</p>}
+                    {e.origin === 'import' && <span className="text-xs text-zinc-400">{e.admin_edited ? '✏️ Проверено вручную' : e.summary_ru && !e.summary_ru.includes('Подробности программы уточняйте по ссылке на источник.') ? '✓ Описание обработано' : '○ Ожидает перевода'}</span>}
                     {e.summary_ru && <p className="text-xs text-zinc-400 line-clamp-2">{e.summary_ru}</p>}
                   </div>
                   <div className="flex flex-wrap md:flex-col gap-1.5">
