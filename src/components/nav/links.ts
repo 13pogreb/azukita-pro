@@ -40,10 +40,11 @@ export type CabinetLink = NavLink & {
   children?: (NavLink & { tab?: string })[]
   // Отделить чертой от основных разделов
   divider?: boolean
+  group?: string
 }
 
 // Вкладки кабинета специалиста на странице /dashboard
-export const SPECIALIST_TABS = ['requests', 'profile', 'packages', 'clients', 'settings'] as const
+export const SPECIALIST_TABS = ['overview', 'requests', 'profile', 'packages', 'clients', 'settings'] as const
 export type SpecialistTab = (typeof SPECIALIST_TABS)[number]
 
 const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
@@ -80,9 +81,8 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
   // Кабинет специалиста: каждый раздел про одно дело
   if (isSpecialist(u)) {
     return [
-      { href: '/dashboard', label: 'Заявки и чаты', short: 'Заявки', icon: '📥', tab: 'requests' },
-      { href: '/dashboard?tab=profile', label: 'Анкета', short: 'Анкета', icon: '👤', tab: 'profile' },
-      { href: '/dashboard?tab=packages', label: 'Пакеты услуг', short: 'Пакеты', icon: '📦', tab: 'packages' },
+      { href: '/dashboard', label: 'Обзор', short: 'Обзор', icon: '⌂', tab: 'overview', group: 'Моя работа' },
+      { href: '/dashboard?tab=requests', label: 'Заявки и чаты', short: 'Заявки', icon: '▤', tab: 'requests' },
       {
         href: '/dashboard?tab=clients',
         label: 'Клиенты и CRM',
@@ -93,6 +93,8 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
           { href: '/dashboard/crm', label: 'CRM: история заказов' },
         ],
       },
+      { href: '/tenders?view=feed', label: 'Лента тендеров', short: 'Тендеры', icon: 'ϟ' },
+      { href: '/dashboard?tab=profile', label: 'Моя анкета', short: 'Анкета', icon: '◎', tab: 'profile', group: 'Развитие бизнеса', children: [{ href: '/dashboard?tab=profile', label: 'Анкета и портфолио', tab: 'profile' }, { href: '/dashboard?tab=packages', label: 'Пакеты услуг', tab: 'packages' }] },
       {
         href: '/dashboard/top',
         label: 'Продвижение',
@@ -118,10 +120,10 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
             : []),
         ],
       },
-      { href: '/dashboard?tab=settings', label: 'Настройки', short: 'Настройки', icon: '⚙️', tab: 'settings' },
+      { href: '/dashboard?tab=settings', label: 'Настройки', short: 'Настройки', icon: '⚙️', tab: 'settings', group: 'Аккаунт и инструменты' },
       // Баллы, которые специалист сам заработал как клиент у других специалистов
       { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', short: 'Мои баллы', icon: '🎁', divider: true },
-      ...extraLinks(u).map((l) => ({ ...l, divider: false })),
+      ...extraLinks(u).filter(l => !l.href.startsWith('/tenders')).map((l) => ({ ...l, divider: false })),
     ]
   }
   return [
@@ -141,7 +143,7 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
 
 // Открыт ли пункт меню. tab — текущая вкладка ?tab= на странице /dashboard.
 export function isCabinetLinkActive(pathname: string, tab: string | null, link: NavLink & { tab?: string }) {
-  if (link.tab) return pathname === '/dashboard' && (tab || 'requests') === link.tab
+  if (link.tab) return pathname === '/dashboard' && (tab || 'overview') === link.tab
   return isActive(pathname, link)
 }
 
@@ -157,14 +159,11 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
   }
   if (isSpecialist(u)) {
     return [
-      { href: '/dashboard', label: 'Заявки и чаты', icon: '📥' },
-      { href: '/dashboard?tab=profile', label: 'Анкета', icon: '👤' },
-      { href: '/dashboard?tab=packages', label: 'Пакеты услуг', icon: '📦' },
+      { href: '/dashboard', label: 'Обзор кабинета', icon: '⌂' },
+      { href: '/dashboard?tab=requests', label: 'Заявки и чаты', icon: '▤' },
+      { href: '/dashboard?tab=profile', label: 'Моя анкета и пакеты', icon: '◎' },
       { href: '/dashboard/crm', label: 'CRM: мои клиенты', icon: '🤝' },
-      { href: '/dashboard/top', label: 'Продвижение', icon: '📣' },
-      { href: '/dashboard/pro', label: 'PRO-клуб', icon: '💎' },
       { href: '/dashboard?tab=settings', label: 'Настройки', icon: '⚙️' },
-      { href: POINTS_LINK.href, label: 'Мои баллы (как клиент)', icon: '🎁' },
       { href: '/rules?tab=specialists', label: 'Правила', icon: '📖' },
       ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
     ]
