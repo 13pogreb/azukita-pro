@@ -2,9 +2,12 @@ import { userDb, adminDb } from '@/lib/server/telegram'
 import { stripeSession } from '@/lib/server/stripe'
 import { SITE_URL } from '@/lib/site'
 
-export const runtime = 'nodejs'
-
 export async function POST(request: Request) {
+  // Production payments require a separate explicit activation and a live key.
+  if (process.env.VERCEL_ENV === 'production' && (process.env.STRIPE_LIVE_ENABLED !== 'true' || !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || '')))
+    return Response.json({ error: 'Оплата пока не активирована.' }, { status: 503 })
+  if (process.env.VERCEL_ENV === 'preview' && !/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY || ''))
+    return Response.json({ error: 'Тестовая оплата не настроена.' }, { status: 503 })
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET || !process.env.SUPABASE_SERVICE_ROLE_KEY)
     return Response.json({ error: 'Оплата пока не настроена.' }, { status: 503 })
   const body = await request.json().catch(() => null)
@@ -19,7 +22,8 @@ export async function POST(request: Request) {
     const { data: offer, error: lookupError } = await db.from('offers').select('*').eq('id', id).eq('client_id', user.id).maybeSingle()
     if (lookupError) throw lookupError
     if (!offer) return Response.json({ error: 'Предложение не найдено.' }, { status: 404 })
-    const success = SITE_URL + '/dashboard/payment-result?offer=' + id
+    const site = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : SITE_URL
+    const success = site + '/dashboard/payment-result?offer=' + id
     if (offer.status === 'paid') return Response.json({ url: success })
     const cents = Math.round(Number(offer.fee_amount) * 100)
     if (!Number.isSafeInteger(cents) || cents < 1000 || cents > 99999999)
@@ -49,7 +53,6 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Нужна проверка предыдущей попытки оплаты. Обратитесь в поддержку.' }, { status: 409 })
     const params = new URLSearchParams({
       mode: 'payment',
-      'payment_method_types[0]': 'card',
       'line_items[0][price_data][currency]': 'eur',
       'line_items[0][price_data][unit_amount]': String(cents),
       'line_items[0][price_data][product_data][name]': 'Сервисный сбор AZUKITA',
@@ -59,14 +62,18 @@ export async function POST(request: Request) {
       'metadata[attempt_id]': o.stripe_attempt_id,
       'metadata[purpose]': 'azukita_offer_fee',
       success_url: success,
-      cancel_url: SITE_URL + '/dashboard/payment-result?offer=' + id + '&cancelled=1',
+      cancel_url: site + '/dashboard/payment-result?offer=' + id + '&cancelled=1',
     })
     const session = await stripeSession('', params, 'azukita-offer-' + o.stripe_attempt_id)
     const { data: saved, error: saveError } = await db.from('offers').update({ stripe_session_id: session.id }).eq('id', id).eq('stripe_attempt_id', o.stripe_attempt_id).eq('status', 'accepted').select('id').maybeSingle()
     if (saveError) throw saveError
     if (!saved || !session.url) return Response.json({ url: success })
     return Response.json({ url: session.url })
-  } catch {
+  } catch (error) {
+    // Avoid logging credentials, request bodies or customer data.
+    const message = error instanceof Error ? error.message : ''
+    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
+    console.error('Offer checkout failed', { stripeStatus: /^Stripe request failed: [0-9]{3}$/.test(message) ? message : undefined, code: /^[A-Za-z0-9_]{1,32}$/.test(code) ? code : undefined, kind: error instanceof Error ? error.name : typeof error })
     return Response.json({ error: 'Не удалось открыть оплату. Попробуйте ещё раз.' }, { status: 502 })
   }
 }
