@@ -4,7 +4,7 @@ import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/t
 const COOLDOWN_MS = 5 * 60 * 1000
 const FRESH_MS = 10 * 60 * 1000
 
-// {s} — название раздела: «ProKonkurs» или «Обучение»
+// {s} — название раздела: «ProKonkurs» или «Курсы для специалистов»
 const TEXTS = {
   new_order: '🛒 У вас новый заказ в разделе {s} на сайте AZUKITA PRO!\n\nОткройте заказ и напишите покупателю, как принять оплату.',
   payment_sent: '💸 Покупатель отметил оплату заказа в разделе {s}.\n\nПроверьте поступление и нажмите «Оплата получена».',
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   try {
     await telegramApi('sendMessage', {
       chat_id: link.chat_id,
-      text: TEXTS[event].replace('{s}', isCourse ? '«Обучение»' : 'ProKonkurs'),
+      text: TEXTS[event].replace('{s}', isCourse ? '«Курсы для специалистов»' : 'ProKonkurs'),
       reply_markup: {
         inline_keyboard: [
           [{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/${isCourse ? 'courses' : 'prokonkurs'}/order/${order.id}` }],

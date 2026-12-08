@@ -141,7 +141,7 @@ export default function AdminProKonkurs() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-zinc-800 pb-6 gap-4">
           <div>
-            <h1 className="text-2xl font-light tracking-wide text-amber-100">ProKonkurs и Обучение: заказы</h1>
+            <h1 className="text-2xl font-light tracking-wide text-amber-100">ProKonkurs и курсы: заказы</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Сделки, ссылки и комиссия 10%</p>
           </div>
           <div className="flex gap-3">
@@ -161,7 +161,7 @@ export default function AdminProKonkurs() {
             [
               ['all', 'Всё'],
               ['konkurs', '🎲 ProKonkurs'],
-              ['course', '🎓 Обучение'],
+              ['course', '🎓 Курсы'],
             ] as const
           ).map(([k, label]) => (
             <button

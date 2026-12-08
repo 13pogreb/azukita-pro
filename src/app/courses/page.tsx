@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { COURSE_FORMATS, formatPrice, pkError, type PkProduct } from '@/lib/prokonkurs'
 
-// Раздел «Обучение»: онлайн и офлайн курсы от специалистов. Без фильтра по категориям,
+// Раздел «Курсы для специалистов»: онлайн и офлайн курсы от специалистов. Без фильтра по категориям,
 // только поиск и переключатель формата.
 export default function CoursesCatalog() {
   const supabase = useMemo(
@@ -70,7 +70,7 @@ export default function CoursesCatalog() {
       <div className="p-6 md:p-16 space-y-10 max-w-6xl mx-auto w-full">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
-            <h1 className="text-4xl font-light tracking-wide text-amber-100">🎓 Обучение</h1>
+            <h1 className="text-4xl font-light tracking-wide text-amber-100">🎓 Курсы для специалистов</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Онлайн и офлайн курсы от практиков ивент-индустрии
             </p>
