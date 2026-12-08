@@ -13,6 +13,19 @@ const nextConfig: NextConfig = {
     '/opengraph-image': ['./src/lib/og/*.woff'],
     '/specialist/[id]/opengraph-image': ['./src/lib/og/*.woff'],
   },
+  // Service worker всегда свежий: иначе телефоны могут неделями держать старую версию
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ]
+  },
   turbopack: {
     rules: {
       "*.css": {
