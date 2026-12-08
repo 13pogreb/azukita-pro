@@ -43,6 +43,7 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
   }, [supabase, id])
 
   const buy = async () => {
+    if (product?.kind === 'course' && Number(product.price) < 0.01) return alert('Автор ещё не указал стоимость курса')
     if (!userId) {
       router.push('/auth')
       return
@@ -125,7 +126,7 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
             )}
 
             <div id="buy" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-zinc-800 pt-6">
-              <span className="text-3xl font-light text-amber-300">{formatPrice(product.price, product.currency)}</span>
+              <span className="text-3xl font-light text-amber-300">{isCourse && Number(product.price) < 0.01 ? 'Цена не указана' : formatPrice(product.price, product.currency)}</span>
               {isOwn ? (
                 <Link
                   href={`${base}/my`}
@@ -137,7 +138,7 @@ function ProductPageContent({ params }: { params: Promise<{ id: string }> }) {
                 <button
                   type="button"
                   onClick={buy}
-                  disabled={buying || !product.is_active}
+                  disabled={buying || !product.is_active || (isCourse && Number(product.price) < 0.01)}
                   className="px-10 py-3 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold text-xs uppercase tracking-widest"
                 >
                   {buying

@@ -27,6 +27,7 @@ export default function CoursesCatalog() {
         .select('*')
         .eq('kind', 'course')
         .eq('is_active', true)
+        .gte('price', 0.01)
         .order('created_at', { ascending: false })
       if (error) {
         setError(pkError(error))
