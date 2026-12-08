@@ -32,7 +32,7 @@ async function eventDetail(row: Row, allowed: string[]): Promise<string> {
   } catch { return '' }
 }
 
-export async function translatePendingEvents(db: SupabaseClient, allowed: string[] = [], city?: string) {
+export async function translatePendingEvents(db: SupabaseClient, allowed: string[] = [], city?: string, selectedIds: string[] = []) {
   const key = process.env.GEMINI_API_KEY
   if (!key || process.env.VERCEL_ENV !== 'production') throw new Error('Перевод не настроен')
   const pending = () => db.from('events')
@@ -43,9 +43,10 @@ export async function translatePendingEvents(db: SupabaseClient, allowed: string
     .gte('visible_until',new Date().toISOString()).order('starts_at')
   const rows: Row[] = []
   const priority = ['Torrevieja','Alicante','Benidorm','Valencia']
-  for (const target of (city ? [city] : [...priority, ''])) {
+  for (const target of (selectedIds.length ? [city || ''] : city ? [city] : [...priority, ''])) {
     if (rows.length >= 20) break
     let query = pending()
+    if (selectedIds.length) query = query.in('id', selectedIds.slice(0,20))
     if (target) query = query.eq('city', target)
     else if (rows.length) query = query.not('id','in','(' + rows.map(r=>r.id).join(',') + ')')
     const { data, error } = await query.limit(20 - rows.length)
@@ -80,5 +81,6 @@ export async function translatePendingEvents(db: SupabaseClient, allowed: string
     const {data: saved} = await (r.summary_ru === null ? query.is('summary_ru',null) : query.eq('summary_ru',r.summary_ru)).select('id')
     if (saved?.length) count++
   }
+  if (!count) throw new Error('Gemini не сохранил ни одного перевода. Повторите позже.')
   return count
 }

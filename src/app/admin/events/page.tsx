@@ -180,7 +180,7 @@ export default function AdminEventsPage() {
     setBusy(key)
     setError('')
     setMessage('')
-    const r = await api(body)
+    const r = await api(body).catch(() => ({ error: 'Ошибка соединения. Попробуйте ещё раз.' } as Record<string, unknown>))
     setBusy(null)
     if (r.error) return setError(String(r.error))
     setMessage(ok(r))
@@ -295,10 +295,10 @@ export default function AdminEventsPage() {
             </div>
 
             {tab === 'moderation' && <div className="flex flex-wrap items-center gap-2">
-              <button disabled={!city || !!busy} onClick={() => run('translate_city', { action: 'translate_city', city }, r => Number(r.translated) > 0 ? `Обработано: ${r.translated} · ${cityRu(city)}` : 'Нет необработанных событий в выбранном городе')} className={`${btn} border border-amber-500/40 text-amber-200`}>
-                {busy === 'translate_city' ? 'Переводим…' : 'Перевести выбранный город (до 20)'}
+              <button disabled={(!city && !sel.length) || !!busy || sel.length > 20} onClick={() => run('translate_city', { action: 'translate_city', city, ids: sel }, r => Number(r.translated) > 0 ? `Обработано: ${r.translated}` : 'Нет подходящих необработанных событий')} className={`${btn} border border-amber-500/40 text-amber-200`}>
+                {busy === 'translate_city' ? 'Переводим…' : sel.length ? `Перевести выбранные (${sel.length})` : 'Перевести выбранный город (до 20)'}
               </button>
-              {!city && <span className="text-xs text-zinc-400">Выберите город для перевода</span>}
+              {sel.length > 20 ? <span className="text-xs text-red-300">Выберите не более 20 событий</span> : !city && !sel.length && <span className="text-xs text-zinc-400">Выберите город или отметьте события</span>}
             </div>}
             {/* Массовые действия */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
