@@ -9,7 +9,7 @@ import Footer from '@/components/Footer'
 import WeddingVideo from '@/components/WeddingVideo'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { COURSES_LABEL, canSeeProKonkurs } from '@/components/nav/links'
-import { SPECIALIST_CATEGORIES, parseCategories } from '@/lib/categories'
+import { SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, parseCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
 import { fetchMemberships, isPro, isTop as isTopMember, sortByStatus, type MembershipMap } from '@/lib/membership'
@@ -65,6 +65,7 @@ export default function HomeClient({
 
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('Все')
+  const [showCategories, setShowCategories] = useState(false)
 
   // Ссылка из планера праздника: /?category=Фотограф#catalog
   useEffect(() => {
@@ -167,9 +168,9 @@ export default function HomeClient({
       const matchesCategory = activeCategory === 'Все' || parseCategories(spec.category).includes(activeCategory)
       const matchesSearch =
         !searchQuery.trim() ||
-        spec.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        spec.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        spec.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        spec.full_name?.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+        spec.category?.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+        spec.description?.toLowerCase().includes(searchQuery.trim().toLowerCase())
       const matchesTop = !onlyTop || isTopMember(memberships[spec.id])
       const matchesCashback = !onlyCashback || cashback[spec.id] != null
 
@@ -295,118 +296,46 @@ export default function HomeClient({
         </Link>
 
         {/* Поиск и фильтры */}
-        <div className="bg-zinc-900/40 p-6 md:p-8 rounded-3xl border border-zinc-800/80 space-y-6">
-          <div className="w-full max-w-3xl mx-auto relative">
-            <input
-              type="text"
-              placeholder="Поиск по имени, категории или услуге..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-full px-6 py-4 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/50 transition shadow-inner"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-zinc-500 hover:text-zinc-300 text-sm"
-                aria-label="Очистить поиск"
-              >
-                ✕
-              </button>
-            )}
+        <div id="catalog" className="scroll-mt-24 bg-zinc-900/40 p-4 md:p-6 rounded-3xl border border-zinc-800/80 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg text-amber-100 font-medium">Найти специалиста</h2>
+            {hasActiveFilters && <button type="button" onClick={() => { setSearchQuery(''); setActiveCategory('Все'); setOnlyTop(false); setOnlyCashback(false); setBudgetFilter('all'); setProvinceFilter(''); setCityFilter(''); setSortBy('default') }} className="text-xs text-amber-300 hover:underline">Сбросить</button>}
           </div>
-
-          <div className="-mx-6 px-6 md:mx-0 md:px-0 flex flex-nowrap md:flex-wrap md:justify-center gap-2 md:gap-3 overflow-x-auto no-scrollbar snap-x scroll-px-6 md:scroll-px-0 py-1 w-auto md:w-full">
-            {CATEGORIES.map((category) => (
-              <button
-                type="button"
-                key={category}
-                onClick={() => setActiveCategory(category)}
-                className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
-                  activeCategory === category
-                    ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
-                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-amber-500/50 hover:text-amber-100'
-                }`}
-              >
-                {category}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => setOnlyTop((prev) => !prev)}
-              className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
-                onlyTop
-                  ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
-                  : 'bg-zinc-950 text-amber-300 border-amber-500/40 hover:border-amber-500 hover:text-amber-200'
-              }`}
-            >
-              ⭐ Топ и PRO
-            </button>
-
-            {Object.keys(cashback).length > 0 && (
-              <button
-                type="button"
-                onClick={() => setOnlyCashback((prev) => !prev)}
-                className={`shrink-0 snap-start px-5 py-3 md:py-2.5 text-[10px] uppercase tracking-widest rounded-full border transition duration-300 ${
-                  onlyCashback
-                    ? 'bg-amber-500 text-zinc-950 font-bold border-amber-500 shadow-md shadow-amber-500/20'
-                    : 'bg-zinc-950 text-amber-300 border-amber-500/40 hover:border-amber-500 hover:text-amber-200'
-                }`}
-              >
-                💰 С кэшбэком
-              </button>
-            )}
+          <div className="relative">
+            <svg aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" aria-label="Поиск специалистов" placeholder="Имя, категория, описание..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-12 pr-12 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60"/>
+            {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 text-zinc-400">✕</button>}
           </div>
-
-          {/* Бюджет и сортировка */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-zinc-800/60">
-            <select aria-label="Провинция" value={provinceFilter} onChange={e=>setProvinceFilter(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs"><option value="">Все провинции</option>{PROVINCES.map(p=><option key={p}>{p}</option>)}</select>
-            <input aria-label="Город" placeholder="Город" value={cityFilter} onChange={e=>setCityFilter(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs"/>
-            <select
-              value={budgetFilter}
-              onChange={(e) => setBudgetFilter(e.target.value as BudgetFilter)}
-              aria-label="Фильтр по бюджету"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
-            >
-              <option value="all">Бюджет: любой</option>
-              <option value="up_to_300">До 300 €</option>
-              <option value="300_to_800">300 € – 800 €</option>
-              <option value="over_800">От 800 €</option>
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label="Сортировка"
-              className="bg-zinc-950 border border-zinc-800 rounded-full px-4 py-2.5 text-xs text-zinc-300 focus:outline-none focus:border-amber-500/50"
-            >
-              <option value="default">Сортировка: PRO, Топ и новые</option>
-              <option value="price_asc">Цена: по возрастанию</option>
-              <option value="price_desc">Цена: по убыванию</option>
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('')
-                  setActiveCategory('Все')
-                  setOnlyTop(false)
-                  setOnlyCashback(false)
-                  setBudgetFilter('all'); setProvinceFilter(''); setCityFilter('')
-                  setSortBy('default')
-                }}
-                className="px-4 py-2 text-xs text-zinc-400 hover:text-amber-300 border border-zinc-800 rounded-full transition"
-              >
-                Сбросить всё
-              </button>
-            )}
+          <div className="space-y-3">
+            <div className="text-xs text-zinc-400">Кого вы ищете?</div>
+            <div className="flex flex-wrap gap-2">
+              {['Все', ...POPULAR_CATEGORIES, ...(activeCategory !== 'Все' && !POPULAR_CATEGORIES.includes(activeCategory) ? [activeCategory] : [])].map(category => (
+                <button key={category} type="button" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className={`rounded-lg border px-3 py-2 text-xs transition ${activeCategory === category ? 'bg-amber-500 text-zinc-950 border-amber-500 font-semibold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-amber-500/50'}`}>{category}</button>
+              ))}
+              <button type="button" onClick={() => setShowCategories(v => !v)} aria-expanded={showCategories} aria-controls="catalog-categories" className="rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-medium text-amber-300">{showCategories ? 'Свернуть категории ↑' : 'Все категории (' + SPECIALIST_CATEGORIES.length + ') ↓'}</button>
+            </div>
+            {showCategories && <div id="catalog-categories" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 border border-zinc-800 rounded-xl p-3">
+              {CATEGORY_GROUPS.map(group => <section key={group.label} className="space-y-2">
+                <h3 className="text-xs font-semibold text-amber-200">{group.label}</h3>
+                <div className="flex flex-wrap gap-1.5">{group.values.map(category => <button type="button" key={category} aria-pressed={activeCategory === category} onClick={() => { setActiveCategory(category); setShowCategories(false) }} className={`rounded-md px-2.5 py-2 text-xs border ${activeCategory === category ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-amber-500/50'}`}>{category}</button>)}</div>
+              </section>)}
+            </div>}
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-zinc-800">
+            <label className="min-w-0 text-xs text-zinc-400 space-y-1.5 block">Провинция<select value={provinceFilter} onChange={e=>setProvinceFilter(e.target.value)} className="block w-full min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 text-xs text-zinc-200"><option value="">Все провинции</option>{PROVINCES.map(p=><option key={p}>{p}</option>)}</select></label>
+            <label className="min-w-0 text-xs text-zinc-400 space-y-1.5 block">Город<input placeholder="Любой город" value={cityFilter} onChange={e=>setCityFilter(e.target.value)} className="block w-full min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 text-xs text-zinc-200"/></label>
+            <label className="min-w-0 text-xs text-zinc-400 space-y-1.5 block">Бюджет<select value={budgetFilter} onChange={e=>setBudgetFilter(e.target.value as BudgetFilter)} className="block w-full min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 text-xs text-zinc-200"><option value="all">Любой бюджет</option><option value="up_to_300">До 300 €</option><option value="300_to_800">300–800 €</option><option value="over_800">Более 800 €</option></select></label>
+            <label className="min-w-0 text-xs text-zinc-400 space-y-1.5 block">Сортировка<select value={sortBy} onChange={e=>setSortBy(e.target.value as SortOption)} className="block w-full min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 text-xs text-zinc-200"><option value="default">Рекомендуемые</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option></select></label>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={onlyTop} onChange={e=>setOnlyTop(e.target.checked)} className="w-4 h-4 accent-amber-500"/> Топ и PRO</label>
+            {Object.keys(cashback).length > 0 && <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={onlyCashback} onChange={e=>setOnlyCashback(e.target.checked)} className="w-4 h-4 accent-amber-500"/> С кэшбэком</label>}
+            <span className="ml-auto text-amber-300">Найдено: {filteredSpecialists.length}</span>
           </div>
         </div>
 
         {/* Каталог специалистов */}
-        <div id="catalog" className="space-y-6 scroll-mt-6">
+        <div className="space-y-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="text-sm uppercase tracking-[0.2em] text-zinc-400 font-medium">
               Каталог специалистов
