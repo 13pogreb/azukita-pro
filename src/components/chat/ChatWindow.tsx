@@ -97,7 +97,7 @@ export default function ChatWindow({
   const [other, setOther] = useState<ChatPerson>({ name: fallbackName, avatar: null })
   const [offerStatus, setOfferStatus] = useState<'sent' | 'accepted' | 'paid' | 'cancelled' | null>(null)
   const [contacts,setContacts]=useState<Contacts|null>(null)
-  useEffect(()=>{ let active=true; setContacts(null); if(!otherId)return; const refresh=()=>{supabase.rpc('profile_contacts',{p_id:otherId}).then(({data,error})=>{if(active)setContacts(error?null:(data?.[0] as Contacts)||null)})}; refresh(); const t=setInterval(refresh,15000);return()=>{active=false;clearInterval(t)} },[otherId,offerStatus,request.id,supabase])
+  useEffect(()=>{ let active=true; setContacts(null); if(!otherId)return; const refresh=()=>{supabase.rpc('profile_contacts',{p_id:otherId}).then(({data,error}: {data: Contacts[] | null; error: unknown})=>{if(active)setContacts(error?null:(data?.[0] as Contacts)||null)})}; refresh(); const t=setInterval(refresh,15000);return()=>{active=false;clearInterval(t)} },[otherId,offerStatus,request.id,supabase])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
