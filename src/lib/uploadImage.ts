@@ -60,7 +60,7 @@ export async function uploadImage(
   originalFile: File,
   folder?: string
 ): Promise<string> {
-  const file = await toBrowserFriendly(originalFile)
+  const file = bucket === 'avatars' ? await toJpeg(originalFile, 512, 0.86) : bucket === 'portfolio' ? await toJpeg(originalFile, 1600, 0.84) : await toBrowserFriendly(originalFile)
   const ext = resolveExtension(file)
   const fileName = `${uniqueId()}.${ext}`
   const filePath = folder ? `${folder}/${fileName}` : fileName
@@ -68,6 +68,7 @@ export async function uploadImage(
   const { error } = await supabase.storage.from(bucket).upload(filePath, file, {
     contentType: resolveImageMimeType(file, ext),
     upsert: false,
+    cacheControl: "86400",
   })
   if (error) throw error
 

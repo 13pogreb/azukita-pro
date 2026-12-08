@@ -97,7 +97,7 @@ export default function ChatWindow({
   const [other, setOther] = useState<ChatPerson>({ name: fallbackName, avatar: null })
   const [offerStatus, setOfferStatus] = useState<'sent' | 'accepted' | 'paid' | 'cancelled' | null>(null)
   const [contacts,setContacts]=useState<Contacts|null>(null)
-  useEffect(()=>{ let active=true; setContacts(null); if(!otherId)return; const refresh=()=>{supabase.rpc('profile_contacts',{p_id:otherId}).then(({data,error}: {data: Contacts[] | null; error: unknown})=>{if(active)setContacts(error?null:(data?.[0] as Contacts)||null)})}; refresh(); const t=setInterval(refresh,15000);return()=>{active=false;clearInterval(t)} },[otherId,offerStatus,request.id,supabase])
+  useEffect(()=>{ let active=true; setContacts(null); if(!otherId)return; const refresh=()=>{supabase.rpc('profile_contacts',{p_id:otherId}).then(({data,error}: {data: Contacts[] | null; error: unknown})=>{if(active)setContacts(error?null:(data?.[0] as Contacts)||null)})}; refresh(); const t=setInterval(()=>{if(document.visibilityState==='visible')refresh()},15000);return()=>{active=false;clearInterval(t)} },[otherId,offerStatus,request.id,supabase])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
@@ -160,7 +160,14 @@ export default function ChatWindow({
       })
     }
 
+    let fetching = false
+    let subscribed = false
+    let lastFetch = 0
     const fetchMessages = async () => {
+      if (fetching || cancelled) return
+      fetching = true
+      lastFetch = Date.now()
+      try {
       const { data } = await supabase
         .from('messages')
         .select('*')
@@ -169,6 +176,7 @@ export default function ChatWindow({
       if (cancelled) return
       if (data) mergeMessages(data as ChatMessage[])
       setLoaded(true)
+      } finally { fetching = false }
     }
 
     fetchMessages()
@@ -180,10 +188,10 @@ export default function ChatWindow({
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `request_id=eq.${requestId}` },
         (payload: { new: unknown }) => mergeMessages([payload.new as ChatMessage])
       )
-      .subscribe()
+      .subscribe((status: string) => { subscribed = status === 'SUBSCRIBED'; if (subscribed) fetchMessages() })
 
     const poll = setInterval(() => {
-      if (document.visibilityState === 'visible') fetchMessages()
+      if (document.visibilityState === 'visible' && (!subscribed || Date.now() - lastFetch >= 24000)) fetchMessages()
     }, 4000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') fetchMessages()
