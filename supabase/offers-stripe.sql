@@ -5,6 +5,7 @@ alter table public.offers
  add column if not exists stripe_attempt_id uuid,
  add column if not exists stripe_attempt_at timestamptz,
  add column if not exists paid_at timestamptz;
+grant select, update on public.offers to service_role;
 
 -- Confirmation is idempotent and serializes against specialist replacement.
 create or replace function public.accept_offer(p_offer uuid)
