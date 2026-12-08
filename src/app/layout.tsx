@@ -1,7 +1,8 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import InstallApp from '@/components/InstallApp'
 import SiteHeader from '@/components/nav/SiteHeader'
 import PageNav from '@/components/nav/PageNav'
 import { HeaderFallback } from '@/components/nav/HeaderFallback'
@@ -36,6 +37,14 @@ export const metadata: Metadata = {
     url: '/',
   },
   twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
+  // Приложение на iPhone: запуск на весь экран, название под иконкой
+  appleWebApp: { capable: true, title: 'AZUKITA', statusBarStyle: 'black-translucent' },
+  formatDetection: { telephone: false },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0a0a0a',
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
@@ -57,6 +66,9 @@ export default function RootLayout({
           <PageNav />
         </Suspense>
         {children}
+        <Suspense fallback={null}>
+          <InstallApp />
+        </Suspense>
       </body>
     </html>
   )
