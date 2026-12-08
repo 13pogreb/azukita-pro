@@ -23,10 +23,8 @@ export default function CabinetShell({ children }: { children: React.ReactNode }
 
 // Дополнительные страницы, открываемые из кабинета, не должны терять его навигацию.
 export function ExternalCabinetShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() || '/'
   const { user } = useCurrentUser()
-  const external = ['/tenders', '/planner', '/rules', '/prokonkurs/order', '/courses/order'].some(p => pathname === p || pathname.startsWith(p + '/'))
-  return external && user?.role === 'specialist' ? <CabinetShell>{children}</CabinetShell> : <>{children}</>
+  return user?.role === 'specialist' ? <CabinetShell>{children}</CabinetShell> : <>{children}</>
 }
 
 function CabinetNav() {
