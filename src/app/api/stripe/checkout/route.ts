@@ -64,7 +64,11 @@ export async function POST(request: Request) {
     if (saveError) throw saveError
     if (!saved || !session.url) return Response.json({ url: success })
     return Response.json({ url: session.url })
-  } catch {
+  } catch (error) {
+    // Avoid logging credentials, request bodies or customer data.
+    const message = error instanceof Error ? error.message : ''
+    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
+    console.error('Offer checkout failed', { stripeStatus: /^Stripe request failed: [0-9]{3}$/.test(message) ? message : undefined, code: /^[A-Za-z0-9_]{1,32}$/.test(code) ? code : undefined, kind: error instanceof Error ? error.name : typeof error })
     return Response.json({ error: 'Не удалось открыть оплату. Попробуйте ещё раз.' }, { status: 502 })
   }
 }
