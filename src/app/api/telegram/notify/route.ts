@@ -1,6 +1,5 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
-import { pushConfigured, sendPush } from '@/lib/server/push'
 
 // Не чаще одного уведомления одному человеку за это время, чтобы не засыпать его при живой переписке
 const COOLDOWN_MS = 5 * 60 * 1000
@@ -8,7 +7,7 @@ const COOLDOWN_MS = 5 * 60 * 1000
 // Вызывается сайтом сразу после отправки сообщения в чате.
 // Отправляет получателю в Telegram только факт «у вас новое сообщение», без текста.
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const messageId = typeof body?.messageId === 'string' ? body.messageId : null
@@ -41,15 +40,6 @@ export async function POST(request: NextRequest) {
 
   const recipientId = req.client_id === user.id ? req.specialist_id : req.client_id
   if (!recipientId || recipientId === user.id) return Response.json({ sent: false, reason: 'no_recipient' })
-
-  // Push на телефон: независимо от того, подключён ли Telegram
-  const pushed = await sendPush(
-    db,
-    [recipientId],
-    { title: '🔔 Новое сообщение', body: 'Вам написали на AZUKITA PRO. Откройте, чтобы прочитать и ответить.', url: '/dashboard', tag: 'chat' },
-    { cooldownMs: COOLDOWN_MS }
-  )
-  if (!telegramConfigured()) return Response.json({ sent: pushed > 0, push: pushed })
 
   const { data: link } = await db
     .from('telegram_links')

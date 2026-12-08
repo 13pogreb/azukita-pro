@@ -1,11 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
-import { pushConfigured, sendPush } from '@/lib/server/push'
 
 // Вызывается сайтом сразу после «Предложить сотрудничество» в клубе AZUKITA PRO.
 // Получателю уходит только факт и имя коллеги, сам текст он читает в кабинете.
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const toId = typeof body?.toId === 'string' ? body.toId : null
@@ -31,15 +30,6 @@ export async function POST(request: NextRequest) {
   }
 
   const db = adminDb()
-
-  // Push на телефон: независимо от того, подключён ли Telegram
-  const pushed = await sendPush(db, [toId], {
-    title: '🤝 Предложение сотрудничества',
-    body: 'Коллега из клуба AZUKITA PRO предлагает вам сотрудничество.',
-    url: '/dashboard/pro',
-    tag: `collab-${req.id}`,
-  })
-  if (!telegramConfigured()) return Response.json({ sent: pushed > 0, push: pushed })
   const [{ data: link }, { data: from }] = await Promise.all([
     db.from('telegram_links').select('chat_id').eq('user_id', toId).maybeSingle(),
     db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),

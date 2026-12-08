@@ -1,11 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
-import { pushConfigured, sendPush } from '@/lib/server/push'
 
 // Вызывается сайтом сразу после того, как клиент отправил специалисту новую заявку.
 // Отправляет специалисту в Telegram только факт «у вас новая заявка», без данных клиента.
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const specialistId = typeof body?.specialistId === 'string' ? body.specialistId : null
@@ -32,15 +31,6 @@ export async function POST(request: NextRequest) {
   if (Date.now() - new Date(req.created_at).getTime() > 10 * 60 * 1000) {
     return Response.json({ sent: false, reason: 'too_old' })
   }
-
-  // Push на телефон: независимо от того, подключён ли Telegram
-  const pushed = await sendPush(db, [specialistId], {
-    title: '📩 Новая заявка',
-    body: 'Вам пришла новая заявка на AZUKITA PRO. Откройте, чтобы ответить клиенту.',
-    url: '/dashboard',
-    tag: `request-${req.id}`,
-  })
-  if (!telegramConfigured()) return Response.json({ sent: pushed > 0, push: pushed })
 
   const { data: link } = await db
     .from('telegram_links')
