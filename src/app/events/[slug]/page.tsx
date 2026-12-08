@@ -150,14 +150,19 @@ async function EventContent({ params }: Props) {
           </div>
 
           <div className="flex flex-col gap-2">
-            {e.ticket_url && !past && e.event_status !== 'cancelled' && (
+            {e.ticket_url && !past && !['cancelled', 'postponed'].includes(e.event_status) && (
               <a href={e.ticket_url} target="_blank" rel="noopener noreferrer nofollow" className="text-center px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider">
-                Билеты на сайте {imported ? 'продавца' : 'организатора'} ↗
+                Купить билет ↗
               </a>
             )}
             {e.source_url && (
               <a href={e.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-center px-6 py-3 border border-zinc-700 hover:border-zinc-500 rounded-full text-xs uppercase tracking-wider text-zinc-300">
-                Официальный источник ↗
+                Источник информации ↗
+              </a>
+            )}
+            {(e.address || e.venue_name) && (
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([e.venue_name, e.address, e.city, 'España'].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" className="text-center px-6 py-3 border border-zinc-700 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-zinc-300">
+                📍 Как добраться ↗
               </a>
             )}
             <a href={EVENTS_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="text-center px-6 py-3 border border-sky-500/40 hover:border-sky-400 rounded-full text-xs uppercase tracking-wider text-sky-300">
