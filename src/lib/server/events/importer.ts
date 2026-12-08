@@ -75,7 +75,7 @@ export async function runImport(
   if (sourcesRes.error) return { ok: false, reason: 'sql_missing', results: [] }
   const allowed = (domains || []).map((d) => String(d.domain).toLowerCase())
   const sources = (sourcesRes.data || []) as SourceRow[]
-  const deadline = Date.now() + TIME_BUDGET_MS - (process.env.GEMINI_API_KEY ? 18000 : 0)
+  const deadline = Date.now() + TIME_BUDGET_MS - (process.env.GEMINI_API_KEY ? 22000 : 0)
   let budget = settings.max_import_per_run
   const results: ImportSummary[] = []
 
@@ -144,7 +144,7 @@ export async function runImport(
         .eq('id', source.id),
     ])
   }
-  try { await translatePendingEvents(db) } catch { console.warn('Event translation postponed') }
+  try { await translatePendingEvents(db, allowed) } catch { console.warn('Event translation postponed') }
   return { ok: true, results }
 }
 
