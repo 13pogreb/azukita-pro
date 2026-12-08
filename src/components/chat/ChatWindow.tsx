@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { statusLabel } from '@/lib/requestStatus'
 import ChatOffers from './ChatOffers'
+import type { Contacts } from '@/lib/geography'
 
 export interface ChatMessage {
   id: string
@@ -95,6 +96,8 @@ export default function ChatWindow({
 
   const [other, setOther] = useState<ChatPerson>({ name: fallbackName, avatar: null })
   const [offerStatus, setOfferStatus] = useState<'sent' | 'accepted' | 'paid' | 'cancelled' | null>(null)
+  const [contacts,setContacts]=useState<Contacts|null>(null)
+  useEffect(()=>{ let active=true; setContacts(null); if(!otherId)return; const refresh=()=>{supabase.rpc('profile_contacts',{p_id:otherId}).then(({data,error})=>{if(active)setContacts(error?null:(data?.[0] as Contacts)||null)})}; refresh(); const t=setInterval(refresh,15000);return()=>{active=false;clearInterval(t)} },[otherId,offerStatus,request.id,supabase])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
@@ -436,6 +439,7 @@ export default function ChatWindow({
               )
             })
           )}
+          {contacts ? <div className="p-3 border border-emerald-500/30 rounded-xl text-sm"><strong>Контакты собеседника</strong>{Object.entries(contacts).filter(([,v])=>v).map(([k,v])=><p key={k} className="break-all">{k==='phone'?'Телефон':k}: {v}</p>)}</div> : <p className="text-xs text-zinc-400">Контакты открываются после оплаты брони.</p>}
           <ChatOffers key={request.id} request={request} userId={userId} onOfferStatus={setOfferStatus} />
         </div>
 
