@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import ProfileContacts from '@/components/ProfileContacts'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@supabase/ssr'
 import { Suspense, useEffect, useState } from 'react'
@@ -1092,6 +1093,7 @@ function Dashboard() {
         {/* Рекламщик: своя анкета и пакеты */}
         {profile.role === 'marketer' && userId && <MarketerCabinet userId={userId} />}
 
+        {userId && show('profile') && (profile.role === 'client' || isSpec) && <ProfileContacts userId={userId} specialist={isSpec} />}
         {/* Форма профиля и пакеты отображаются ТОЛЬКО для специалистов */}
         {profile.role === 'specialist' && (
           <>
