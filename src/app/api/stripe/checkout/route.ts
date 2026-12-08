@@ -2,8 +2,6 @@ import { userDb, adminDb } from '@/lib/server/telegram'
 import { stripeSession } from '@/lib/server/stripe'
 import { SITE_URL } from '@/lib/site'
 
-export const runtime = 'nodejs'
-
 export async function POST(request: Request) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET || !process.env.SUPABASE_SERVICE_ROLE_KEY)
     return Response.json({ error: 'Оплата пока не настроена.' }, { status: 503 })
@@ -19,7 +17,8 @@ export async function POST(request: Request) {
     const { data: offer, error: lookupError } = await db.from('offers').select('*').eq('id', id).eq('client_id', user.id).maybeSingle()
     if (lookupError) throw lookupError
     if (!offer) return Response.json({ error: 'Предложение не найдено.' }, { status: 404 })
-    const success = SITE_URL + '/dashboard/payment-result?offer=' + id
+    const site = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : SITE_URL
+    const success = site + '/dashboard/payment-result?offer=' + id
     if (offer.status === 'paid') return Response.json({ url: success })
     const cents = Math.round(Number(offer.fee_amount) * 100)
     if (!Number.isSafeInteger(cents) || cents < 1000 || cents > 99999999)
@@ -59,7 +58,7 @@ export async function POST(request: Request) {
       'metadata[attempt_id]': o.stripe_attempt_id,
       'metadata[purpose]': 'azukita_offer_fee',
       success_url: success,
-      cancel_url: SITE_URL + '/dashboard/payment-result?offer=' + id + '&cancelled=1',
+      cancel_url: site + '/dashboard/payment-result?offer=' + id + '&cancelled=1',
     })
     const session = await stripeSession('', params, 'azukita-offer-' + o.stripe_attempt_id)
     const { data: saved, error: saveError } = await db.from('offers').update({ stripe_session_id: session.id }).eq('id', id).eq('stripe_attempt_id', o.stripe_attempt_id).eq('status', 'accepted').select('id').maybeSingle()
