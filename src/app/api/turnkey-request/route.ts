@@ -124,13 +124,14 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Пометка «Под ключ» в админской CRM (если таблица request_crm ещё не создана — заявку не ломаем)
+  // Пометка «Под ключ» в админской CRM (если таблица request_crm ещё не создана — заявку не ломаем).
+  // Контакт гостя дублируем в заметку: триггер zz_hide_request_phone очищает requests.client_phone при вставке.
   await db
     .from('request_crm')
     .upsert(
       {
         request_id: inserted.id,
-        admin_note: 'Под ключ',
+        admin_note: `Под ключ · ${clientName}: ${contact}`,
         updated_at: new Date(now).toISOString(),
       },
       { onConflict: 'request_id' }
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
       if (link?.chat_id) {
         await telegramApi('sendMessage', {
           chat_id: link.chat_id,
-          text: `🔑 Новая заявка «Под ключ» на AZUKITA PRO!\n\nПраздник: ${eventType}\nГород: ${city}${eventDate ? `\nДата: ${eventDate}` : ''}\nИмя: ${clientName}`,
+          text: `🔑 Новая заявка «Под ключ» на AZUKITA PRO!\n\nПраздник: ${eventType}\nГород: ${city}${eventDate ? `\nДата: ${eventDate}` : ''}\nИмя: ${clientName}\nКонтакт: ${contact}`,
           reply_markup: {
             inline_keyboard: [[{ text: 'Открыть CRM', url: `${request.nextUrl.origin}/admin/crm` }]],
           },

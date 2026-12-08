@@ -4,4 +4,3 @@
 -- через серверный маршрут /api/turnkey-request с использованием service_role.
 
 alter table public.requests alter column client_id drop not null;
-alter table public.messages alter column receiver_id drop not null;
