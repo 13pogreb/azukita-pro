@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
+import { pushConfigured, sendPush } from '@/lib/server/push'
 import { parseCategories } from '@/lib/categories'
 import { formatEuro } from '@/lib/tenders'
 import { fetchMemberships, isPro, isTop } from '@/lib/membership'
@@ -22,6 +23,9 @@ function formatDate(d: string) {
 // Отправляет сообщения всем указанным пользователям, у кого привязан Telegram
 async function sendToUsers(db: Db, userIds: string[], text: string, buttonText: string, url: string) {
   if (!userIds.length) return 0
+  // Push на телефон: первая строка текста, нажатие ведёт туда же, куда кнопка в Telegram
+  const pushed = await sendPush(db, userIds, { title: 'Быстрый тендер', body: text.split('\n')[0], url, tag: `tender-${url}` })
+  if (!telegramConfigured()) return pushed
   const { data: links } = await db.from('telegram_links').select('user_id, chat_id').in('user_id', userIds)
   let sent = 0
   for (const link of links || []) {
@@ -49,7 +53,7 @@ async function sendToUsers(db: Db, userIds: string[], text: string, buttonText: 
 //   selected   — клиент выбрал предложение → победителю и остальным участникам.
 // В сообщениях нет личных данных: только категория, город, дата и ссылка на сайт.
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const tenderId = typeof body?.tenderId === 'string' ? body.tenderId : null

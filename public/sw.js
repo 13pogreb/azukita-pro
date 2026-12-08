@@ -7,7 +7,7 @@
 // 3. Запросы к Supabase, API и оплате не трогает вообще.
 // 4. Принимает push-уведомления (понадобятся, когда подключим рассылку).
 
-const VERSION = 'v1'
+const VERSION = 'v2'
 const STATIC_CACHE = `azukita-static-${VERSION}`
 const OFFLINE_URL = '/offline.html'
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png']
@@ -75,6 +75,8 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       data: { url: data.url || '/dashboard' },
+      tag: data.tag,
+      renotify: Boolean(data.tag),
     })
   )
 })
@@ -84,9 +86,12 @@ self.addEventListener('notificationclick', (event) => {
   const target = new URL(event.notification.data?.url || '/', self.location.origin).href
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      // Уже открытое окно AZUKITA переводим на нужную страницу, иначе открываем новое
       for (const client of list) {
         if (client.url === target && 'focus' in client) return client.focus()
       }
+      const open = list.find((c) => 'navigate' in c)
+      if (open) return open.navigate(target).then((c) => (c || open).focus())
       return self.clients.openWindow(target)
     })
   )

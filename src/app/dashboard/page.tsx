@@ -16,6 +16,7 @@ import DealCheck from '@/components/DealCheck'
 import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import ChatWindow from '@/components/chat/ChatWindow'
+import PushSettings from '@/components/PushSettings'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import PasswordInput from '@/components/PasswordInput'
 import { SPECIALIST_TABS, type SpecialistTab } from '@/components/nav/links'
@@ -77,7 +78,7 @@ const TAB_INFO: Record<SpecialistTab, { icon: string; title: string; hint: strin
   profile: { icon: '👤', title: 'Анкета', hint: 'Фото, имя, категории, цена, описание и портфолио' },
   packages: { icon: '📦', title: 'Пакеты услуг', hint: 'Варианты ваших услуг с ценами. Нажмите на пакет, чтобы открыть описание' },
   clients: { icon: '🤝', title: 'Клиенты и CRM', hint: 'Свои клиенты по ссылке, программа лояльности и история заказов' },
-  settings: { icon: '⚙️', title: 'Настройки', hint: 'Уведомления в Telegram, соглашение с клиентом и пароль' },
+  settings: { icon: '⚙️', title: 'Настройки', hint: 'Уведомления на телефон и в Telegram, соглашение с клиентом и пароль' },
 }
 
 // useSearchParams требует Suspense вокруг страницы
@@ -1082,6 +1083,9 @@ function Dashboard() {
             </p>
           </section>
         )}
+
+        {/* Push-уведомления на это устройство */}
+        {show('settings') && <PushSettings />}
 
         {/* Уведомления о новых сообщениях в Telegram */}
         {show('settings') && telegram.available && (

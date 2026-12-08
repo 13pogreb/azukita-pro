@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
+import { pushConfigured, sendPush } from '@/lib/server/push'
 
 const COOLDOWN_MS = 5 * 60 * 1000
 const FRESH_MS = 10 * 60 * 1000
@@ -16,7 +17,7 @@ type Event = keyof typeof TEXTS
 
 // Вызывается сайтом после действий в заказе ProKonkurs. Уведомляет вторую сторону в Telegram.
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const orderId = typeof body?.orderId === 'string' ? body.orderId : null
@@ -65,6 +66,21 @@ export async function POST(request: NextRequest) {
   const isCourse = order.product_kind === 'course'
   const recipientId = user.id === order.buyer_id ? order.seller_id : order.buyer_id
   const db = adminDb()
+
+  // Push на телефон: независимо от того, подключён ли Telegram
+  const pushText = TEXTS[event].replace('{s}', isCourse ? '«Курсы для специалистов»' : 'ProKonkurs')
+  const pushed = await sendPush(
+    db,
+    [recipientId],
+    {
+      title: isCourse ? 'Курсы AZUKITA' : 'ProKonkurs',
+      body: pushText.split('\n')[0],
+      url: `/${isCourse ? 'courses' : 'prokonkurs'}/order/${order.id}`,
+      tag: `order-${order.id}`,
+    },
+    event === 'message' ? { cooldownMs: COOLDOWN_MS } : {}
+  )
+  if (!telegramConfigured()) return Response.json({ sent: pushed > 0, push: pushed })
   const { data: link } = await db
     .from('telegram_links')
     .select('chat_id, last_notified_at')

@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
+import { pushConfigured, sendPush } from '@/lib/server/push'
 import { statusChangeText } from '@/lib/requestStatus'
 import { earnedForRequest } from '@/lib/server/loyaltyBot'
 import { formatPoints, pointsText } from '@/lib/loyalty'
@@ -7,7 +8,7 @@ import { formatPoints, pointsText } from '@/lib/loyalty'
 // Вызывается сайтом сразу после того, как участник заявки поменял её статус.
 // Сообщает второй стороне в Telegram новый статус (без личных данных).
 export async function POST(request: NextRequest) {
-  if (!telegramConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
+  if (!telegramConfigured() && !pushConfigured()) return Response.json({ sent: false, reason: 'not_configured' })
 
   const body = await request.json().catch(() => null)
   const requestId = typeof body?.requestId === 'string' ? body.requestId : null
@@ -37,6 +38,15 @@ export async function POST(request: NextRequest) {
   if (!recipientId || recipientId === user.id) return Response.json({ sent: false, reason: 'no_recipient' })
 
   const db = adminDb()
+
+  // Push на телефон: независимо от того, подключён ли Telegram
+  const pushed = await sendPush(db, [recipientId], {
+    title: 'Статус заявки изменился',
+    body: statusChangeText(req.status, recipientId === req.client_id, req.reject_reason),
+    url: '/dashboard',
+    tag: `status-${req.id}`,
+  })
+  if (!telegramConfigured()) return Response.json({ sent: pushed > 0, push: pushed })
   const { data: link } = await db.from('telegram_links').select('chat_id').eq('user_id', recipientId).maybeSingle()
   if (!link) return Response.json({ sent: false, reason: 'not_linked' })
 
