@@ -3,7 +3,8 @@
 // Делает сайт приложением (PWA):
 // 1. Регистрирует service worker (/sw.js).
 // 2. Показывает плашку «Установить AZUKITA» на телефоне:
-//    на Android — кнопка, которая сразу ставит приложение;
+//    на Android в Chrome — кнопка, которая сразу ставит приложение;
+//    на Android в других браузерах — подсказка «Меню ⋮ → Установить приложение»;
 //    на iPhone — подсказка «Поделиться → На экран Домой» (Apple не даёт кнопку).
 // Если человек закрыл плашку, не показываем её 30 дней.
 import { usePathname } from 'next/navigation'
@@ -33,6 +34,10 @@ function isIos() {
   return /iphone|ipad|ipod/i.test(ua) || iPadOs
 }
 
+function isAndroid() {
+  return /android/i.test(navigator.userAgent)
+}
+
 function recentlyDismissed() {
   try {
     const at = Number(localStorage.getItem(DISMISS_KEY) || 0)
@@ -44,7 +49,7 @@ function recentlyDismissed() {
 
 export default function InstallApp() {
   const pathname = usePathname() || '/'
-  const [mode, setMode] = useState<'none' | 'android' | 'ios'>('none')
+  const [mode, setMode] = useState<'none' | 'android' | 'android-manual' | 'ios'>('none')
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
 
   useEffect(() => {
@@ -55,9 +60,12 @@ export default function InstallApp() {
     if (isStandalone() || recentlyDismissed()) return
 
     let timer: ReturnType<typeof setTimeout> | undefined
+    let gotPrompt = false
     const onPrompt = (e: Event) => {
       e.preventDefault()
+      gotPrompt = true
       setDeferred(e as BeforeInstallPromptEvent)
+      if (timer) clearTimeout(timer)
       timer = setTimeout(() => setMode('android'), SHOW_DELAY_MS)
     }
     const onInstalled = () => setMode('none')
@@ -66,6 +74,12 @@ export default function InstallApp() {
 
     // В Safari на iPhone события beforeinstallprompt нет, показываем подсказку сами
     if (isIos()) timer = setTimeout(() => setMode('ios'), SHOW_DELAY_MS)
+    // Android без кнопки установки (Samsung Internet, Firefox или Chrome ещё не готов):
+    // объясняем, где в меню браузера пункт «Установить»
+    else if (isAndroid())
+      timer = setTimeout(() => {
+        if (!gotPrompt) setMode('android-manual')
+      }, SHOW_DELAY_MS + 2000)
 
     return () => {
       if (timer) clearTimeout(timer)
@@ -104,15 +118,24 @@ export default function InstallApp() {
         <img src="/icons/icon-192.png" alt="" className="w-11 h-11 rounded-xl shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-amber-200">Установите AZUKITA на телефон</p>
-          {mode === 'android' ? (
+          {mode === 'android' && (
             <p className="text-xs text-zinc-400 mt-1">Заявки и чат в одно касание, без браузера.</p>
-          ) : (
+          )}
+          {mode === 'android-manual' && (
             <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-              Нажмите <span className="text-zinc-200">«Поделиться»</span>{' '}
+              Откройте меню браузера <span className="text-zinc-200">⋮</span> и выберите{' '}
+              <span className="text-zinc-200">«Установить приложение»</span> или{' '}
+              <span className="text-zinc-200">«Добавить на главный экран»</span>.
+            </p>
+          )}
+          {mode === 'ios' && (
+            <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+              Нажмите значок <span className="text-zinc-200">«Поделиться»</span>{' '}
               <svg aria-hidden viewBox="0 0 24 24" className="inline w-4 h-4 -mt-0.5 text-sky-400" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
               </svg>{' '}
-              внизу экрана, затем <span className="text-zinc-200">«На экран Домой»</span>.
+              в Safari (если его не видно, сначала нажмите <span className="text-zinc-200">«•••»</span>), затем{' '}
+              <span className="text-zinc-200">«На экран Домой»</span>.
             </p>
           )}
         </div>
