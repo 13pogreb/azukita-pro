@@ -66,6 +66,13 @@ const GLOBAL_SCHEMA = {
       description: DEFAULT_DESCRIPTION,
       telephone: '+34-641-551-245',
       priceRange: '€€',
+      // Как в карточке Google: круглосуточно, без выходных
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '00:00',
+        closes: '23:59',
+      },
       address: {
         '@type': 'PostalAddress',
         addressRegion: 'Alicante',
