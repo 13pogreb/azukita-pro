@@ -11,6 +11,7 @@ const FOOTER_LINKS: { title: string; links: { href: string; label: string }[] }[
     links: [
       { href: '/organizatsiya-prazdnikov', label: 'Организация под ключ' },
       { href: '/wedding', label: 'Свадьбы на Коста-Бланке' },
+      { href: '/en/event-planning', label: 'Event planning (EN)' },
       { href: '/wedding/en', label: 'Weddings in Spain (EN)' },
       { href: '/planner', label: 'Планер праздника' },
     ],
