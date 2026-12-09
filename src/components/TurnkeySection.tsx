@@ -181,6 +181,20 @@ export default function TurnkeySection({
                   </div>
                 </Link>
               )}
+
+              {/* Переход на свадебный лендинг агентства */}
+              <Link
+                href="/wedding"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-[#c9a875]/40 bg-[#0c0c0d] px-4 py-3 hover:border-[#c9a875] transition"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[10px] uppercase tracking-[0.32em] text-[#c9a875]">AZUKITA Wedding</span>
+                  <span className="block text-sm text-[#f3ece1] font-[Georgia,'Times_New_Roman',serif] mt-0.5">
+                    Свадьба вашей мечты в Испании
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-[#c9a875] group-hover:translate-x-0.5 transition">→</span>
+              </Link>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
