@@ -3,7 +3,7 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import TurnkeySection from '@/components/TurnkeySection'
-import { getPublicAzukitaProfile, getPublicMemberships } from '@/lib/server/publicData'
+import { getPublicAzukitaProfile } from '@/lib/server/publicData'
 import AgencyLangSwitch from '@/components/AgencyLangSwitch'
 import { AGENCY_ALTERNATES, AGENCY_PATH } from '@/lib/agency'
 import { categoryBySlug } from '@/lib/categories'
@@ -89,7 +89,7 @@ const FAQ: { q: string; a: string }[] = [
 const SPECIALIST_SLUGS = ['vedushchiy', 'dj', 'fotograf', 'videograf', 'dekorator', 'ploshchadka', 'keytering', 'artist', 'koordinator', 'animator']
 
 export default async function AgencyPage() {
-  const [azukitaProfile, memberships] = await Promise.all([getPublicAzukitaProfile(), getPublicMemberships()])
+  const azukitaProfile = await getPublicAzukitaProfile()
   const cats = SPECIALIST_SLUGS.map((s) => categoryBySlug(s)).filter((c): c is NonNullable<typeof c> => !!c)
   const url = `${SITE_URL}${AGENCY_PATH}`
 
@@ -160,7 +160,8 @@ export default async function AgencyPage() {
           </div>
         </section>
 
-        <TurnkeySection azukitaProfile={azukitaProfile} azukitaMembership={azukitaProfile ? memberships[azukitaProfile.id] : null} />
+        {/* Без статусов клуба: они считаются от текущего времени, а эта страница собирается заранее (статически) */}
+        <TurnkeySection azukitaProfile={azukitaProfile} azukitaMembership={null} />
 
         <section aria-labelledby="steps-title" className="space-y-5">
           <h2 id="steps-title" className="text-xl md:text-2xl font-light text-amber-100">Как мы работаем</h2>
