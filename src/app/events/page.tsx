@@ -27,16 +27,16 @@ import {
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
-const TITLE = `${EVENTS_TITLE} — Афиша Испании`
+const TITLE = `${EVENTS_TITLE} — Афиша Коста-Бланки`
 const DESCRIPTION =
-  'Концерты, фестивали, вечеринки, театр, stand-up, выставки, ярмарки и детские мероприятия на Коста-Бланке: Торревьеха, Аликанте, Бенидорм, Эльче, Ориуэла, а также Валенсия и Мурсия.'
+  'Концерты, фестивали, вечеринки, театр, stand-up, выставки, ярмарки и детские мероприятия на Коста-Бланке и в Валенсии: Торревьеха, Аликанте, Бенидорм, Эльче, Ориуэла, Алтея, Валенсия.'
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = parseEventFilters(await searchParams)
   const parts = [f.category ? categoryInfo(f.category).label : null, f.city ? cityRu(f.city) : f.province ? provinceRu(f.province) : null].filter(Boolean)
   const title = parts.length ? `${parts.join(' — ')}: афиша` : TITLE
   // Индексируем только «чистые» страницы: город и/или категория, без поиска и дат
-  // и только города/провинции региона, где работает агентство (Коста-Бланка, Валенсия, Мурсия)
+  // и только города/провинции региона, где работает агентство (Коста-Бланка и Валенсия)
   const regionOk = (!f.city && !f.province) || isSeoRegion(f.province || null, f.city || null)
   const indexable = !f.q && f.when === 'all' && !f.price && f.page === 1 && regionOk
   const canonical = `/events${filtersToQuery({ city: f.city, province: f.city ? '' : f.province, category: f.category })}`
@@ -136,9 +136,9 @@ export default function EventsPage(props: Props) {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col">
       <div className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-12 space-y-8">
         <section className="relative overflow-hidden rounded-[2rem] border border-amber-400/30 bg-[radial-gradient(circle_at_20%_0%,#3b2f12_0%,#141210_55%,#0a0a0a_100%)] px-6 py-10 md:px-12 md:py-14 space-y-5">
-          <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Афиша Испании</div>
+          <div className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Афиша Коста-Бланки</div>
           <h1 className="text-3xl md:text-5xl font-light tracking-wide text-amber-100">
-            {EVENTS_TITLE} <span className="text-zinc-400">— Афиша Испании</span>
+            {EVENTS_TITLE} <span className="text-zinc-400">— Афиша Коста-Бланки</span>
           </h1>
           <p className="text-sm md:text-base text-zinc-300 max-w-2xl leading-relaxed">
             Концерты, фестивали, вечеринки, театр, выставки и детские праздники рядом с вами. Каждый день — что-то интересное.

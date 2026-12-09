@@ -19,6 +19,7 @@ export const canSeeProKonkurs = (u: CurrentUser | null) => Boolean(u)
 // Главное меню в шапке
 export function mainLinks(u: CurrentUser | null): NavLink[] {
   return [
+    { href: '/organizatsiya-prazdnikov', label: 'Под ключ', icon: '✨' },
     { href: '/#catalog', label: 'Каталог', icon: '👥' },
     { href: '/tenders', label: 'Быстрый тендер', icon: '⚡' },
     { href: '/events', label: 'Афиша', icon: '🎟' },

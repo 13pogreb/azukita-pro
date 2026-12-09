@@ -16,7 +16,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const title = e?.title || EVENTS_TITLE
   const titleSize = title.length > 70 ? 48 : title.length > 40 ? 58 : 72
   const status = e?.event_status === 'cancelled' ? 'ОТМЕНЕНО' : e?.event_status === 'postponed' || e?.event_status === 'rescheduled' ? 'ПЕРЕНЕСЕНО' : null
-  const place = e ? [cityRu(e.city), e.venue_name].filter(Boolean).join(', ') : 'Афиша Испании'
+  const place = e ? [cityRu(e.city), e.venue_name].filter(Boolean).join(', ') : 'Афиша Коста-Бланки'
 
   return new ImageResponse(
     (
