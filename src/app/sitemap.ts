@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
 import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/events'
-import { AGENCY_PATH } from '@/lib/agency'
+import { AGENCY_PATH, AGENCY_PATH_EN } from '@/lib/agency'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
 import { getPublicPkProducts, getSitemapSpecialists } from '@/lib/server/publicData'
 import { SITE_URL } from '@/lib/site'
@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}${AGENCY_PATH}`, changeFrequency: 'monthly', priority: 0.95 },
+    { url: `${SITE_URL}${AGENCY_PATH_EN}`, changeFrequency: 'monthly', priority: 0.85 },
     { url: `${SITE_URL}/events`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/tenders`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/planner`, changeFrequency: 'monthly', priority: 0.75 },

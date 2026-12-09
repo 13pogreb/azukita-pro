@@ -1,7 +1,7 @@
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
 import { EVENT_CATEGORIES, EVENT_CITIES } from '@/lib/events'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
-import { AGENCY_PATH } from '@/lib/agency'
+import { AGENCY_PATH, AGENCY_PATH_EN } from '@/lib/agency'
 
 export async function GET() {
   const categoryLines = ALL_CATEGORY_SEO.map(
@@ -22,6 +22,7 @@ ${SITE_NAME} предлагает два формата: организацию 
 ## Основные разделы
 
 - [Организация праздников под ключ на Коста-Бланке](${SITE_URL}${AGENCY_PATH}): агентство AZUKITA берёт на себя организацию свадьбы, дня рождения, юбилея или корпоратива в Аликанте, Торревьехе, Бенидорме, Алтее и Валенсии: концепция, смета, площадка, команда и координация.
+- [Event planning on the Costa Blanca (English)](${SITE_URL}${AGENCY_PATH_EN}): the same full-service agency page in English, for international clients.
 - [Свадьбы на Коста-Бланке — AZUKITA Wedding](${SITE_URL}/wedding): свадебное агентство, свадьбы у моря и на виллах; версии на [английском](${SITE_URL}/wedding/en) и [украинском](${SITE_URL}/wedding/ua).
 - [Витрина специалистов Коста-Бланки и Испании](${SITE_URL}/#catalog): ведущие, DJ, фотографы, видеографы, декораторы, артисты, координаторы и площадки, которых мы отобрали сами.
 - [Афиша «Давай сходим?»](${SITE_URL}/events): концерты, фестивали, вечеринки, театр, stand-up, выставки, ярмарки и детские события в Торревьехе, Аликанте, Бенидорме, Валенсии и других городах (${eventCities}).

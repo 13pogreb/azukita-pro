@@ -4,7 +4,8 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import TurnkeySection from '@/components/TurnkeySection'
 import { getPublicAzukitaProfile, getPublicMemberships } from '@/lib/server/publicData'
-import { AGENCY_PATH } from '@/lib/agency'
+import AgencyLangSwitch from '@/components/AgencyLangSwitch'
+import { AGENCY_ALTERNATES, AGENCY_PATH } from '@/lib/agency'
 import { categoryBySlug } from '@/lib/categories'
 import { SITE_REGION_CITIES } from '@/lib/region'
 import { SITE_URL } from '@/lib/site'
@@ -19,7 +20,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: AGENCY_PATH },
+  alternates: { canonical: AGENCY_PATH, languages: AGENCY_ALTERNATES },
   openGraph: {
     type: 'website',
     title: TITLE,
@@ -129,6 +130,7 @@ export default async function AgencyPage() {
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col">
       <JsonLd data={schema} />
       <div className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-12 space-y-12">
+        <AgencyLangSwitch current="ru" />
         <section className="relative overflow-hidden rounded-[2rem] border border-amber-400/30 bg-[radial-gradient(circle_at_20%_0%,#3b2f12_0%,#141210_55%,#0a0a0a_100%)] px-6 py-10 md:px-12 md:py-14 space-y-5">
           <p className="text-[10px] uppercase tracking-[0.35em] text-amber-200/80">Ивент-агентство AZUKITA</p>
           <h1 className="text-3xl md:text-5xl font-light tracking-wide text-amber-100 leading-tight">
