@@ -38,7 +38,7 @@ async function CourseDetailContent({ params }: Props) {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
-            { '@type': 'ListItem', position: 2, name: 'Курсы для специалистов', item: `${SITE_URL}/courses` },
+            { '@type': 'ListItem', position: 2, name: 'Академия AZUKITA', item: `${SITE_URL}/courses` },
             { '@type': 'ListItem', position: 3, name: course.title, item: `${SITE_URL}/courses/${id}` },
           ],
         },

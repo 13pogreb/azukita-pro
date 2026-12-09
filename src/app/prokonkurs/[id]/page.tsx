@@ -35,7 +35,7 @@ async function ProKonkursDetailContent({ params }: Props) {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
-            { '@type': 'ListItem', position: 2, name: 'ProKonkurs', item: `${SITE_URL}/prokonkurs` },
+            { '@type': 'ListItem', position: 2, name: 'AZUKITA Digital', item: `${SITE_URL}/prokonkurs` },
             { '@type': 'ListItem', position: 3, name: product.title, item: `${SITE_URL}/prokonkurs/${id}` },
           ],
         },

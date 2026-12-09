@@ -20,8 +20,9 @@ import { Bar, Check, btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from 
 
 import { HIDDEN_SPECIALIST_CATEGORIES } from '@/lib/categories'
 
-// Ссылки на ProKonkurs и курсы для специалистов клиентам в планере не показываем
 const LINK_LABELS: Record<string, string> = {
+  '/prokonkurs': 'Конкурсы и игры в AZUKITA Digital →',
+  '/courses': 'Академия AZUKITA →',
   '/#turnkey': 'Организовать под ключ с AZUKITA →',
 }
 

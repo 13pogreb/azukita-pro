@@ -15,7 +15,7 @@ async function CoursesContent() {
       ? {
           '@context': 'https://schema.org',
           '@type': 'ItemList',
-          name: 'Курсы для специалистов ивент-индустрии — AZUKITA PRO',
+          name: 'Академия AZUKITA — курсы для ивент-индустрии — AZUKITA PRO',
           url: `${SITE_URL}/courses`,
           numberOfItems: products.length,
           itemListElement: products.map((c, idx) => ({

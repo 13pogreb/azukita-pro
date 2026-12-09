@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   try {
     await telegramApi('sendMessage', {
       chat_id: link.chat_id,
-      text: TEXTS[event].replace('{s}', isCourse ? '«Курсы для специалистов»' : 'ProKonkurs'),
+      text: TEXTS[event].replace('{s}', isCourse ? '«Академия AZUKITA»' : '«AZUKITA Digital»'),
       reply_markup: {
         inline_keyboard: [
           [{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/${isCourse ? 'courses' : 'prokonkurs'}/order/${order.id}` }],

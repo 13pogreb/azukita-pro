@@ -9,8 +9,7 @@ import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
 import TurnkeySection from '@/components/TurnkeySection'
 import WeddingVideo from '@/components/WeddingVideo'
-import { useCurrentUser } from '@/lib/useCurrentUser'
-import { COURSES_LABEL, canSeeProKonkurs } from '@/components/nav/links'
+import { COURSES_LABEL, DIGITAL_LABEL } from '@/components/nav/links'
 import { ALL_CATEGORY_SEO, SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, formatPublicCategories, getAzukitaProfileId, parseCategories, stripHiddenCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
@@ -60,12 +59,11 @@ export default function HomeClient({
 }) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
   const [azukitaProfile, setAzukitaProfile] = useState<SpecialistCard | null>(initialAzukitaProfile)
-  // Кнопки разделов: ProKonkurs показываем только специалистам и администратору
-  const { user: currentUser } = useCurrentUser()
+  // Кнопки разделов
   const sectionButtons = [
     { href: '#catalog', label: '👥 Каталог' },
     { href: '/tenders', label: '⚡ Тендеры' },
-    ...(canSeeProKonkurs(currentUser) ? [{ href: '/prokonkurs', label: '🎲 ProKonkurs' }] : []),
+    { href: '/prokonkurs', label: `🎲 ${DIGITAL_LABEL}` },
     { href: '/courses', label: `🎓 ${COURSES_LABEL}` },
   ]
   const [loading, setLoading] = useState(!initialSpecialists)
