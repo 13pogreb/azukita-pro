@@ -162,7 +162,7 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 p-6">
         <div className="text-red-400 text-sm">{error}</div>
-        <Link href={`${pathname?.startsWith('/courses') ? '/courses' : '/prokonkurs'}/my`} className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
+        <Link href={`${pathname?.startsWith('/courses') ? '/courses' : '/digital'}/my`} className="px-6 py-2.5 bg-amber-500 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full">
           Мои заказы
         </Link>
       </div>

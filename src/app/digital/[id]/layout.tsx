@@ -13,11 +13,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: `${product.title} — AZUKITA Digital`,
     description,
-    alternates: { canonical: `/prokonkurs/${id}` },
+    alternates: { canonical: `/digital/${id}` },
     openGraph: {
       title: ogTitle,
       description,
-      url: `/prokonkurs/${id}`,
+      url: `/digital/${id}`,
       images: product.preview_image_url
         ? [{ url: image }]
         : [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'AZUKITA PRO' }],

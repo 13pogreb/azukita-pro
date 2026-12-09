@@ -1,3 +1,4 @@
+import { digitalPrice } from '@/lib/digitalShop'
 import { ALL_CATEGORY_SEO, parseCategories } from '@/lib/categories'
 import { EVENT_CITIES, formatEventPrice, formatEventWhen, localDate } from '@/lib/events'
 import { getPublicEvents } from '@/lib/server/events/publicEvents'
@@ -40,7 +41,7 @@ export async function GET() {
 
   const konkursSection = (konkursy?.products || [])
     .slice(0, 20)
-    .map((p) => `- [${p.title}](${SITE_URL}/prokonkurs/${p.id}) — ${p.category} (${p.format}) — ${p.price} ${p.currency}`)
+    .map((p) => `- [${p.title}](${SITE_URL}/digital/${p.id}) — ${p.category} (${p.format}) — ${digitalPrice(p.price).total.toFixed(2)} EUR с IVA`)
     .join('\n')
 
   const categoryIndex = ALL_CATEGORY_SEO.map(

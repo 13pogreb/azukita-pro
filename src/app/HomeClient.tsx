@@ -63,7 +63,7 @@ export default function HomeClient({
   const sectionButtons = [
     { href: '#catalog', label: '👥 Каталог' },
     { href: '/tenders', label: '⚡ Тендеры' },
-    { href: '/prokonkurs', label: `🎲 ${DIGITAL_LABEL}` },
+    { href: '/digital', label: `🎲 ${DIGITAL_LABEL}` },
     { href: '/courses', label: `🎓 ${COURSES_LABEL}` },
   ]
   const [loading, setLoading] = useState(!initialSpecialists)

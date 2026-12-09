@@ -38,7 +38,7 @@ function CabinetNav() {
   const selfActive = (l: CabinetLink) =>
     isCabinetLinkActive(pathname, tab, l) ||
     // заказ относится к «Мои товары» / «Мои курсы»
-    (l.href === '/prokonkurs/my' && pathname.startsWith('/prokonkurs/order')) ||
+    (l.href === '/digital/my' && pathname.startsWith('/digital/order')) ||
     (l.href === '/courses/my' && pathname.startsWith('/courses/order'))
   const groupActive = (l: CabinetLink) =>
     selfActive(l) || Boolean(l.children?.some((c) => isCabinetLinkActive(pathname, tab, c)))

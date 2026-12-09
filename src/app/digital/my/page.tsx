@@ -20,6 +20,7 @@ import {
   type PkOrder,
   type PkProduct,
 } from '@/lib/prokonkurs'
+import { DEFAULT_GOOGLE_CATEGORY, GOOGLE_CATEGORIES, VAT_RATE, digitalPrice } from '@/lib/digitalShop'
 
 type Tab = 'purchases' | 'sales' | 'products'
 
@@ -35,6 +36,11 @@ interface FormState {
   preview_image_url: string
   material_url: string
   is_active: boolean
+  // Только для AZUKITA Digital (Google Merchant Center)
+  brand: string
+  google_product_category: string
+  system_requirements: string
+  gallery_urls: string[]
 }
 
 const emptyForm = (kind: PkKind): FormState => ({
@@ -49,6 +55,10 @@ const emptyForm = (kind: PkKind): FormState => ({
   preview_image_url: '',
   material_url: '',
   is_active: true,
+  brand: 'AZUKITA PRO',
+  google_product_category: DEFAULT_GOOGLE_CATEGORY,
+  system_requirements: '',
+  gallery_urls: [],
 })
 
 const input =
@@ -76,18 +86,19 @@ function OrderRow({ o, who }: { o: PkOrder; who: string }) {
   )
 }
 
-// Одна страница для двух разделов: /prokonkurs/my (конкурсы) и /courses/my (курсы «Обучения»)
+// Одна страница для двух разделов: /digital/my (конкурсы) и /courses/my (курсы «Обучения»)
 export default function MyProKonkurs() {
   const pathname = usePathname()
   const kind: PkKind = pathname?.startsWith('/courses') ? 'course' : 'konkurs'
   const isCourse = kind === 'course'
-  const base = isCourse ? '/courses' : '/prokonkurs'
+  const base = isCourse ? '/courses' : '/digital'
   const supabase = useMemo(
     () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
     []
   )
   const [userId, setUserId] = useState<string | null>(null)
   const [isSpecialist, setIsSpecialist] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [tab, setTab] = useState<Tab>('purchases')
   const [purchases, setPurchases] = useState<PkOrder[]>([])
   const [sales, setSales] = useState<PkOrder[]>([])
@@ -132,9 +143,10 @@ export default function MyProKonkurs() {
         return
       }
       setUserId(auth.user.id)
-      const { data: prof } = await supabase.from('profiles').select('role').eq('id', auth.user.id).maybeSingle()
+      const { data: prof } = await supabase.from('profiles').select('role, is_admin').eq('id', auth.user.id).maybeSingle()
       const spec = prof?.role === 'specialist'
       setIsSpecialist(spec)
+      setIsAdmin(Boolean(prof?.is_admin))
       await load(auth.user.id)
       setLoading(false)
     }
@@ -155,6 +167,10 @@ export default function MyProKonkurs() {
       preview_image_url: p.preview_image_url || '',
       material_url: mat?.material_url || '',
       is_active: p.is_active,
+      brand: p.brand || 'AZUKITA PRO',
+      google_product_category: p.google_product_category || DEFAULT_GOOGLE_CATEGORY,
+      system_requirements: p.system_requirements || '',
+      gallery_urls: p.gallery_urls || [],
     })
   }
 
@@ -167,6 +183,21 @@ export default function MyProKonkurs() {
       setForm((f) => (f ? { ...f, preview_image_url: url } : f))
     } catch (e) {
       alert('Не удалось загрузить обложку: ' + (e as Error).message)
+    }
+    setUploading(false)
+  }
+
+  // Скриншоты для страницы товара и Google (до 10 штук)
+  const uploadGallery = async (files: FileList) => {
+    if (!userId) return
+    setUploading(true)
+    try {
+      for (const file of Array.from(files).slice(0, 10)) {
+        const url = await uploadImage(supabase, 'portfolio', await toJpeg(file), userId)
+        setForm((f) => (f ? { ...f, gallery_urls: [...f.gallery_urls, url].slice(0, 10) } : f))
+      }
+    } catch (e) {
+      alert('Не удалось загрузить скриншот: ' + (e as Error).message)
     }
     setUploading(false)
   }
@@ -187,8 +218,10 @@ export default function MyProKonkurs() {
           ? 'Для онлайн-курса нужна ссылка доступа (Google Диск, YouTube, группа в Telegram и т.п.)'
           : 'Ссылка на Google Диск обязательна и должна начинаться с https://'
       )
+    if (!isCourse && price < 0.5) return alert('Цена должна быть не меньше 0,50 €')
+    if (!isCourse && !form.preview_image_url) return alert('Загрузите обложку: без картинки Google не покажет товар')
     setSaving(true)
-    const { error } = await supabase.rpc('pk_save_product', {
+    const { data: savedId, error } = await supabase.rpc('pk_save_product', {
       // Тип и город передаём только для курсов, чтобы конкурсы сохранялись как раньше
       ...(isCourse ? { p_kind: 'course', p_city: form.city.trim() || null } : {}),
       p_id: form.id,
@@ -202,6 +235,21 @@ export default function MyProKonkurs() {
       p_material_url: url || null,
       p_is_active: form.is_active,
     })
+    if (!error && !isCourse && savedId) {
+      const { error: extraError } = await supabase
+        .from('pk_products')
+        .update({
+          brand: form.brand.trim() || null,
+          google_product_category: form.google_product_category || null,
+          system_requirements: form.system_requirements.trim() || null,
+          gallery_urls: form.gallery_urls,
+        })
+        .eq('id', savedId as string)
+      if (extraError) {
+        setSaving(false)
+        return alert('Товар сохранён, но поля для Google не записались: ' + pkError(extraError) + '. Выполните supabase/digital-merchant.sql.')
+      }
+    }
     setSaving(false)
     if (error) return alert(pkError(error))
     setForm(null)
@@ -223,6 +271,8 @@ export default function MyProKonkurs() {
     )
   }
 
+  // Курсы выкладывают специалисты, цифровые товары AZUKITA Digital — только администратор
+  const canSell = isCourse ? isSpecialist : isAdmin
   const awaiting = sales.filter((o) => o.status === 'payment_sent').length
   const tabBtn = (t: Tab, label: string) => (
     <button
@@ -246,7 +296,7 @@ export default function MyProKonkurs() {
         <div className="flex flex-wrap gap-2">
           {tabBtn('purchases', `Мои покупки (${purchases.length})`)}
           {(isSpecialist || sales.length > 0) && tabBtn('sales', `Мои продажи (${sales.length})${awaiting ? ' · ждут ' + awaiting : ''}`)}
-          {isSpecialist && tabBtn('products', `${isCourse ? 'Мои курсы' : 'Мои товары'} (${products.length})`)}
+          {canSell && tabBtn('products', `${isCourse ? 'Мои курсы' : 'Мои товары'} (${products.length})`)}
         </div>
 
         {tab === 'purchases' && (
@@ -279,8 +329,17 @@ export default function MyProKonkurs() {
           </div>
         )}
 
-        {tab === 'products' && isSpecialist && (
+        {tab === 'products' && canSell && (
           <div className="space-y-4">
+            {!isCourse && (
+              <p className="text-xs text-zinc-500">
+                Фид для Google Merchant Center:{' '}
+                <a href="/digital/merchant-feed.xml" target="_blank" className="text-amber-300 underline underline-offset-4">
+                  /digital/merchant-feed.xml
+                </a>
+                . В него попадают активные товары с обложкой и ссылкой на файл, когда включена оплата картой.
+              </p>
+            )}
             {!form && (
               <button
                 type="button"
@@ -311,11 +370,17 @@ export default function MyProKonkurs() {
                   <input
                     className={input}
                     inputMode="decimal"
-                    placeholder={isCourse ? "Цена курса, € (больше нуля) *" : "Цена, € *"}
+                    placeholder={isCourse ? "Цена курса, € (больше нуля) *" : `Цена БЕЗ IVA, € *`}
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                   />
                 </div>
+                {!isCourse && form.price.trim() && Number.isFinite(Number(form.price.replace(',', '.'))) && (
+                  <p className="text-xs text-emerald-300">
+                    Покупатель увидит: {formatPrice(digitalPrice(form.price.replace(',', '.')).total)} (в т.ч. IVA {VAT_RATE}%{' '}
+                    {formatPrice(digitalPrice(form.price.replace(',', '.')).vat)}). Эта же цена уйдёт в Stripe и Google.
+                  </p>
+                )}
                 <input
                   className={input}
                   placeholder={isCourse ? 'Коротко: чему научитесь и для кого курс (видно в каталоге)' : 'Коротко: что это и для кого (видно в каталоге)'}
@@ -359,6 +424,66 @@ export default function MyProKonkurs() {
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                   />
                 )}
+                {!isCourse && (
+                  <div className="rounded-2xl border border-zinc-800 p-4 space-y-3">
+                    <p className="text-xs uppercase tracking-widest text-zinc-500">Для Google Merchant Center</p>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <input
+                        className={input}
+                        placeholder="Бренд (например, AZUKITA PRO или MOI LYUDI)"
+                        value={form.brand}
+                        onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                      />
+                      <select
+                        className={input}
+                        value={form.google_product_category}
+                        onChange={(e) => setForm({ ...form, google_product_category: e.target.value })}
+                      >
+                        {GOOGLE_CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <textarea
+                      className={`${input} min-h-[80px]`}
+                      placeholder="Системные требования: например, Windows 10/11, 4 ГБ ОЗУ, второй экран по HDMI (необязательно)"
+                      value={form.system_requirements}
+                      onChange={(e) => setForm({ ...form, system_requirements: e.target.value })}
+                    />
+                    <div className="space-y-2">
+                      <label className="text-xs text-zinc-500">Скриншоты программы (до 10, без надписей и водяных знаков поверх)</label>
+                      <div className="flex flex-wrap gap-2">
+                        {form.gallery_urls.map((u) => (
+                          <div key={u} className="relative">
+                            <img src={u} alt="" className="w-24 h-16 object-cover rounded-lg border border-zinc-800" />
+                            <button
+                              type="button"
+                              onClick={() => setForm({ ...form, gallery_urls: form.gallery_urls.filter((x) => x !== u) })}
+                              className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-800 text-[10px] text-zinc-300"
+                              aria-label="Убрать скриншот"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      {form.gallery_urls.length < 10 && (
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*,.heic,.heif"
+                          onChange={(e) => {
+                            if (e.target.files?.length) uploadGallery(e.target.files)
+                            e.target.value = ''
+                          }}
+                          className="text-xs text-zinc-400"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <label className="text-xs uppercase tracking-widest text-amber-400">
                     {isCourse
@@ -380,9 +505,8 @@ export default function MyProKonkurs() {
                       </>
                     ) : (
                       <>
-                        Загрузите материалы на <b>свой</b> Google Диск и откройте доступ «всем, у кого есть ссылка». Эту
-                        ссылку видите только вы и администратор. Покупатель получит её сразу, как вы нажмёте «Оплата
-                        получена».
+                        Загрузите файлы на Google Диск и откройте доступ «всем, у кого есть ссылка». Покупатель получит эту
+                        ссылку сразу после оплаты картой. Без ссылки кнопка «Купить» не сработает.
                       </>
                     )}
                   </p>
@@ -422,7 +546,7 @@ export default function MyProKonkurs() {
                   </Link>
                   <div className="text-xs text-zinc-500 mt-1">
                     {p.category} · {p.format}
-                    {p.city ? ` · ${p.city}` : ''} · {p.kind === 'course' && Number(p.price) < 0.01 ? 'Требуется указать цену · скрыт из каталога' : `${formatPrice(p.price, p.currency)} · ${p.is_active ? 'в каталоге' : 'скрыт'}`}
+                    {p.city ? ` · ${p.city}` : ''} · {p.kind === 'course' && Number(p.price) < 0.01 ? 'Требуется указать цену · скрыт из каталога' : `${formatPrice(p.price, p.currency)}${p.kind === 'course' ? '' : ` без IVA → ${formatPrice(digitalPrice(p.price).total)} с IVA`} · ${p.is_active ? 'в каталоге' : 'скрыт'}`}
                   </div>
                   {p.kind === 'course' && Number(p.price) < 0.01 && (
                     <p className="mt-3 text-sm text-amber-300">Стоимость курса — обязательное условие публикации на AZUKITA PRO. Без неё сервис не может рассчитать комиссию 10%. Укажите фактическую стоимость обучения и повторно опубликуйте курс.</p>

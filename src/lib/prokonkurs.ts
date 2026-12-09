@@ -23,9 +23,9 @@ export const COURSE_DIRECTIONS = [
   'Другое',
 ]
 
-// Адреса разделов: курсы открываются в /courses, конкурсы в /prokonkurs
+// Адреса разделов: курсы открываются в /courses, цифровые товары в /digital (старый адрес /prokonkurs перенаправляется)
 export function sectionBase(kind: PkKind | null | undefined) {
-  return kind === 'course' ? '/courses' : '/prokonkurs'
+  return kind === 'course' ? '/courses' : '/digital'
 }
 export function productHref(kind: PkKind | null | undefined, id: string) {
   return `${sectionBase(kind)}/${id}`
@@ -65,6 +65,11 @@ export interface PkProduct {
   preview_image_url: string | null
   is_active: boolean
   created_at: string
+  // Поля для Google Merchant Center (supabase/digital-merchant.sql)
+  brand?: string | null
+  google_product_category?: string | null
+  system_requirements?: string | null
+  gallery_urls?: string[] | null
 }
 
 export interface PkOrder {

@@ -14,7 +14,7 @@ export type OccasionId =
   | 'other'
 
 // Подсказка-ссылка на раздел сайта
-export type TaskLink = '/prokonkurs' | '/courses' | '/#turnkey'
+export type TaskLink = '/digital' | '/prokonkurs' | '/courses' | '/#turnkey'
 
 export interface TaskTemplate {
   t: string // название

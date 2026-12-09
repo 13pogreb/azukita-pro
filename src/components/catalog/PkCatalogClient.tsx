@@ -14,6 +14,7 @@ import {
   type PkKind,
   type PkProduct,
 } from '@/lib/prokonkurs'
+import { digitalPrice } from '@/lib/digitalShop'
 
 export default function PkCatalogClient({
   kind,
@@ -81,7 +82,7 @@ export default function PkCatalogClient({
         : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-amber-500/50 hover:text-amber-100'
     }`
 
-  const basePath = isCourse ? '/courses' : '/prokonkurs'
+  const basePath = isCourse ? '/courses' : '/digital'
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
@@ -230,10 +231,17 @@ export default function PkCatalogClient({
                   </div>
                   <h2 className="text-lg text-amber-100 leading-snug">{p.title}</h2>
                   {p.short_description && <p className="text-sm text-zinc-400 line-clamp-3">{p.short_description}</p>}
-                  <p className="text-xs text-zinc-500">Автор: {authors[p.seller_id] || 'Специалист'}</p>
+                  {isCourse ? (
+                    <p className="text-xs text-zinc-500">Автор: {authors[p.seller_id] || 'Специалист'}</p>
+                  ) : (
+                    <p className="text-xs text-zinc-500">Цифровой товар · {p.brand || 'AZUKITA PRO'}</p>
+                  )}
                   <div className="flex-1" />
                   <div className="flex items-center justify-between gap-3 pt-2">
-                    <span className="text-xl font-light text-amber-300">{formatPrice(p.price, p.currency)}</span>
+                    <span className="text-xl font-light text-amber-300">
+                      {isCourse ? formatPrice(p.price, p.currency) : formatPrice(digitalPrice(p.price).total)}
+                      {!isCourse && <span className="block text-[10px] text-zinc-500">с IVA · доставка 0 €</span>}
+                    </span>
                     {isCourse ? (
                       <Link
                         href={`/courses/${p.id}`}
@@ -244,13 +252,13 @@ export default function PkCatalogClient({
                     ) : (
                       <div className="flex gap-2">
                         <Link
-                          href={`/prokonkurs/${p.id}`}
+                          href={`/digital/${p.id}`}
                           className="px-4 py-2 rounded-full border border-zinc-700 text-[10px] uppercase tracking-widest text-zinc-300 hover:border-amber-500/50"
                         >
                           Подробнее
                         </Link>
                         <Link
-                          href={`/prokonkurs/${p.id}#buy`}
+                          href={`/digital/${p.id}#buy`}
                           className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[10px] uppercase tracking-widest"
                         >
                           Купить
