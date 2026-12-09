@@ -141,7 +141,7 @@ export default function AdminProKonkurs() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-zinc-800 pb-6 gap-4">
           <div>
-            <h1 className="text-2xl font-light tracking-wide text-amber-100">ProKonkurs и курсы: заказы</h1>
+            <h1 className="text-2xl font-light tracking-wide text-amber-100">AZUKITA Digital и Академия: заказы</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">Сделки, ссылки и комиссия 10%</p>
           </div>
           <div className="flex gap-3">
@@ -160,7 +160,7 @@ export default function AdminProKonkurs() {
           {(
             [
               ['all', 'Всё'],
-              ['konkurs', '🎲 ProKonkurs'],
+              ['konkurs', '🎲 Digital'],
               ['course', '🎓 Курсы'],
             ] as const
           ).map(([k, label]) => (
@@ -256,7 +256,7 @@ export default function AdminProKonkurs() {
         {/* Все товары и курсы: можно скрыть из каталога */}
         <div className="space-y-3 pt-6 border-t border-zinc-800">
           <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400">
-            {kindFilter === 'course' ? 'Все курсы' : kindFilter === 'konkurs' ? 'Все товары ProKonkurs' : 'Все товары и курсы'} ({kindProducts.length})
+            {kindFilter === 'course' ? 'Все курсы' : kindFilter === 'konkurs' ? 'Все товары Digital' : 'Все товары и курсы'} ({kindProducts.length})
           </h2>
           {kindProducts.length === 0 && <p className="text-sm text-zinc-500">Пока ничего нет.</p>}
           {kindProducts.map((p) => (

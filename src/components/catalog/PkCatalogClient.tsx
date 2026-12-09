@@ -4,6 +4,7 @@ import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
+import { COURSES_LABEL, COURSES_SUBTITLE, DIGITAL_LABEL, DIGITAL_SUBTITLE } from '@/components/nav/links'
 import {
   COURSE_FORMATS,
   PK_CATEGORIES,
@@ -88,12 +89,10 @@ export default function PkCatalogClient({
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
             <h1 className="text-4xl font-light tracking-wide text-amber-100">
-              {isCourse ? '🎓 Курсы для специалистов' : 'ProKonkurs'}
+              {isCourse ? `🎓 ${COURSES_LABEL}` : `🎲 ${DIGITAL_LABEL}`}
             </h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
-              {isCourse
-                ? 'Онлайн и офлайн курсы от практиков ивент-индустрии'
-                : 'Конкурсы, сценарии и интерактивы от ведущих'}
+              {isCourse ? COURSES_SUBTITLE : DIGITAL_SUBTITLE}
             </p>
           </div>
           <div className={`flex flex-wrap justify-center gap-3${isCourse ? ' w-full sm:w-auto' : ''}`}>
@@ -109,7 +108,7 @@ export default function PkCatalogClient({
         {isCourse ? (
           <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-6 text-sm text-zinc-400 leading-relaxed space-y-2">
             <p>
-              Курсы для ведущих, диджеев, танцоров, кальянщиков, кейтеринга и всех, кто работает на праздниках. Нажмите
+              Курсы для ведущих, DJ, аниматоров, танцоров и всех, кто работает на праздниках или только хочет прийти в ивент. Лучших выпускников приглашаем в команду AZUKITA. Нажмите
               «Записаться» — откроется чат с автором. Он напишет, как оплатить, вы переводите деньги напрямую автору и
               жмёте «Я оплатил». Как только автор подтвердит оплату, на странице заказа откроется доступ к курсу.
             </p>

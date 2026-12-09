@@ -15,7 +15,7 @@ async function ProKonkursContent() {
       ? {
           '@context': 'https://schema.org',
           '@type': 'ItemList',
-          name: 'ProKonkurs — конкурсы и сценарии для ведущих — AZUKITA PRO',
+          name: 'AZUKITA Digital — конкурсы, игры, караоке, квизы и сценарии — AZUKITA PRO',
           url: `${SITE_URL}/prokonkurs`,
           numberOfItems: products.length,
           itemListElement: products.map((p, idx) => ({

@@ -5,11 +5,16 @@ import { isPro } from '@/lib/membership'
 export type NavLink = { href: string; label: string; icon?: string; exact?: boolean }
 
 // Название раздела /courses: курсы, которые специалисты продают друг другу
-export const COURSES_LABEL = 'Курсы для специалистов'
+export const COURSES_LABEL = 'Академия AZUKITA'
+export const COURSES_SUBTITLE = 'Курсы для ведущих, DJ, аниматоров и тех, кто хочет в ивент. Лучших берём в команду'
 
-// ProKonkurs (конкурсы и сценарии для ведущих) видят только специалисты и администратор.
-// Клиентам и гостям без входа раздел не показываем, чтобы не путать.
-export const canSeeProKonkurs = (u: CurrentUser | null) => u?.role === 'specialist' || Boolean(u?.is_admin)
+// Название раздела /prokonkurs (адрес и таблицы остаются прежними)
+export const DIGITAL_LABEL = 'AZUKITA Digital'
+export const DIGITAL_SUBTITLE = 'Конкурсы, игры, караоке, квизы и сценарии для вашего праздника'
+
+// AZUKITA Digital открыт всем: клиенты тоже покупают цифровые товары.
+// «Мои покупки» в кабинете показываем всем, кто вошёл.
+export const canSeeProKonkurs = (u: CurrentUser | null) => Boolean(u)
 
 // Главное меню в шапке
 export function mainLinks(u: CurrentUser | null): NavLink[] {
@@ -17,7 +22,7 @@ export function mainLinks(u: CurrentUser | null): NavLink[] {
     { href: '/#catalog', label: 'Каталог', icon: '👥' },
     { href: '/tenders', label: 'Быстрый тендер', icon: '⚡' },
     { href: '/events', label: 'Афиша', icon: '🎟' },
-    ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs', label: 'ProKonkurs', icon: '🎲' }] : []),
+    { href: '/prokonkurs', label: DIGITAL_LABEL, icon: '🎲' },
     { href: '/courses', label: COURSES_LABEL, icon: '🎓' },
   ]
 }
@@ -224,7 +229,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
     case 'prokonkurs':
     case 'courses': {
       const isCourse = a === 'courses'
-      const section: Crumb = { label: isCourse ? COURSES_LABEL : 'ProKonkurs', href: `/${a}` }
+      const section: Crumb = { label: isCourse ? COURSES_LABEL : DIGITAL_LABEL, href: `/${a}` }
       const my: Crumb = { label: isCourse ? 'Мои курсы' : myGoods, href: `/${a}/my` }
       if (!b) return [home, { label: section.label }]
       if (b === 'my') return [home, cabinet, { label: my.label }]
@@ -250,7 +255,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       if (b === 'crm') return [home, admin, { label: 'CRM заявок' }]
       if (b === 'club') return [home, admin, { label: 'Топ и PRO' }]
       if (b === 'referrals') return [home, admin, { label: 'Реферальные ссылки' }]
-      if (b === 'prokonkurs') return [home, admin, { label: 'ProKonkurs и курсы' }]
+      if (b === 'prokonkurs') return [home, admin, { label: 'Digital и Академия' }]
       if (b === 'promotion') return [home, admin, { label: 'Продвижение: проверка анкет' }]
       if (b === 'events') return [home, admin, { label: 'Афиша / Импорт' }]
       return [home, { label: 'Админка' }]

@@ -5,13 +5,13 @@ import { truncate } from '@/lib/site'
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const course = await getPublicPkProduct(id, 'course')
-  if (!course) return { title: 'Курсы для специалистов', robots: { index: false, follow: false } }
+  if (!course) return { title: 'Академия AZUKITA', robots: { index: false, follow: false } }
 
   const description = truncate(course.short_description || course.description, 155) || `${course.title} — курс на AZUKITA PRO.`
-  const ogTitle = `${course.title} | Курсы для специалистов`
+  const ogTitle = `${course.title} | Академия AZUKITA`
   const image = course.preview_image_url || '/opengraph-image'
   return {
-    title: `${course.title} — Курсы для специалистов`,
+    title: `${course.title} — Академия AZUKITA`,
     description,
     alternates: { canonical: `/courses/${id}` },
     openGraph: {

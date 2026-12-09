@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import CabinetShell from '@/components/nav/CabinetShell'
 
 export const metadata: Metadata = {
-  title: 'Заказ — ProKonkurs',
+  title: 'Заказ — AZUKITA Digital',
   robots: { index: false, follow: false },
 }
 
