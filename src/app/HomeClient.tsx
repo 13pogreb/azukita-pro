@@ -507,16 +507,11 @@ export default function HomeClient({
           </section>
         )}
 
-        {/* SEO-блок и прямые ссылки на категории специалистов по всей Испании */}
-        <section aria-labelledby="categories-seo-title" className="rounded-3xl border border-zinc-800/80 bg-zinc-900/30 p-6 md:p-8 space-y-5">
-          <div className="space-y-2">
-            <h2 id="categories-seo-title" className="text-lg font-light text-amber-100">
-              Ивент-агентство и специалисты на Коста-Бланке
-            </h2>
-            <p className="text-xs md:text-sm text-zinc-400 leading-relaxed max-w-4xl">
-              AZUKITA PRO — команда агентства AZUKITA и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы, артисты, кейтеринг и площадки на Коста-Бланке и в Валенсии (Аликанте, Торревьеха, Бенидорм, Алтея, Эльче, Ориуэла, Валенсия), а также в других городах Испании. Каждую анкету проверяем вручную. Вы можете доверить праздник под ключ нашей команде, выбрать специалистов самостоятельно или запустить быстрый тендер.
-            </p>
-          </div>
+        {/* Все категории специалистов: прямые ссылки на страницы категорий (важно для поиска) */}
+        <section aria-labelledby="categories-seo-title" className="rounded-3xl border border-zinc-800/80 bg-zinc-900/30 p-6 md:p-8 space-y-4">
+          <h2 id="categories-seo-title" className="text-lg font-light text-amber-100">
+            Все категории специалистов
+          </h2>
           <div className="flex flex-wrap gap-2">
             {ALL_CATEGORY_SEO.map((cat) => (
               <Link
