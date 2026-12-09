@@ -62,6 +62,9 @@ export default function SiteHeader() {
 
   const plannerActive = isActive(pathname, PLANNER_LINK)
 
+  // У лендинга AZUKITA Wedding своя шапка в его собственном стиле
+  if (pathname === '/wedding' || pathname.startsWith('/wedding/')) return null
+
   return (
     <header className="sticky top-0 pt-[env(safe-area-inset-top)] z-40 bg-[#0a0a0a]/90 backdrop-blur-md border-b border-zinc-800/80">
       <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-3">
