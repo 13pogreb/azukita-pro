@@ -242,6 +242,20 @@ export default function TurnkeySection({
                   <span className="text-amber-400">✓</span>
                   <span>Быстрый тендер: свободные специалисты сами предложат цены под ваш бюджет</span>
                 </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-400">✓</span>
+                  <span>Кэшбэк баллами за заказ: 1 балл = 1 € скидки у того же специалиста</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-400">✓</span>
+                  <span>
+                    Бесплатный{' '}
+                    <Link href="/planner" className="text-amber-300 hover:underline">
+                      планер праздника
+                    </Link>
+                    : план подготовки, бюджет и команда в одном месте
+                  </span>
+                </li>
               </ul>
             </div>
 
