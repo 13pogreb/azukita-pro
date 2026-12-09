@@ -205,7 +205,7 @@ function TaskRow({ ctx, task, short }: { ctx: PlannerCtx; task: PlannerTask; sho
           )}
           <div className="flex flex-wrap gap-2">
             {task.category && HIDDEN_SPECIALIST_CATEGORIES.includes(task.category) ? (
-              <Link href="/#turnkey" className={btnAmber}>
+              <Link href="/organizatsiya-prazdnikov" className={btnAmber}>
                 Организовать под ключ с AZUKITA →
               </Link>
             ) : task.category ? (

@@ -128,7 +128,7 @@ export default function TurnkeySection({
                 <span className="inline-block text-[10px] uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-amber-500 text-zinc-950 font-bold">
                   Под ключ · Агентство AZUKITA
                 </span>
-                <span className="text-xs text-amber-200/80">Вся Испания</span>
+                <span className="text-xs text-amber-200/80">Коста-Бланка</span>
               </div>
 
               <div className="space-y-2">
@@ -136,6 +136,9 @@ export default function TurnkeySection({
                 <p className="text-sm text-zinc-300 leading-relaxed">
                   Агентство AZUKITA берёт праздник под ключ: концепция, смета, площадка, команда и координация. Мы подключаем специалистов, которых отобрали сами и проверили в реальных проектах.
                 </p>
+                <Link href="/organizatsiya-prazdnikov" className="inline-block text-xs text-amber-300 underline underline-offset-4 hover:text-amber-200">
+                  Подробнее об организации под ключ →
+                </Link>
               </div>
 
               {/* Закреплённая карточка агентства AZUKITA */}

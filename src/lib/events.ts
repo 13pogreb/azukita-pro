@@ -343,3 +343,58 @@ export const SOURCE_KIND_LABELS: Record<SourceKind, string> = {
   rss: 'RSS с датами событий (ev:startdate)',
   jsonld: 'Страница с разметкой Schema.org Event',
 }
+
+// ── SEO: на чём фокусируется афиша ─────────────────────────────────────────
+// Агентство работает на Коста-Бланке и в Валенсии, поэтому в поиске продвигаем
+// только события этого региона. Остальные города видны посетителям, но закрыты от индекса.
+export const SEO_REGION_PROVINCES = ['Alicante', 'Valencia', 'Murcia']
+const SEO_REGION_FOLDED = new Set(['alicante', 'alacant', 'valencia', 'murcia'])
+const foldProvince = (p: string) => p.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+/** Город или провинция из региона, который продвигаем в поиске. */
+export function isSeoRegion(province: string | null | undefined, city?: string | null): boolean {
+  const p = province || provinceForCity(city)
+  return !!p && SEO_REGION_FOLDED.has(foldProvince(p))
+}
+
+export const IMPORT_PLACEHOLDER = 'Подробности программы уточняйте по ссылке на источник.'
+/** Через сколько дней после окончания импортированное событие отдаёт 404. */
+export const IMPORTED_PAST_TTL_DAYS = 90
+
+/** Импортированное событие без собственного описания — «тонкая» страница, в индекс не пускаем. */
+export function isThinEvent(e: Pick<PublicEvent, 'origin' | 'summary_ru'>): boolean {
+  if (e.origin !== 'import') return false
+  const s = (e.summary_ru || '').trim()
+  return !s || s.includes(IMPORT_PLACEHOLDER) || s.length < 200
+}
+
+/** Время окончания события (или начала, если окончание не указано), мс. */
+export const eventEndMs = (e: Pick<PublicEvent, 'starts_at' | 'ends_at'>) => new Date(e.ends_at || e.starts_at).getTime()
+
+export function isPastEvent(e: Pick<PublicEvent, 'archived' | 'starts_at' | 'ends_at'>, now = Date.now()): boolean {
+  return e.archived || eventEndMs(e) < now
+}
+
+/** Можно ли показывать страницу события поисковикам. */
+export function isIndexableEvent(e: PublicEvent, now = Date.now()): boolean {
+  return !isPastEvent(e, now) && e.event_status !== 'cancelled' && isSeoRegion(e.province, e.city) && !isThinEvent(e)
+}
+
+// Какие категории специалистов подходят к событию (для ссылок с афиши на витрину)
+export const EVENT_TO_SPECIALIST_SLUGS: Record<EventCategory, string[]> = {
+  concerts: ['muzykant', 'kaver-gruppa', 'vokalist'],
+  festivals: ['artist', 'tantsevalnoe-shou', 'dj'],
+  parties: ['dj', 'vedushchiy', 'fotobudka'],
+  theatre: ['artist', 'fokusnik', 'tantsevalnoe-shou'],
+  standup: ['vedushchiy', 'artist', 'kvizy-i-igry'],
+  kids: ['animator', 'detskie-prazdniki', 'shou-mylnykh-puzyrey'],
+  exhibitions: ['fotograf', 'dekorator', 'florist'],
+  fairs: ['prokat-dekora', 'keytering', 'dekorator'],
+  sport: ['fotograf', 'videograf', 'aerosyomka'],
+  quiz: ['kvizy-i-igry', 'vedushchiy', 'dj'],
+  workshops: ['dekorator', 'florist', 'fotograf'],
+  food: ['keytering', 'ploshchadka', 'muzykant'],
+  networking: ['ploshchadka', 'vedushchiy', 'fotograf'],
+  free_city: ['vedushchiy', 'dj', 'fotograf'],
+  other: ['vedushchiy', 'dj', 'fotograf'],
+}

@@ -44,7 +44,7 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
     meta: {
       title: 'Свадебное агентство на Коста Бланке | AZUKITA Wedding — Организация свадеб в Испании',
       description:
-        'Организация свадеб в Испании под ключ: площадка, подрядчики, декор и программа. 7 лет в ивент-сфере и внимание к каждой паре. Стоимость организации 10% от бюджета.',
+        'Организация свадеб под ключ на Коста-Бланке (Аликанте, Бенидорм, Торревьеха, Алтея): площадка, подрядчики, декор и программа. 7 лет в ивент-сфере. Стоимость организации 10% от бюджета.',
     },
     nav: {
       about: 'О нас',
@@ -55,7 +55,7 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
       back: 'AZUKITA PRO',
     },
     hero: {
-      lines: ['ВАША СВАДЬБА В ИСПАНИИ', 'Площадка, подрядчики, декор и программа. Всё берём на себя.'],
+      lines: ['Организация свадеб на Коста-Бланке', 'Площадка, подрядчики, декор и программа. Всё берём на себя.'],
       footnote: '7 лет в ивент-сфере и внимание к каждой паре',
       cta: 'Получить расчет свадьбы',
     },
@@ -192,7 +192,7 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
       back: 'AZUKITA PRO',
     },
     hero: {
-      lines: ['YOUR WEDDING IN SPAIN', 'Venue, vendors, decor, and program. We take care of everything.'],
+      lines: ['Wedding planning on the Costa Blanca', 'Venue, vendors, decor, and program. We take care of everything.'],
       footnote: '7 years in the event industry and attention to every single couple',
       cta: 'Get a wedding estimate',
     },
@@ -362,7 +362,7 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
       back: 'AZUKITA PRO',
     },
     hero: {
-      lines: ['ВАШЕ ВЕСІЛЛЯ В ІСПАНІЇ', 'Локація, підрядники, декор та програма. Усе беремо на себе.'],
+      lines: ['Організація весіль на Коста-Бланці', 'Локація, підрядники, декор та програма. Усе беремо на себе.'],
       footnote: '7 років в івент-сфері та увага до кожної пари',
       cta: 'Отримати розрахунок весілля',
     },

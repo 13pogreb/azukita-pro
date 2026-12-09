@@ -179,9 +179,11 @@ function Hero({ t }: { t: WeddingDict }) {
         aria-hidden="true"
       />
       <div className="relative z-10 px-5 max-w-[1000px] text-center text-white">
-        <h1 className="text-[36px] font-light tracking-[0.04em] leading-[1.17] mb-5 md:mb-[60px]">AZUKITA WEDDING</h1>
+        <p className="text-[36px] font-light tracking-[0.04em] leading-[1.17] mb-5 md:mb-[40px]">AZUKITA WEDDING</p>
+        {/* H1 — запрос, по которому ищут («Организация свадеб на Коста-Бланке»), бренд — над ним */}
+        <h1 className="text-[18px] leading-[1.45] md:text-[22px] md:leading-[1.55] uppercase font-normal mb-2">{t.hero.lines[0]}</h1>
         <p className="text-[18px] leading-[1.45] md:text-[22px] md:leading-[1.55] mb-10 md:mb-20">
-          <Lines lines={t.hero.lines} />
+          <Lines lines={t.hero.lines.slice(1)} />
           <br />
           <br />
           <br />

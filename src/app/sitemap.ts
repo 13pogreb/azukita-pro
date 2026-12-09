@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
-import { EVENT_CATEGORIES, EVENT_CITIES, eventPath } from '@/lib/events'
+import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/events'
+import { AGENCY_PATH } from '@/lib/agency'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
 import { getPublicPkProducts, getSitemapSpecialists } from '@/lib/server/publicData'
 import { SITE_URL } from '@/lib/site'
@@ -14,7 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE_URL}/events`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}${AGENCY_PATH}`, changeFrequency: 'monthly', priority: 0.95 },
+    { url: `${SITE_URL}/events`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/tenders`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/planner`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.7 },
@@ -29,15 +31,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.85,
     })),
-    ...EVENT_CITIES.map((c) => ({
+    // Афиша: в карте сайта только города региона, где работает агентство
+    ...EVENT_CITIES.filter((c) => isSeoRegion(c.province)).map((c) => ({
       url: `${SITE_URL}/events?city=${encodeURIComponent(c.name)}`,
       changeFrequency: 'daily' as const,
-      priority: 0.7,
+      priority: 0.6,
     })),
     ...EVENT_CATEGORIES.map((c) => ({
       url: `${SITE_URL}/events?category=${encodeURIComponent(c.value)}`,
       changeFrequency: 'daily' as const,
-      priority: 0.65,
+      priority: 0.5,
     })),
     ...specialists.map((s) => ({
       url: `${SITE_URL}/specialist/${s.id}`,

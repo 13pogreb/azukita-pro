@@ -22,7 +22,7 @@ export default async function Home() {
       ? {
           '@context': 'https://schema.org',
           '@type': 'ItemList',
-          name: 'Каталог ивент-специалистов по всей Испании — AZUKITA PRO',
+          name: 'Каталог ивент-специалистов Коста-Бланки — AZUKITA PRO',
           url: SITE_URL,
           numberOfItems: specialists.length,
           itemListElement: specialists.slice(0, 50).map((s, idx) => ({

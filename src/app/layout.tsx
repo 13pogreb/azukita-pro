@@ -9,6 +9,8 @@ import { HeaderFallback } from '@/components/nav/HeaderFallback'
 import JsonLd from '@/components/JsonLd'
 import { Suspense } from 'react'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { AGENCY_PATH } from '@/lib/agency'
+import { SITE_REGION_CITIES_ES } from '@/lib/region'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -20,9 +22,9 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-const DEFAULT_TITLE = 'AZUKITA PRO — ведущие, DJ и ивент-специалисты по всей Испании'
+const DEFAULT_TITLE = 'AZUKITA PRO — ивент-агентство и проверенные специалисты на Коста-Бланке'
 const DEFAULT_DESCRIPTION =
-  'Организация праздников под ключ от агентства AZUKITA и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы и артисты по всей Испании. Каждую анкету проверяем вручную.'
+  'Организация свадеб и праздников под ключ на Коста-Бланке (Аликанте, Торревьеха, Бенидорм, Алтея, Валенсия) и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы и артисты. Каждую анкету проверяем вручную.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -52,20 +54,44 @@ const GLOBAL_SCHEMA = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'Organization',
+      // Агентство как локальный бизнес (EventPlanner — подвид LocalBusiness).
+      // Адрес и часы работы должны совпадать с карточкой Google Business Profile.
+      '@type': ['Organization', 'EventPlanner'],
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      alternateName: 'Azukita Market',
+      alternateName: ['AZUKITA', 'AZUKITA Wedding', 'Azukita Market'],
       url: SITE_URL,
       logo: `${SITE_URL}/icons/icon-512.png`,
+      image: `${SITE_URL}/opengraph-image`,
       description: DEFAULT_DESCRIPTION,
-      areaServed: {
-        '@type': 'Country',
-        name: 'Spain',
+      telephone: '+34-641-551-245',
+      priceRange: '€€',
+      // Как в карточке Google: круглосуточно, без выходных
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '00:00',
+        closes: '23:59',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressRegion: 'Alicante',
+        addressCountry: 'ES',
+      },
+      areaServed: [
+        { '@type': 'AdministrativeArea', name: 'Costa Blanca' },
+        ...SITE_REGION_CITIES_ES.map((name) => ({ '@type': 'City', name })),
+      ],
+      makesOffer: {
+        '@type': 'Offer',
+        itemOffered: { '@id': `${SITE_URL}${AGENCY_PATH}#service` },
       },
       sameAs: [
         'https://t.me/+cWcWPCBy92djZDdi',
         'https://www.youtube.com/@moiludimedia',
+        'https://www.instagram.com/azukita.wedding/',
+        // Карточка AZUKITA Wedding в Google Maps (Google Business Profile)
+        'https://share.google/MH46rjFRf6ataCk5Q',
       ],
       contactPoint: {
         '@type': 'ContactPoint',
@@ -75,12 +101,13 @@ const GLOBAL_SCHEMA = {
         areaServed: 'ES',
       },
       knowsAbout: [
-        'Ведущие и MC в Испании',
+        'Организация свадеб на Коста-Бланке',
+        'Организация праздников и корпоративов под ключ в Аликанте и Торревьехе',
+        'Ведущие и MC',
         'DJ и музыкальное сопровождение мероприятий',
-        'Свадебная фотография и видеография в Испании',
-        'Организация свадеб и частных праздников',
+        'Свадебная фотография и видеография',
         'Декор и флористика',
-        'Афиша событий Испании',
+        'Афиша событий Коста-Бланки',
         'Курсы и сценарии для event-индустрии',
       ],
     },
