@@ -4,65 +4,12 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FAN_HTML, LOCATIONS_HTML } from './blocks'
 import { initFan, initLocations } from './effects'
+import { DICT, WEDDING_LANGS, localizeHtml, type WeddingDict, type WeddingLang } from './i18n'
 
 const A = '/wedding-assets'
-const WHATSAPP_URL =
-  'https://wa.me/34641551245?text=' +
-  encodeURIComponent('Здравствуйте! Хочу узнать про организацию свадьбы в Испании (AZUKITA Wedding).')
+const WHATSAPP_NUMBER = '34641551245'
 
-const NAV = [
-  { label: 'О нас', href: '#wedding-services' },
-  { label: 'Свадебные площадки', href: '#wedding-locations' },
-  { label: 'Советы по организации', href: '#wedding-faq' },
-]
-
-const SERVICES = [
-  {
-    img: 'img_2518.jpg',
-    title: 'Подбор площадки',
-    text: ['Найдём то самое место, где вы сразу', 'почувствуете: «Это наше».', 'Услышим ваши мечты', 'и бережно впишем их в бюджет'],
-  },
-  {
-    img: 'img_2522.jpg',
-    title: 'Координация свадебного дня',
-    text: ['В день свадьбы вы просто счастливы,', 'а всё остальное мы берём на себя.', 'Следим, чтобы каждый подрядчик и каждая', 'минута были на своём месте'],
-  },
-  {
-    img: 'img_2519.jpg',
-    title: 'Музыка и Ведущий',
-    text: ['Подберём музыку и программу, которые согреют гостей и подарят вашему празднику свой особенный ритм.', 'С душой, а не по шаблону.'],
-  },
-  {
-    img: 'img_2520.jpg',
-    title: 'Декор и оформление',
-    text: ['Превратим вашу историю в атмосферу:', 'цветы, свет и детали,', 'которые расскажут о вас без слов', 'и останутся в памяти гостей.'],
-  },
-  {
-    img: 'img_2521.jpg',
-    title: 'Фото и видео',
-    text: ['Соберём команду, которая поймает настоящее: слёзы счастья, смех, взгляды.', 'Чтобы вы могли вернуться', 'в этот день снова и снова.'],
-  },
-  {
-    img: 'img_2523.jpg',
-    title: 'Организация мероприятий',
-    text: ['Продумаем и соединим все детали торжества, чтобы вы ни о чём не тревожились и проживали каждый момент с открытым сердцем.', 'Стоимость услуги организации 10% от бюджета'],
-  },
-]
-
-const WHY = [
-  {
-    title: 'Знаем испанские свадьбы изнутри',
-    text: ['Объясним заранее, как проходит банкет в Испании, что с алкоголем и едой на открытой площадке и что можно привезти своё.', 'Никаких сюрпризов в день свадьбы.'],
-  },
-  {
-    title: 'Площадки под ваш запрос',
-    text: ['Горная вилла, финка, ресторан у моря и другие места.', 'Подберём то, что подходит по числу гостей и бюджету, а на ряде площадок можно со своим кейтерингом.'],
-  },
-  {
-    title: 'Профессиональное сопровождение',
-    text: ['Мы будем рядом на каждом этапе организации свадьбы, от выбора подрядчиков до координации свадебного дня.'],
-  },
-]
+const IMG_SERVICES = ['img_2518.jpg', 'img_2522.jpg', 'img_2519.jpg', 'img_2520.jpg', 'img_2521.jpg', 'img_2523.jpg']
 
 const GALLERY = [
   'img_6449_2.jpg',
@@ -77,21 +24,6 @@ const GALLERY = [
   'img_0961.jpg',
   'img_1169.jpg',
   'img_0278.jpg',
-]
-
-const FAQ = [
-  {
-    q: 'Можно ли организовать свадьбу в Испании удалённо?',
-    a: ['Да. Многие пары выбирают площадку и подрядчиков онлайн, а организатор на месте проверяет всё лично и ведёт подготовку.'],
-  },
-  {
-    q: 'За сколько времени нужно начинать подготовку?',
-    a: ['Обычно за 6-12 месяцев, особенно если свадьба в высокий сезон. Для камерного формата иногда хватает 3-4 месяцев.', 'Нам удавалось организовать всё и за 1 месяц в срочном порядке.'],
-  },
-  {
-    q: 'Можно ли привезти свой кейтеринг?',
-    a: ['На некоторых площадках да, например на нашей финке. Но далеко не везде: многие площадки работают только со своим кейтерингом и больше никого не пускают. Условия зависят от конкретного места.'],
-  },
 ]
 
 function Lines({ lines }: { lines: string[] }) {
@@ -133,8 +65,22 @@ function InstagramIcon() {
   )
 }
 
-function Header() {
+function Header({ t, lang }: { t: WeddingDict; lang: WeddingLang }) {
   const [open, setOpen] = useState(false)
+  const nav = [
+    { label: t.nav.about, href: '#wedding-services' },
+    { label: t.nav.venues, href: '#wedding-locations' },
+    { label: t.nav.tips, href: '#wedding-faq' },
+  ]
+  const langs = (
+    <div className="flex items-center gap-3" aria-label="Language">
+      {WEDDING_LANGS.filter((l) => l.lang !== lang).map((l) => (
+        <Link key={l.lang} href={l.href} hrefLang={l.lang === 'ua' ? 'uk' : l.lang} title={l.title} className="text-white text-sm font-semibold hover:opacity-70 transition">
+          {l.label}
+        </Link>
+      ))}
+    </div>
+  )
   const socials = (
     <div className="flex items-center gap-3">
       <a href="https://t.me/azukita_wedding" target="_blank" rel="nofollow noopener" aria-label="Telegram" className="hover:opacity-80 transition">
@@ -150,7 +96,7 @@ function Header() {
       href="/"
       className="inline-flex items-center gap-1.5 rounded-full border border-white/40 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-white hover:bg-white hover:text-black transition"
     >
-      <span aria-hidden="true">←</span> AZUKITA PRO
+      <span aria-hidden="true">←</span> {t.nav.back}
     </Link>
   )
   return (
@@ -159,7 +105,7 @@ function Header() {
       <header className="hidden min-[961px]:block absolute top-0 inset-x-0 z-30">
         <div className="mx-auto max-w-[1200px] px-5 h-[70px] flex items-center justify-between">
           <nav className="flex items-center gap-8">
-            {NAV.map((l) => (
+            {nav.map((l) => (
               <a key={l.href} href={l.href} className="text-white text-base font-semibold hover:opacity-70 transition">
                 {l.label}
               </a>
@@ -167,6 +113,7 @@ function Header() {
           </nav>
           <div className="flex items-center gap-6">
             {socials}
+            {langs}
             {back}
           </div>
         </div>
@@ -175,11 +122,11 @@ function Header() {
       {/* Телефон: чёрная полоса «Меню» с бургером */}
       <header className="min-[961px]:hidden fixed top-0 inset-x-0 z-40 bg-[#111]">
         <div className="h-16 px-5 flex items-center justify-between">
-          <span className="text-white text-lg font-semibold">Меню</span>
+          <span className="text-white text-lg font-semibold">{t.nav.menu}</span>
           <button
             type="button"
             aria-expanded={open}
-            aria-label="Навигационное меню"
+            aria-label={t.nav.menuAria}
             onClick={() => setOpen((v) => !v)}
             className="w-7 h-5 relative"
           >
@@ -190,12 +137,13 @@ function Header() {
         </div>
         {open && (
           <div className="bg-black px-5 pb-8 pt-4 flex flex-col items-center gap-6 text-center">
-            {NAV.map((l) => (
+            {nav.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="text-white text-lg font-semibold">
                 {l.label}
               </a>
             ))}
             {socials}
+            {langs}
             {back}
           </div>
         )}
@@ -204,7 +152,7 @@ function Header() {
   )
 }
 
-function Hero() {
+function Hero({ t }: { t: WeddingDict }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const v = ref.current
@@ -233,43 +181,39 @@ function Hero() {
       <div className="relative z-10 px-5 max-w-[1000px] text-center text-white">
         <h1 className="text-[36px] font-light tracking-[0.04em] leading-[1.17] mb-5 md:mb-[60px]">AZUKITA WEDDING</h1>
         <p className="text-[18px] leading-[1.45] md:text-[22px] md:leading-[1.55] mb-10 md:mb-20">
-          ВАША СВАДЬБА В ИСПАНИИ
-          <br />
-          Площадка, подрядчики, декор и программа. Всё берём на себя.
+          <Lines lines={t.hero.lines} />
           <br />
           <br />
-          <br />7 лет в ивент-сфере и внимание к каждой паре
+          <br />
+          {t.hero.footnote}
         </p>
         <a
           href="#wedding-form"
           className="inline-flex items-center justify-center h-[60px] px-[30px] md:px-[60px] rounded-full bg-[#333333] text-[#f0c89b] text-base font-bold uppercase transition hover:bg-[#3d3d3d]"
         >
-          Получить расчет свадьбы
+          {t.hero.cta}
         </a>
       </div>
     </section>
   )
 }
 
-function Services() {
+function Services({ t }: { t: WeddingDict }) {
   return (
     <section id="wedding-services" className="bg-[#dfd8ce] pt-[90px] md:pt-[150px] pb-[30px] text-black scroll-mt-16">
       <div className="mx-auto max-w-[1200px] px-5 text-center">
         <h2 className="text-[30px] md:text-[42px] leading-[1.23] font-semibold mb-5 min-[961px]:mb-10">
-          Услуги свадебного агентства
+          {t.services.title}
         </h2>
         <p className="mx-auto max-w-[560px] text-[20px] leading-[1.4] md:text-[24px] md:leading-[1.5] mb-[45px] min-[961px]:mb-[90px]">
-          Создадим вашу свадьбу в Испании <br />
-          от первого «давайте начнём» <br />
-          до последнего танца: найдём место, соберём команду, <br />
-          продумаем каждую деталь.
+          <Lines lines={t.services.descr} />
         </p>
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-[45px] md:gap-y-[90px] pb-[45px]">
-          {SERVICES.map((s) => (
+          {t.services.items.map((s, i) => (
             <li key={s.title} className="flex flex-col items-center">
               <div
                 className="w-[100px] h-[100px] rounded-full bg-cover bg-center mb-[25px]"
-                style={{ backgroundImage: `url(${A}/${s.img})` }}
+                style={{ backgroundImage: `url(${A}/${IMG_SERVICES[i]})` }}
                 role="img"
                 aria-label={s.title}
               />
@@ -285,17 +229,15 @@ function Services() {
   )
 }
 
-function Founder() {
+function Founder({ t }: { t: WeddingDict }) {
   const text = (
     <>
-      <h2 className="text-[26px] md:text-[30px] min-[900px]:text-[40px] leading-[1.17] font-semibold mb-1">Анна Вербицкая</h2>
+      <h2 className="text-[26px] md:text-[30px] min-[900px]:text-[40px] leading-[1.17] font-semibold mb-1">{t.founder.name}</h2>
       <p className="text-[15px] leading-[1.55] mb-[18px]">
-        Организатор руководитель команды
-        <br />и основатель агентства Azukita Wedding
+        <Lines lines={t.founder.role} />
       </p>
       <p className="text-[16px] md:text-[18px] leading-[1.55]">
-        Организатор свадеб — человек, который позаботится о всех вопросах организации, проконтролирует время и сделает все
-        необходимые звонки. Наш профессионал будет на связи 24 часа в сутки и будет отвечать на все возникающие вопросы.
+        {t.founder.text}
       </p>
     </>
   )
@@ -305,7 +247,7 @@ function Founder() {
         className="relative h-[240px] min-[481px]:h-[360px] min-[641px]:h-[500px] min-[961px]:h-[700px] bg-cover"
         style={{ backgroundImage: `url(${A}/img_0971.jpg)`, backgroundPosition: '57% 33%' }}
         role="img"
-        aria-label="Анна Вербицкая, основатель Azukita Wedding"
+        aria-label={t.founder.imgAlt}
       >
         <div className="absolute inset-0 bg-black/30" aria-hidden="true" />
         <div className="hidden min-[961px]:flex relative h-full mx-auto max-w-[1200px] px-5 items-center">
@@ -317,24 +259,24 @@ function Founder() {
   )
 }
 
-function Locations() {
+function Locations({ t }: { t: WeddingDict }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const root = ref.current?.querySelector<HTMLElement>('.vb-locations')
     return root ? initLocations(root) : undefined
   }, [])
-  return <div id="wedding-locations" ref={ref} className="scroll-mt-16" dangerouslySetInnerHTML={{ __html: LOCATIONS_HTML }} />
+  return <div id="wedding-locations" ref={ref} className="scroll-mt-16" dangerouslySetInnerHTML={{ __html: localizeHtml(LOCATIONS_HTML, t.html) }} />
 }
 
-function Why() {
+function Why({ t }: { t: WeddingDict }) {
   return (
     <section className="bg-[#efefef] py-[60px] md:py-[90px] text-black">
       <div className="mx-auto max-w-[1200px] px-5">
         <h2 className="text-center text-[30px] md:text-[42px] leading-[1.23] font-normal mb-[45px] min-[961px]:mb-[105px]">
-          ПОЧЕМУ ВЫБИРАЮТ НАС
+          {t.why.title}
         </h2>
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-10">
-          {WHY.map((w) => (
+          {t.why.items.map((w) => (
             <li key={w.title}>
               <h3 className="text-[16px] sm:text-[18px] lg:text-[20px] leading-[1.35] font-normal">{w.title}</h3>
               <p className="mt-5 text-[14px] lg:text-[16px] leading-[1.55]">
@@ -348,12 +290,12 @@ function Why() {
   )
 }
 
-function Arrow({ dir, onClick }: { dir: 'left' | 'right'; onClick: () => void }) {
+function Arrow({ dir, label, onClick }: { dir: 'left' | 'right'; label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={dir === 'left' ? 'Предыдущий слайд' : 'Следующий слайд'}
+      aria-label={label}
       className="w-10 h-10 shrink-0 rounded-full bg-[#e8e8e8] flex items-center justify-center hover:bg-white transition"
     >
       <svg width="9" height="17" viewBox="0 0 7.3 13" aria-hidden="true" className={dir === 'right' ? 'rotate-180' : ''}>
@@ -363,16 +305,16 @@ function Arrow({ dir, onClick }: { dir: 'left' | 'right'; onClick: () => void })
   )
 }
 
-function Gallery() {
+function Gallery({ t }: { t: WeddingDict }) {
   const [idx, setIdx] = useState(0)
   const total = GALLERY.length
   const go = (i: number) => setIdx((i + total) % total)
   const touch = useRef<number | null>(null)
   return (
-    <section className="bg-[#333333] pt-[75px]" aria-roledescription="carousel" aria-label="Фотографии наших свадеб">
+    <section className="bg-[#333333] pt-[75px]" aria-roledescription="carousel" aria-label={t.gallery.aria}>
       <div className="mx-auto max-w-[1100px] px-5 flex items-center gap-3 md:gap-8">
         <div className="hidden md:block">
-          <Arrow dir="left" onClick={() => go(idx - 1)} />
+          <Arrow dir="left" label={t.gallery.prev} onClick={() => go(idx - 1)} />
         </div>
         <div
           className="relative flex-1 overflow-hidden"
@@ -392,26 +334,26 @@ function Gallery() {
                 className="w-full shrink-0 bg-cover bg-center"
                 style={{ backgroundImage: `url(${A}/${g})`, paddingBottom: '63.9535%' }}
                 role="img"
-                aria-label={`Фото ${i + 1} из ${total}`}
+                aria-label={t.gallery.photo(i + 1, total)}
                 aria-hidden={i !== idx}
               />
             ))}
           </div>
         </div>
         <div className="hidden md:block">
-          <Arrow dir="right" onClick={() => go(idx + 1)} />
+          <Arrow dir="right" label={t.gallery.next} onClick={() => go(idx + 1)} />
         </div>
       </div>
       <div className="flex items-center justify-center gap-4 pt-6 md:hidden">
-        <Arrow dir="left" onClick={() => go(idx - 1)} />
-        <Arrow dir="right" onClick={() => go(idx + 1)} />
+        <Arrow dir="left" label={t.gallery.prev} onClick={() => go(idx - 1)} />
+        <Arrow dir="right" label={t.gallery.next} onClick={() => go(idx + 1)} />
       </div>
-      <div className="flex justify-center gap-2.5 pt-6" role="tablist" aria-label="Слайды">
+      <div className="flex justify-center gap-2.5 pt-6" role="tablist" aria-label={t.gallery.slide}>
         {GALLERY.map((g, i) => (
           <button
             key={g}
             type="button"
-            aria-label={`Слайд ${i + 1}`}
+            aria-label={`${t.gallery.slide} ${i + 1}`}
             aria-selected={i === idx}
             role="tab"
             onClick={() => go(i)}
@@ -423,7 +365,7 @@ function Gallery() {
   )
 }
 
-function RequestForm() {
+function RequestForm({ t, lang }: { t: WeddingDict; lang: WeddingLang }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [website, setWebsite] = useState('')
@@ -435,7 +377,7 @@ function RequestForm() {
     if (status === 'sending') return
     if (name.trim().length < 2 || phone.replace(/\D/g, '').length < 6) {
       setStatus('error')
-      setError('Укажите имя и телефон.')
+      setError(t.form.invalid)
       return
     }
     setStatus('sending')
@@ -445,51 +387,51 @@ function RequestForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          event_type: 'Свадьба (AZUKITA Wedding)',
-          city: 'Испания, Коста Бланка',
+          event_type: t.form.eventType,
+          city: t.form.city,
           client_name: name.trim(),
           contact: phone.trim(),
           website,
         }),
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
-      if (!res.ok) throw new Error(data.error || 'Не удалось отправить заявку.')
+      if (!res.ok) throw new Error((lang === 'ru' && data.error) || t.form.failed)
       setStatus('ok')
       setName('')
       setPhone('')
     } catch (err) {
       setStatus('error')
-      setError(err instanceof Error ? err.message : 'Не удалось отправить заявку.')
+      setError(err instanceof Error && err.message ? err.message : t.form.failed)
     }
   }
 
   return (
     <section id="wedding-form" className="bg-[#333333] pt-[60px] pb-[75px] text-white scroll-mt-16">
       <div className="mx-auto max-w-[960px] px-5 text-center">
-        <h2 className="text-[20px] leading-[1.23] font-semibold mb-[32px] min-[961px]:mb-[74px]">Оставьте заявку на консультацию</h2>
+        <h2 className="text-[20px] leading-[1.23] font-semibold mb-[32px] min-[961px]:mb-[74px]">{t.form.title}</h2>
         {status === 'ok' ? (
           <p className="text-[18px] leading-[1.55] max-w-[560px] mx-auto">
-            Спасибо! Заявка отправлена, Анна свяжется с вами в ближайшее время.
+            {t.form.success}
           </p>
         ) : (
           <form onSubmit={submit} className="flex flex-col md:flex-row gap-4 md:gap-5 items-stretch" noValidate>
             <input
               type="text"
               autoComplete="name"
-              placeholder="Ваше имя"
+              placeholder={t.form.name}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              aria-label="Ваше имя"
+              aria-label={t.form.name}
               required
               className="flex-1 h-[60px] rounded-full bg-white text-black px-6 text-base outline-none placeholder:text-black/50 focus:ring-2 focus:ring-[#f0c89b]"
             />
             <input
               type="tel"
               autoComplete="tel"
-              placeholder="Ваш телефон"
+              placeholder={t.form.phone}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              aria-label="Ваш телефон"
+              aria-label={t.form.phone}
               required
               className="flex-1 h-[60px] rounded-full bg-white text-black px-6 text-base outline-none placeholder:text-black/50 focus:ring-2 focus:ring-[#f0c89b]"
             />
@@ -502,7 +444,7 @@ function RequestForm() {
               disabled={status === 'sending'}
               className="h-[60px] px-[45px] rounded-[30px] bg-[#6d6d6d] text-white text-base font-bold transition hover:bg-[#7a7a7a] disabled:opacity-60"
             >
-              {status === 'sending' ? 'Отправляем…' : 'Отправить'}
+              {status === 'sending' ? t.form.sending : t.form.submit}
             </button>
           </form>
         )}
@@ -512,7 +454,7 @@ function RequestForm() {
           </p>
         )}
         <a
-          href={WHATSAPP_URL}
+          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t.form.whatsappText)}`}
           target="_blank"
           rel="noopener"
           className="mt-6 inline-flex items-center justify-center gap-2 h-[52px] px-8 rounded-full border border-[#f0c89b]/70 text-[#f0c89b] text-sm uppercase tracking-[0.12em] hover:bg-[#f0c89b] hover:text-[#333333] transition"
@@ -520,27 +462,27 @@ function RequestForm() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.45-9.44a9.38 9.38 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.76 6.68c0 5.21-4.24 9.44-9.45 9.44m8.04-17.49A11.3 11.3 0 0 0 12.05.67C5.78.67.68 5.77.68 12.04c0 2 .52 3.96 1.52 5.68L.58 23.6l6.02-1.58a11.35 11.35 0 0 0 5.44 1.39h.01c6.27 0 11.37-5.1 11.37-11.37 0-3.04-1.18-5.89-3.33-8.04" />
           </svg>
-          Написать в WhatsApp
+          {t.form.whatsapp}
         </a>
         <p className="mt-[30px] text-[12px] sm:text-[14px] min-[1201px]:text-[15px] leading-[1.55]">
-          Нажимая на кнопку, вы даете согласие на обработку персональных данных и соглашаетесь c политикой конфиденциальности
+          {t.form.consent}
         </p>
       </div>
     </section>
   )
 }
 
-function Faq() {
+function Faq({ t }: { t: WeddingDict }) {
   return (
     <section id="wedding-faq" className="bg-[#efefef] pt-[60px] pb-[60px] text-black scroll-mt-16">
       <div className="mx-auto max-w-[800px] px-5">
-        <h2 className="text-center text-[30px] md:text-[42px] leading-[1.23] font-semibold mb-[45px]">Частые вопросы</h2>
+        <h2 className="text-center text-[30px] md:text-[42px] leading-[1.23] font-semibold mb-[45px]">{t.faq.title}</h2>
         <div className="flex flex-col gap-[50px] md:gap-[30px]">
-          {FAQ.map((f) => (
+          {t.faq.items.map((f) => (
             <div key={f.q} itemScope itemType="https://schema.org/Question">
               <div className="wd-faq__bubble bg-[#222222] text-white mb-5 md:mb-[30px]">
                 <div className="md:table-cell md:w-[100px] md:pr-[15px] md:pt-[3px] mb-1 md:mb-0 text-[10px] md:text-[12px] uppercase tracking-[0.04em] font-semibold">
-                  Вопрос:
+                  {t.faq.q}
                 </div>
                 <div className="md:table-cell text-[14px] md:text-[16px] leading-[1.55] font-bold" itemProp="name">
                   {f.q}
@@ -555,7 +497,7 @@ function Faq() {
               </div>
               <div className="wd-faq__bubble bg-[#eeeeee]" itemProp="acceptedAnswer" itemScope itemType="https://schema.org/Answer">
                 <div className="md:table-cell md:w-[100px] md:pr-[15px] md:pt-[3px] mb-1 md:mb-0 text-[10px] md:text-[12px] uppercase tracking-[0.04em] font-semibold">
-                  Ответ:
+                  {t.faq.a}
                 </div>
                 <div className="md:table-cell text-[14px] md:text-[16px] leading-[1.55]" itemProp="text">
                   <Lines lines={f.a} />
@@ -579,22 +521,22 @@ function Faq() {
   )
 }
 
-function Fan() {
+function Fan({ t }: { t: WeddingDict }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const root = ref.current?.querySelector<HTMLElement>('.xk7-hero')
     return root ? initFan(root) : undefined
   }, [])
-  return <div ref={ref} dangerouslySetInnerHTML={{ __html: FAN_HTML }} />
+  return <div ref={ref} dangerouslySetInnerHTML={{ __html: localizeHtml(FAN_HTML, t.html) }} />
 }
 
-function Footer() {
+function Footer({ t }: { t: WeddingDict }) {
   return (
     <footer className="bg-[#0d0d0d] py-[60px] text-center text-[#d7d7d7]">
       <div className="mx-auto max-w-[800px] px-5">
         <p className="text-[16px] md:text-[20px] leading-[1.55]">2026</p>
         <p className="mt-10 text-[14px] text-[#9d9d9d]">
-          Все фотографии, тексты и видеоматериалы принадлежат их владельцам и использованы для демонстрации.
+          {t.footer.rights}
         </p>
         <p className="mt-6 text-[12px] uppercase tracking-[0.32em] text-[#9d9d9d]">
           <Link href="/" className="hover:text-[#c9a875] transition">
@@ -606,20 +548,21 @@ function Footer() {
   )
 }
 
-export default function WeddingLanding({ fontClass }: { fontClass: string }) {
+export default function WeddingLanding({ fontClass, lang = 'ru' }: { fontClass: string; lang?: WeddingLang }) {
+  const t = DICT[lang]
   return (
     <div className={`wd-root ${fontClass} pt-16 min-[961px]:pt-0`}>
-      <Header />
-      <Hero />
-      <Services />
-      <Founder />
-      <Locations />
-      <Why />
-      <Gallery />
-      <RequestForm />
-      <Faq />
-      <Fan />
-      <Footer />
+      <Header t={t} lang={lang} />
+      <Hero t={t} />
+      <Services t={t} />
+      <Founder t={t} />
+      <Locations t={t} />
+      <Why t={t} />
+      <Gallery t={t} />
+      <RequestForm t={t} lang={lang} />
+      <Faq t={t} />
+      <Fan t={t} />
+      <Footer t={t} />
     </div>
   )
 }

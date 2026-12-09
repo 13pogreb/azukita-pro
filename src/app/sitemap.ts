@@ -20,6 +20,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/prokonkurs`, changeFrequency: 'weekly', priority: 0.65 },
     { url: `${SITE_URL}/wedding`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${SITE_URL}/wedding/en`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/wedding/ua`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/pro`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/rules`, changeFrequency: 'monthly', priority: 0.5 },
     ...ALL_CATEGORY_SEO.map((c) => ({
