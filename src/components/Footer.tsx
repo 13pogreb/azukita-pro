@@ -5,6 +5,48 @@ import Link from 'next/link'
 // Кнопка Instagram в подвале временно скрыта. Поставьте true, чтобы вернуть.
 const SHOW_INSTAGRAM = false
 
+const FOOTER_LINKS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: 'Агентство',
+    links: [
+      { href: '/organizatsiya-prazdnikov', label: 'Организация под ключ' },
+      { href: '/wedding', label: 'Свадьбы на Коста-Бланке' },
+      { href: '/wedding/en', label: 'Weddings in Spain (EN)' },
+      { href: '/planner', label: 'Планер праздника' },
+    ],
+  },
+  {
+    title: 'Специалисты',
+    links: [
+      { href: '/specialists/vedushchiy', label: 'Ведущие' },
+      { href: '/specialists/dj', label: 'DJ' },
+      { href: '/specialists/fotograf', label: 'Фотографы' },
+      { href: '/specialists/videograf', label: 'Видеографы' },
+      { href: '/specialists/dekorator', label: 'Декораторы' },
+      { href: '/specialists/ploshchadka', label: 'Площадки' },
+    ],
+  },
+  {
+    title: 'Афиша',
+    links: [
+      { href: '/events?city=Torrevieja', label: 'Торревьеха' },
+      { href: '/events?city=Alicante', label: 'Аликанте' },
+      { href: '/events?city=Benidorm', label: 'Бенидорм' },
+      { href: '/events?city=Valencia', label: 'Валенсия' },
+      { href: '/events', label: 'Вся афиша' },
+    ],
+  },
+  {
+    title: 'AZUKITA',
+    links: [
+      { href: '/tenders', label: 'Быстрый тендер' },
+      { href: '/courses', label: 'Академия AZUKITA' },
+      { href: '/prokonkurs', label: 'AZUKITA Digital' },
+      { href: '/rules', label: 'Правила' },
+    ],
+  },
+]
+
 export default function Footer() {
   return (
     <footer className="w-full bg-[#050505] border-t border-zinc-800/80 text-zinc-400 text-xs py-12 px-6 md:px-12 mt-20">
@@ -22,7 +64,7 @@ export default function Footer() {
             </div>
             <div>
               <h4 className="text-zinc-200 font-medium uppercase tracking-wider mb-1">Лучшие ивенты</h4>
-              <p className="text-zinc-500 text-[11px]">Специалисты, которых мы отобрали сами, и площадки по всей Испании.</p>
+              <p className="text-zinc-500 text-[11px]">Специалисты, которых мы отобрали сами, и площадки на Коста-Бланке и по всей Испании.</p>
             </div>
           </div>
 
@@ -205,6 +247,24 @@ export default function Footer() {
             </a>
           </div>
         </div>
+
+        {/* Ссылки на основные разделы: помогают посетителям и поисковикам найти услуги агентства */}
+        <nav aria-label="Разделы сайта" className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-left sm:text-center">
+          {FOOTER_LINKS.map((col) => (
+            <div key={col.title} className="space-y-2">
+              <p className="text-zinc-200 font-medium uppercase tracking-wider text-[11px]">{col.title}</p>
+              <ul className="space-y-1.5">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="text-zinc-500 hover:text-amber-400 transition">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
         <div>
           <Link

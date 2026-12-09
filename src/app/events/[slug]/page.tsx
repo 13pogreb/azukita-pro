@@ -7,6 +7,7 @@ import EventCard from '@/components/events/EventCard'
 import ShareEvent from '@/components/events/ShareEvent'
 import EventCover from '@/components/events/EventCover'
 import JsonLd from '@/components/JsonLd'
+import AgencyLinks from '@/components/events/AgencyLinks'
 import { getMoreEvents, getPublicEvent } from '@/lib/server/events/publicEvents'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
@@ -19,6 +20,10 @@ import {
   eventPlace,
   formatEventPrice,
   formatEventWhen,
+  IMPORTED_PAST_TTL_DAYS,
+  eventEndMs,
+  isIndexableEvent,
+  isPastEvent,
   localDate,
   provinceRu,
   type PublicEvent,
@@ -37,8 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: eventPath(e.slug) },
-    // Прошедшие не индексируем
-    robots: e.archived ? { index: false, follow: true } : undefined,
+    // В индекс: только будущие события региона Коста-Бланка/Валенсия с собственным описанием
+    robots: isIndexableEvent(e) ? undefined : { index: false, follow: true },
     openGraph: {
       type: 'website',
       title: `${e.title} | ${EVENTS_TITLE}`,
@@ -105,14 +110,17 @@ function StructuredData({ e }: { e: PublicEvent }) {
 const row = 'flex gap-3 text-sm text-zinc-300'
 
 // Вызывается на сервере при каждом запросе (страница не кешируется целиком)
-function isPast(e: PublicEvent) {
-  return e.archived || new Date(e.ends_at || e.starts_at).getTime() < Date.now()
+const isPast = (e: PublicEvent) => isPastEvent(e)
+
+// Импортированные события через 90 дней после окончания убираем (404), чтобы архив не копился
+function isExpiredImport(e: PublicEvent) {
+  return e.origin === 'import' && eventEndMs(e) < Date.now() - IMPORTED_PAST_TTL_DAYS * 86400_000
 }
 
 async function EventContent({ params }: Props) {
   const { slug } = await params
   const e = await getPublicEvent(slug)
-  if (!e) notFound()
+  if (!e || isExpiredImport(e)) notFound()
   const cat = categoryInfo(e.category)
   const more = await getMoreEvents(e.city, e.id, localDate(new Date()))
   const shareUrl = `${SITE_URL}${eventPath(e.slug)}`
@@ -189,6 +197,8 @@ async function EventContent({ params }: Props) {
           )}
         </aside>
       </article>
+
+      <AgencyLinks category={e.category} city={e.city} />
 
       {more.length > 0 && (
         <section className="space-y-4">

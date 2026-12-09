@@ -22,12 +22,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/specialists/organizator',
-        destination: '/#turnkey',
+        destination: '/organizatsiya-prazdnikov',
         permanent: true,
       },
       {
         source: '/specialists/%D0%BE%D1%80%D0%B3%D0%B0%D0%BD%D0%B8%D0%B7%D0%B0%D1%82%D0%BE%D1%80',
-        destination: '/#turnkey',
+        destination: '/organizatsiya-prazdnikov',
         permanent: true,
       },
     ]

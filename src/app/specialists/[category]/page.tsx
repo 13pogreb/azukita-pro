@@ -1,3 +1,5 @@
+import { AGENCY_PATH } from '@/lib/agency'
+import { SITE_REGION_CITIES_ES } from '@/lib/region'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -48,7 +50,7 @@ async function CategoryContent({ params }: Props) {
   const { category } = await params
   const decoded = decodeURIComponent(category).trim().toLowerCase()
   if (decoded === 'organizator' || decoded === 'организатор') {
-    permanentRedirect('/#turnkey')
+    permanentRedirect(AGENCY_PATH)
   }
   const cat = categoryBySlug(category)
   if (!cat) notFound()
@@ -76,7 +78,11 @@ async function CategoryContent({ params }: Props) {
       about: {
         '@type': 'Service',
         serviceType: cat.plural,
-        areaServed: { '@type': 'Country', name: 'Spain' },
+        areaServed: [
+          { '@type': 'AdministrativeArea', name: 'Costa Blanca' },
+          ...SITE_REGION_CITIES_ES.map((name) => ({ '@type': 'City', name })),
+          { '@type': 'Country', name: 'Spain' },
+        ],
       },
     },
     {
@@ -308,7 +314,7 @@ async function CategoryContent({ params }: Props) {
             Как заказать услугу в категории «{cat.label}» в Испании
           </h2>
           <p className="text-xs md:text-sm text-zinc-400 leading-relaxed">
-            Все анкеты в каталоге AZUKITA PRO проходят ручную проверку администратором. Вы можете изучить портфолио, отзывы и пакеты услуг, пообщаться со специалистом во встроенном чате и безопасно забронировать дату через Stripe. Работаем по всей Испании — Мадрид, Барселона, Валенсия, Аликанте, Торревьеха, Бенидорм, Малага, Марбелья, Севилья и другие города.
+            Все анкеты в каталоге AZUKITA PRO проходят ручную проверку администратором. Вы можете изучить портфолио, отзывы и пакеты услуг, пообщаться со специалистом во встроенном чате и безопасно забронировать дату через Stripe. Основной регион — Коста-Бланка и Валенсия (Аликанте, Торревьеха, Бенидорм, Алтея, Эльче, Валенсия); многие специалисты выезжают и в другие города Испании.
           </p>
         </div>
 

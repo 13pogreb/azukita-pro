@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { Brand, OG_COLORS, OG_FONT_FAMILY, OG_SIZE, loadOgFonts } from '@/lib/og/card'
 
-export const alt = 'AZUKITA PRO — ведущие, DJ и ивент-специалисты по всей Испании'
+export const alt = 'AZUKITA PRO — ивент-агентство и специалисты на Коста-Бланке'
 export const size = OG_SIZE
 export const contentType = 'image/png'
 

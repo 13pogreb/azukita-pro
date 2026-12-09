@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import JsonLd from '@/components/JsonLd'
+import { SITE_REGION_CITIES_ES } from '@/lib/region'
+import { SITE_URL } from '@/lib/site'
 import WeddingLanding from './WeddingLanding'
 import { DICT, WEDDING_LANGS, type WeddingLang } from './i18n'
 import './wedding.css'
@@ -33,6 +36,56 @@ export function weddingMetadata(lang: WeddingLang): Metadata {
   }
 }
 
+const IN_LANGUAGE: Record<WeddingLang, string> = { ru: 'ru', en: 'en', ua: 'uk' }
+
+// Разметка Schema.org для свадебного лендинга: услуга агентства с городами Коста-Бланки и FAQ
+function weddingSchema(lang: WeddingLang) {
+  const t = DICT[lang]
+  const url = `${SITE_URL}${WEDDING_LANGS.find((l) => l.lang === lang)!.href}`
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      '@id': `${url}#service`,
+      name: t.meta.title,
+      serviceType: 'Wedding planning',
+      description: t.meta.description,
+      url,
+      inLanguage: IN_LANGUAGE[lang],
+      image: `${SITE_URL}/wedding-assets/img_0971.jpg`,
+      provider: { '@id': `${SITE_URL}/#organization` },
+      areaServed: [
+        { '@type': 'AdministrativeArea', name: 'Costa Blanca' },
+        ...SITE_REGION_CITIES_ES.map((name) => ({ '@type': 'City', name })),
+      ],
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: t.services.title,
+        itemListElement: t.services.items.map((c) => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name: c.title, description: c.text.join(' ') },
+        })),
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      url,
+      inLanguage: IN_LANGUAGE[lang],
+      mainEntity: t.faq.items.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a.join(' ') },
+      })),
+    },
+  ]
+}
+
 export function WeddingPageFor({ lang }: { lang: WeddingLang }) {
-  return <WeddingLanding fontClass={inter.variable} lang={lang} />
+  return (
+    <>
+      <JsonLd data={weddingSchema(lang)} />
+      <WeddingLanding fontClass={inter.variable} lang={lang} />
+    </>
+  )
 }

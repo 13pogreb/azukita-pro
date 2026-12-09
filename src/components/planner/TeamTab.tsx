@@ -167,7 +167,7 @@ function RoleCard({ ctx, member }: { ctx: PlannerCtx; member: PlannerTeamMember 
               <p className="text-xs text-zinc-400 leading-relaxed">
                 Организацией мероприятий под ключ занимается команда AZUKITA: концепция, смета, площадка, команда и координация.
               </p>
-              <Link href="/#turnkey" className={btnAmber}>
+              <Link href="/organizatsiya-prazdnikov" className={btnAmber}>
                 Организовать под ключ с AZUKITA →
               </Link>
             </div>

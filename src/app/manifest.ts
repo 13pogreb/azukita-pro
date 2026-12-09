@@ -5,10 +5,10 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'AZUKITA PRO — ивент-специалисты по всей Испании',
+    name: 'AZUKITA PRO — ивент-агентство на Коста-Бланке',
     short_name: 'AZUKITA',
     description:
-      'Ведущие, DJ, фотографы, видеографы и артисты по всей Испании. Заявки, тендеры, афиша и планер в одном приложении.',
+      'Ведущие, DJ, фотографы, видеографы и артисты на Коста-Бланке и по всей Испании. Заявки, тендеры, афиша и планер в одном приложении.',
     lang: 'ru',
     start_url: '/?source=pwa',
     scope: '/',

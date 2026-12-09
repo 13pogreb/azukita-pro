@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import Footer from '@/components/Footer'
 import EventCard from '@/components/events/EventCard'
 import EventFiltersBar from '@/components/events/EventFiltersBar'
+import AgencyLinks from '@/components/events/AgencyLinks'
 import JsonLd from '@/components/JsonLd'
 import { getPublicEvents } from '@/lib/server/events/publicEvents'
 import { SITE_URL, truncate } from '@/lib/site'
@@ -13,6 +14,7 @@ import {
   categoryInfo,
   cityRu,
   filtersToQuery,
+  isSeoRegion,
   localDate,
   parseEventFilters,
   provinceRu,
@@ -27,14 +29,16 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const TITLE = `${EVENTS_TITLE} — Афиша Испании`
 const DESCRIPTION =
-  'Концерты, фестивали, вечеринки, театр, stand-up, выставки, ярмарки и детские мероприятия в Торревьехе, Аликанте, Бенидорме, Валенсии, Мурсии, Малаге, Марбелье, Мадриде и Барселоне.'
+  'Концерты, фестивали, вечеринки, театр, stand-up, выставки, ярмарки и детские мероприятия на Коста-Бланке: Торревьеха, Аликанте, Бенидорм, Эльче, Ориуэла, а также Валенсия и Мурсия.'
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = parseEventFilters(await searchParams)
   const parts = [f.category ? categoryInfo(f.category).label : null, f.city ? cityRu(f.city) : f.province ? provinceRu(f.province) : null].filter(Boolean)
   const title = parts.length ? `${parts.join(' — ')}: афиша` : TITLE
   // Индексируем только «чистые» страницы: город и/или категория, без поиска и дат
-  const indexable = !f.q && f.when === 'all' && !f.price && f.page === 1
+  // и только города/провинции региона, где работает агентство (Коста-Бланка, Валенсия, Мурсия)
+  const regionOk = (!f.city && !f.province) || isSeoRegion(f.province || null, f.city || null)
+  const indexable = !f.q && f.when === 'all' && !f.price && f.page === 1 && regionOk
   const canonical = `/events${filtersToQuery({ city: f.city, province: f.city ? '' : f.province, category: f.category })}`
   return {
     title,
@@ -160,6 +164,8 @@ export default function EventsPage(props: Props) {
         <Suspense fallback={<div className="py-20 text-center text-xs uppercase tracking-widest text-zinc-500">Загружаем афишу…</div>}>
           <Results searchParams={props.searchParams} />
         </Suspense>
+
+        <AgencyLinks />
 
         <p className="text-[11px] text-zinc-600 leading-relaxed">
           Часть мероприятий найдена автоматически в открытых источниках (Ticketmaster, официальные городские афиши и др.).

@@ -247,13 +247,12 @@ export default function HomeClient({
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
           <div className="relative flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">
+              <div className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">
                 AZUKITA PRO
-                <span className="sr-only"> — ведущие, DJ и ивент-специалисты по всей Испании</span>
+              </div>
+              <h1 className="text-[10px] md:text-xs text-zinc-300/80 uppercase tracking-widest mt-2 font-normal">
+                Ивент-агентство и специалисты на Коста-Бланке
               </h1>
-              <p className="text-[10px] md:text-xs text-zinc-300/80 uppercase tracking-widest mt-2">
-                Ивент-специалисты и артисты по всей Испании
-              </p>
             </div>
             <span className="shrink-0 pt-1.5 md:pt-2 text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] sm:tracking-[0.3em] text-amber-200/80 text-right whitespace-nowrap">
               by МОЇ ЛЮДИ
@@ -512,10 +511,10 @@ export default function HomeClient({
         <section aria-labelledby="categories-seo-title" className="rounded-3xl border border-zinc-800/80 bg-zinc-900/30 p-6 md:p-8 space-y-5">
           <div className="space-y-2">
             <h2 id="categories-seo-title" className="text-lg font-light text-amber-100">
-              Ивент-специалисты по всей Испании
+              Ивент-агентство и специалисты на Коста-Бланке
             </h2>
             <p className="text-xs md:text-sm text-zinc-400 leading-relaxed max-w-4xl">
-              AZUKITA PRO — команда агентства AZUKITA и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы, артисты, кейтеринг и площадки по всей Испании (Мадрид, Барселона, Валенсия, Аликанте, Торревьеха, Бенидорм, Малага, Марбелья, Севилья, Мурсия и Балеарские острова). Каждую анкету проверяем вручную. Вы можете доверить праздник под ключ нашей команде, выбрать специалистов самостоятельно или запустить быстрый тендер.
+              AZUKITA PRO — команда агентства AZUKITA и специалисты, которых мы отобрали сами: ведущие, DJ, фотографы, видеографы, декораторы, артисты, кейтеринг и площадки на Коста-Бланке и в Валенсии (Аликанте, Торревьеха, Бенидорм, Алтея, Эльче, Ориуэла, Валенсия), а также в других городах Испании. Каждую анкету проверяем вручную. Вы можете доверить праздник под ключ нашей команде, выбрать специалистов самостоятельно или запустить быстрый тендер.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

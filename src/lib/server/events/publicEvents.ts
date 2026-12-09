@@ -11,6 +11,8 @@ import {
   dateRange,
   zonedToUtcIso,
   addDays,
+  SEO_REGION_PROVINCES,
+  isIndexableEvent,
   type EventFilters,
   type PublicEvent,
 } from '@/lib/events'
@@ -106,7 +108,8 @@ export async function getMoreEvents(city: string | null, excludeId: string, toda
   return (data || []) as unknown as PublicEvent[]
 }
 
-/** Для карты сайта: ближайшие одобренные мероприятия. */
+/** Для карты сайта: ближайшие одобренные мероприятия, которые можно индексировать
+ * (регион Коста-Бланка/Валенсия/Мурсия, не прошедшие, с собственным описанием). */
 export async function getSitemapEvents(): Promise<{ slug: string; updated_at: string }[]> {
   cacheLife('hours')
   cacheTag('events')
@@ -114,11 +117,15 @@ export async function getSitemapEvents(): Promise<{ slug: string; updated_at: st
   if (!supabase) return []
   const { data } = await supabase
     .from('events')
-    .select('slug, updated_at')
+    .select('slug, updated_at, starts_at, ends_at, archived, event_status, province, city, origin, summary_ru')
     .eq('moderation_status', 'approved')
     .eq('archived', false)
-      .neq('event_status', 'cancelled')
+    .neq('event_status', 'cancelled')
+    .in('province', SEO_REGION_PROVINCES)
+    .gte('visible_until', new Date().toISOString())
     .order('starts_at')
     .limit(2000)
-  return (data || []) as { slug: string; updated_at: string }[]
+  return ((data || []) as unknown as PublicEvent[])
+    .filter((e) => isIndexableEvent(e))
+    .map((e) => ({ slug: e.slug, updated_at: e.updated_at }))
 }
