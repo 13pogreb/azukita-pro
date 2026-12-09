@@ -21,7 +21,8 @@ import { Bar, Check, btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from 
 import { HIDDEN_SPECIALIST_CATEGORIES } from '@/lib/categories'
 
 const LINK_LABELS: Record<string, string> = {
-  '/prokonkurs': 'Конкурсы и игры в AZUKITA Digital →',
+  '/digital': 'Конкурсы и игры в AZUKITA Digital →',
+  '/prokonkurs': 'Конкурсы и игры в AZUKITA Digital →', // старые планы
   '/courses': 'Академия AZUKITA →',
   '/#turnkey': 'Организовать под ключ с AZUKITA →',
 }

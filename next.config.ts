@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // AZUKITA Digital переехал с /prokonkurs на /digital
+      { source: '/prokonkurs', destination: '/digital', permanent: true },
+      { source: '/prokonkurs/:path*', destination: '/digital/:path*', permanent: true },
       {
         source: '/specialists/organizator',
         destination: '/organizatsiya-prazdnikov',

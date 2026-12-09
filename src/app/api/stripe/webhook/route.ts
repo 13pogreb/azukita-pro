@@ -1,5 +1,6 @@
 import { adminDb } from '@/lib/server/telegram'
 import { verifyStripeSignature, type StripeSession } from '@/lib/server/stripe'
+import { DIGITAL_PURPOSE, fulfilDigitalSession } from '@/lib/server/digital'
 
 export async function POST(request: Request) {
   // Production payments require a separate explicit activation and a live key.
@@ -31,6 +32,17 @@ export async function POST(request: Request) {
         vat !== Math.round(base * rate / 100) || s.amount_total !== base + vat)
       return Response.json({ error: 'owner_payment_mismatch' }, { status: 400 })
     return Response.json({ received: true })
+  }
+  // Цифровые товары AZUKITA Digital: записываем покупку, ссылка открывается покупателю
+  if (s?.metadata?.purpose === DIGITAL_PURPOSE) {
+    if (s.payment_status !== 'paid') return Response.json({ received: true })
+    try {
+      const done = await fulfilDigitalSession(s)
+      if (!done) return Response.json({ error: 'digital_mismatch' }, { status: 400 })
+      return Response.json({ received: true })
+    } catch {
+      return Response.json({ error: 'database_error' }, { status: 500 })
+    }
   }
   if (!s || s.metadata?.purpose !== 'azukita_offer_fee') return Response.json({ received: true })
   if (s.payment_status !== 'paid') return Response.json({ received: true })

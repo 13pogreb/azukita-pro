@@ -213,6 +213,11 @@ export interface PublicPkProduct {
   preview_image_url: string | null
   is_active: boolean
   created_at: string
+  // Поля для Google Merchant Center (supabase/digital-merchant.sql)
+  brand?: string | null
+  google_product_category?: string | null
+  system_requirements?: string | null
+  gallery_urls?: string[] | null
 }
 
 /** Кэшбэк (программа лояльности) специалистов: id -> процент. */

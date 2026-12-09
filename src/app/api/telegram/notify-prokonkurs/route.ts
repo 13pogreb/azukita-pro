@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       text: TEXTS[event].replace('{s}', isCourse ? '«Академия AZUKITA»' : '«AZUKITA Digital»'),
       reply_markup: {
         inline_keyboard: [
-          [{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/${isCourse ? 'courses' : 'prokonkurs'}/order/${order.id}` }],
+          [{ text: 'Открыть заказ', url: `${request.nextUrl.origin}/${isCourse ? 'courses' : 'digital'}/order/${order.id}` }],
         ],
       },
     })

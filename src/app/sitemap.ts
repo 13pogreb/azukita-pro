@@ -21,12 +21,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/tenders`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/planner`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${SITE_URL}/prokonkurs`, changeFrequency: 'weekly', priority: 0.65 },
+    { url: `${SITE_URL}/digital`, changeFrequency: 'weekly', priority: 0.65 },
     { url: `${SITE_URL}/wedding`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/wedding/en`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/wedding/ua`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/pro`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/rules`, changeFrequency: 'monthly', priority: 0.5 },
+    ...['contacts', 'delivery', 'refund', 'terms', 'privacy'].map((p) => ({ url: `${SITE_URL}/info/${p}`, changeFrequency: 'yearly' as const, priority: 0.3 })),
     ...ALL_CATEGORY_SEO.map((c) => ({
       url: `${SITE_URL}/specialists/${c.slug}`,
       changeFrequency: 'weekly' as const,
@@ -56,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.65,
     })),
     ...products.map((p) => ({
-      url: `${SITE_URL}/${p.kind === 'course' ? 'courses' : 'prokonkurs'}/${p.id}`,
+      url: `${SITE_URL}/${p.kind === 'course' ? 'courses' : 'digital'}/${p.id}`,
       lastModified: new Date(p.created_at),
       changeFrequency: 'monthly' as const,
       priority: 0.55,

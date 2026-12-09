@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { BUSINESS } from '@/lib/business'
+import { INFO_LINKS } from '@/lib/infoLinks'
 
 // Кнопка Instagram в подвале временно скрыта. Поставьте true, чтобы вернуть.
 const SHOW_INSTAGRAM = false
@@ -40,7 +42,7 @@ const FOOTER_LINKS: { title: string; links: { href: string; label: string }[] }[
     links: [
       { href: '/tenders', label: 'Быстрый тендер' },
       { href: '/courses', label: 'Академия AZUKITA' },
-      { href: '/prokonkurs', label: 'AZUKITA Digital' },
+      { href: '/digital', label: 'AZUKITA Digital' },
       { href: '/rules', label: 'Правила сервиса' },
     ],
   },
@@ -133,6 +135,20 @@ export default function Footer() {
             </div>
           </nav>
         </div>
+
+        {/* Покупателям: продавец, доставка, возврат (нужно для Google Merchant Center) */}
+        <nav aria-label="Покупателям" className="flex flex-wrap gap-x-5 gap-y-2 text-[11px]">
+          {INFO_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className={link}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        {(BUSINESS.legalName || BUSINESS.taxId) && (
+          <p className="text-[11px] text-zinc-600">
+            {[BUSINESS.legalName, BUSINESS.taxId && 'NIF ' + BUSINESS.taxId, BUSINESS.address, BUSINESS.email].filter(Boolean).join(' · ')}
+          </p>
+        )}
 
         {/* Нижняя строка */}
         <div className="pt-6 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">

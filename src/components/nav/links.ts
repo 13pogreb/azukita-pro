@@ -8,7 +8,7 @@ export type NavLink = { href: string; label: string; icon?: string; exact?: bool
 export const COURSES_LABEL = 'Академия AZUKITA'
 export const COURSES_SUBTITLE = 'Курсы для ведущих, DJ, аниматоров и тех, кто хочет в ивент. Лучших берём в команду'
 
-// Название раздела /prokonkurs (адрес и таблицы остаются прежними)
+// Название раздела /digital (адрес и таблицы остаются прежними)
 export const DIGITAL_LABEL = 'AZUKITA Digital'
 export const DIGITAL_SUBTITLE = 'Конкурсы, игры, караоке, квизы и сценарии для вашего праздника'
 
@@ -23,7 +23,7 @@ export function mainLinks(u: CurrentUser | null): NavLink[] {
     { href: '/#catalog', label: 'Каталог', icon: '👥' },
     { href: '/tenders', label: 'Быстрый тендер', icon: '⚡' },
     { href: '/events', label: 'Афиша', icon: '🎟' },
-    { href: '/prokonkurs', label: DIGITAL_LABEL, icon: '🎲' },
+    { href: '/digital', label: DIGITAL_LABEL, icon: '🎲' },
     { href: '/courses', label: COURSES_LABEL, icon: '🎓' },
   ]
 }
@@ -66,9 +66,9 @@ const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
   ...(canSeeProKonkurs(u)
     ? [
         {
-          href: '/prokonkurs/my',
-          label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки',
-          short: isSpecialist(u) ? 'Товары' : 'Покупки',
+          href: '/digital/my',
+          label: u?.is_admin ? 'Мои товары' : 'Мои покупки',
+          short: u?.is_admin ? 'Товары' : 'Покупки',
           icon: '🎲',
         },
       ]
@@ -182,7 +182,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     ...(isSpecialist(u) || u?.is_admin ? [{ href: '/dashboard/pro', label: 'PRO-клуб', icon: '👑' }] : []),
     ...(canSeePromotion(u) ? [{ href: PROMOTION_LINK.href, label: 'Продвижение', icon: '📣' }] : []),
     ...(isSpecialist(u) ? [] : [{ href: POINTS_LINK.href, label: POINTS_LINK.label, icon: POINTS_LINK.icon }]),
-    ...(canSeeProKonkurs(u) ? [{ href: '/prokonkurs/my', label: isSpecialist(u) ? 'Мои товары' : 'Мои покупки', icon: '🎲' }] : []),
+    ...(canSeeProKonkurs(u) ? [{ href: '/digital/my', label: u?.is_admin ? 'Мои товары' : 'Мои покупки', icon: '🎲' }] : []),
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
     { href: '/rules', label: 'Правила', icon: '📖' },
     ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
@@ -194,7 +194,7 @@ export function isActive(pathname: string, link: NavLink) {
   if (link.href === '/#catalog') return pathname === '/' || pathname.startsWith('/specialist')
   if (link.exact) return pathname === link.href
   // «Мои курсы» и «Мои товары» не подсвечивают общий раздел, и наоборот
-  if (link.href === '/prokonkurs' || link.href === '/courses') {
+  if (link.href === '/digital' || link.href === '/courses') {
     return pathname.startsWith(link.href) && !pathname.startsWith(link.href + '/my') && !pathname.startsWith(link.href + '/order')
   }
   return pathname === link.href || pathname.startsWith(link.href + '/')
@@ -208,7 +208,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
   const cabinet: Crumb = { label: 'Кабинет', href: '/dashboard' }
   const parts = pathname.split('/').filter(Boolean)
   const [a, b, c] = parts
-  const myGoods = isSpecialist(u) ? 'Мои товары' : 'Мои покупки'
+  const myGoods = u?.is_admin ? 'Мои товары' : 'Мои покупки'
 
   switch (a) {
     case 'dashboard':
@@ -227,7 +227,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
     case 'tenders':
       if (b) return [home, { label: 'Тендеры', href: '/tenders' }, { label: 'Тендер' }]
       return [home, { label: 'Тендеры' }]
-    case 'prokonkurs':
+    case 'digital':
     case 'courses': {
       const isCourse = a === 'courses'
       const section: Crumb = { label: isCourse ? COURSES_LABEL : DIGITAL_LABEL, href: `/${a}` }
