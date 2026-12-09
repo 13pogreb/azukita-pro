@@ -83,6 +83,8 @@ const GLOBAL_SCHEMA = {
         'https://t.me/+cWcWPCBy92djZDdi',
         'https://www.youtube.com/@moiludimedia',
         'https://www.instagram.com/azukita.wedding/',
+        // Карточка AZUKITA Wedding в Google Maps (Google Business Profile)
+        'https://share.google/MH46rjFRf6ataCk5Q',
       ],
       contactPoint: {
         '@type': 'ContactPoint',
