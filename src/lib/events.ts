@@ -71,16 +71,10 @@ export const EVENT_CITIES: { name: string; ru: string; province: string }[] = [
   { name: 'Torrevieja', ru: 'Торревьеха', province: 'Alicante' },
   { name: 'Alicante', ru: 'Аликанте', province: 'Alicante' },
   { name: 'Benidorm', ru: 'Бенидорм', province: 'Alicante' },
-  { name: 'Valencia', ru: 'Валенсия', province: 'Valencia' },
-  { name: 'Murcia', ru: 'Мурсия', province: 'Murcia' },
-  { name: 'Málaga', ru: 'Малага', province: 'Málaga' },
-  { name: 'Marbella', ru: 'Марбелья', province: 'Málaga' },
-  { name: 'Madrid', ru: 'Мадрид', province: 'Madrid' },
-  { name: 'Barcelona', ru: 'Барселона', province: 'Barcelona' },
   { name: 'Elche', ru: 'Эльче', province: 'Alicante' },
   { name: 'Orihuela', ru: 'Ориуэла', province: 'Alicante' },
-  { name: 'Cartagena', ru: 'Картахена', province: 'Murcia' },
-  { name: 'Sevilla', ru: 'Севилья', province: 'Sevilla' },
+  { name: 'Altea', ru: 'Алтея', province: 'Alicante' },
+  { name: 'Valencia', ru: 'Валенсия', province: 'Valencia' },
 ]
 
 const PROVINCE_RU: Record<string, string> = {
@@ -347,15 +341,20 @@ export const SOURCE_KIND_LABELS: Record<SourceKind, string> = {
 // ── SEO: на чём фокусируется афиша ─────────────────────────────────────────
 // Агентство работает на Коста-Бланке и в Валенсии, поэтому в поиске продвигаем
 // только события этого региона. Остальные города видны посетителям, но закрыты от индекса.
-export const SEO_REGION_PROVINCES = ['Alicante', 'Valencia', 'Murcia']
-const SEO_REGION_FOLDED = new Set(['alicante', 'alacant', 'valencia', 'murcia'])
+// Афиша работает только по Коста-Бланке и Валенсии (провинции Аликанте и Валенсия):
+// события других регионов не импортируются и не показываются.
+export const SEO_REGION_PROVINCES = ['Alicante', 'Valencia']
+const SEO_REGION_FOLDED = new Set(['alicante', 'alacant', 'valencia', 'valència'])
 const foldProvince = (p: string) => p.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-/** Город или провинция из региона, который продвигаем в поиске. */
+/** Событие из региона афиши (провинции Аликанте и Валенсия). */
 export function isSeoRegion(province: string | null | undefined, city?: string | null): boolean {
   const p = province || provinceForCity(city)
   return !!p && SEO_REGION_FOLDED.has(foldProvince(p))
 }
+
+/** Фильтр PostgREST для запросов к таблице events: только регион афиши. */
+export const REGION_OR_FILTER = `province.in.(${SEO_REGION_PROVINCES.join(',')}),city.in.(${EVENT_CITIES.map((c) => c.name).join(',')})`
 
 export const IMPORT_PLACEHOLDER = 'Подробности программы уточняйте по ссылке на источник.'
 /** Через сколько дней после окончания импортированное событие отдаёт 404. */

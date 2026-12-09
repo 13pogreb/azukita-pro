@@ -5,7 +5,7 @@
 // ограничение размера ответа и числа запросов внутри адаптеров.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CATEGORY_VALUES, type EventCategory } from '@/lib/events'
+import { CATEGORY_VALUES, type EventCategory, isSeoRegion } from '@/lib/events'
 import { ADAPTERS, type ImportedEvent, type SourceRow } from './adapters'
 import { dedupeKey } from './text'
 import { enqueuePublish } from './telegram'
@@ -101,7 +101,8 @@ export async function runImport(
         deadline: deadline - 5000,
       })
       const allowedCats = new Set(settings.categories)
-      const filtered = items.filter((i) => allowedCats.has(i.category))
+      // Только Коста-Бланка и Валенсия: события других регионов не сохраняем
+      const filtered = items.filter((i) => allowedCats.has(i.category) && isSeoRegion(i.province, i.city))
       summary.found = items.length
       summary.skipped += items.length - filtered.length
       const saved = await saveImported(db, source, filtered)

@@ -7,6 +7,7 @@ import {
   EVENT_CITIES,
   filtersToQuery,
   provinceRu,
+  isSeoRegion,
   type EventFilters,
   type WhenFilter,
 } from '@/lib/events'
@@ -83,8 +84,8 @@ export default function EventFiltersBar({ initial }: { initial: EventFilters }) 
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <select aria-label="Провинция" value={initial.province} onChange={(e) => go({ province: e.target.value, city: '' })} className={select}>
-          <option value="">Вся Испания</option>
-          {PROVINCES.map((p) => (
+          <option value="">Вся Коста-Бланка</option>
+          {PROVINCES.filter((p) => isSeoRegion(p)).map((p) => (
             <option key={p} value={p}>
               {provinceRu(p)}
             </option>

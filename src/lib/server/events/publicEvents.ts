@@ -11,6 +11,7 @@ import {
   dateRange,
   zonedToUtcIso,
   addDays,
+  REGION_OR_FILTER,
   SEO_REGION_PROVINCES,
   isIndexableEvent,
   type EventFilters,
@@ -49,6 +50,7 @@ export async function getPublicEvents(f: EventFilters, today: string): Promise<E
       .eq('moderation_status', 'approved')
       .eq('archived', false)
       .neq('event_status', 'cancelled')
+      .or(REGION_OR_FILTER)
       .gte('visible_until', fromIso)
     if (toIso) q = q.lt('starts_at', toIso)
     if (f.q) q = q.ilike('title', `%${f.q}%`)
@@ -100,6 +102,7 @@ export async function getMoreEvents(city: string | null, excludeId: string, toda
     .eq('moderation_status', 'approved')
     .eq('archived', false)
       .neq('event_status', 'cancelled')
+      .or(REGION_OR_FILTER)
     .eq('city', city)
     .neq('id', excludeId)
     .gte('visible_until', zonedToUtcIso(today, '00:00') as string)
@@ -121,6 +124,7 @@ export async function getSitemapEvents(): Promise<{ slug: string; updated_at: st
     .eq('moderation_status', 'approved')
     .eq('archived', false)
     .neq('event_status', 'cancelled')
+      .or(REGION_OR_FILTER)
     .in('province', SEO_REGION_PROVINCES)
     .gte('visible_until', new Date().toISOString())
     .order('starts_at')

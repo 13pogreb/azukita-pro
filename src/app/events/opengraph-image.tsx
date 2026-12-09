@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og'
 import { Brand, OG_COLORS, OG_FONT_FAMILY, OG_SIZE, loadOgFonts } from '@/lib/og/card'
 import { EVENTS_TITLE } from '@/lib/events'
 
-export const alt = `${EVENTS_TITLE} — Афиша Испании`
+export const alt = `${EVENTS_TITLE} — Афиша Коста-Бланки`
 export const size = OG_SIZE
 export const contentType = 'image/png'
 
@@ -31,7 +31,7 @@ export default async function Image() {
             Концерты · Фестивали · Театр · Выставки · Вечеринки · Детям
           </div>
           <div style={{ fontSize: 24, fontWeight: 300, color: OG_COLORS.amber }}>
-            Мадрид · Барселона · Валенсия · Аликанте · Торревьеха · Малага · Марбелья
+            Торревьеха · Аликанте · Бенидорм · Эльче · Валенсия
           </div>
         </div>
         <Brand size={26} />
