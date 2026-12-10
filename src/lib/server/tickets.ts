@@ -220,7 +220,7 @@ export async function createTicketCheckout(input: {
       'billing_address_collection': 'auto',
       locale: 'auto',
       'adaptive_pricing[enabled]': 'false',
-      'payment_method_types[0]': 'card',
+      'allowed_payment_method_types[0]': 'card',
       expires_at: String(Math.floor(now / 1000) + 31 * 60),
       success_url: site + '/tickets/order/' + token + '?paid=1',
       cancel_url: site + eventPath(e.slug) + '?cancelled=1',
