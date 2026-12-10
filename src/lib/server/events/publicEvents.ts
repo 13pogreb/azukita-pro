@@ -18,7 +18,7 @@ import {
   type EventFilters,
   type PublicEvent,
 } from '@/lib/events'
-import type { TicketType } from '@/lib/tickets'
+import { CASH_EVENT_COLUMNS, type CashOptions, type TicketType } from '@/lib/tickets'
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -177,4 +177,16 @@ export async function getTicketTypes(eventId: string): Promise<TicketType[]> {
     .order('price_cents')
   if (error) return []
   return (data || []) as TicketType[]
+}
+
+/** Оплата на кассе для мероприятия (null — выключена или SQL ещё не запущен). */
+export async function getCashOptions(eventId: string): Promise<CashOptions | null> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase) return null
+  const { data, error } = await supabase.from('events').select(CASH_EVENT_COLUMNS).eq('id', eventId).maybeSingle()
+  if (error || !data) return null
+  const c = data as unknown as CashOptions
+  return c.cash_enabled ? c : null
 }

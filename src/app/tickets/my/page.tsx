@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { connection } from 'next/server'
 import { adminDb, userDb } from '@/lib/server/telegram'
-import { TICKET_STATUS_TEXT, euros } from '@/lib/tickets'
+import { TICKET_STATUS_TEXT, priceText } from '@/lib/tickets'
 import { formatEventWhen } from '@/lib/events'
 
 // Вызывается на сервере при каждом запросе
@@ -53,7 +53,7 @@ async function MyTickets() {
           <Link key={o.token} href={`/tickets/order/${o.token}`} className={`block rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 hover:border-amber-500/50 ${past ? 'opacity-60' : ''}`}>
             <p className="text-zinc-100">{e?.title || 'Мероприятие'}</p>
             {e && <p className="text-xs text-zinc-400">📅 {formatEventWhen(e)}</p>}
-            <p className="text-xs text-zinc-500 mt-1">{o.quantity} бил. · {euros(o.amount_cents)} · {TICKET_STATUS_TEXT[o.status]}</p>
+            <p className="text-xs text-zinc-500 mt-1">{o.quantity} бил. · {priceText(o.amount_cents)} · {o.status === 'reserved' && o.amount_cents === 0 ? 'Регистрация' : TICKET_STATUS_TEXT[o.status]}</p>
           </Link>
         )
       })}

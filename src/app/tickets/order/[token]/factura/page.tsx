@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { adminDb } from '@/lib/server/telegram'
 import { loadTicketEvent } from '@/lib/server/tickets'
 import { BUSINESS } from '@/lib/business'
-import { eurosExact, invoiceLabel, type OrderItem } from '@/lib/tickets'
+import { eurosExact, invoiceLabel, splitVat, type OrderItem } from '@/lib/tickets'
 import PrintButton from './PrintButton'
 
 export const metadata: Metadata = { title: 'Factura — AZUKITA Tickets', robots: { index: false, follow: false } }
@@ -21,6 +21,10 @@ interface Doc {
   date: string
   sign: 1 | -1
   note?: string
+  /** Сумма документа с IVA (центы) */
+  amount: number
+  /** null — по строкам билетов; иначе одна строка с этим текстом */
+  concept: string | null
 }
 
 async function Invoices({ params }: Props) {
@@ -30,21 +34,50 @@ async function Invoices({ params }: Props) {
   const db = adminDb()
   const { data: o } = await db.from('ticket_orders').select('*').eq('token', token).maybeSingle()
   const number = o && invoiceLabel(o.invoice_series, o.invoice_year, o.invoice_number)
-  if (!o || !number) notFound()
+  const cashNumber = o && invoiceLabel(o.cash_invoice_series, o.cash_invoice_year, o.cash_invoice_number)
+  if (!o || (!number && !cashNumber)) notFound()
   const e = await loadTicketEvent(db, o.event_id)
   const full = Boolean(o.company_nif)
-  const docs: Doc[] = [{ title: full ? 'FACTURA' : 'FACTURA SIMPLIFICADA', number, date: fecha(o.invoice_issued_at || o.paid_at), sign: 1 }]
-  const rect = invoiceLabel('R', o.rect_year, o.rect_number)
-  if (rect) {
+  const title = full ? 'FACTURA' : 'FACTURA SIMPLIFICADA'
+  const items = (o.items || []) as OrderItem[]
+  const summary = `${e?.title || 'Evento'}${e ? ` (${fecha(e.starts_at)})` : ''}: ${items.map((i) => `${i.name} × ${i.qty}`).join(', ')}`
+  const online: number = o.online_cents ?? o.amount_cents
+  const docs: Doc[] = []
+  if (number) {
+    const partial = online !== o.amount_cents
     docs.push({
-      title: 'FACTURA RECTIFICATIVA',
-      number: rect,
-      date: fecha(o.rect_issued_at),
-      sign: -1,
-      note: `Rectifica la factura ${number} de ${docs[0].date}. Motivo: devolución del importe íntegro (art. 15 RD 1619/2012).`,
+      title,
+      number,
+      date: fecha(o.invoice_issued_at || o.paid_at),
+      sign: 1,
+      amount: online,
+      concept: partial ? `Anticipo (depósito de reserva) a cuenta de entradas — ${summary}` : null,
+    })
+    const rect = invoiceLabel('R', o.rect_year, o.rect_number)
+    if (rect) {
+      docs.push({
+        title: 'FACTURA RECTIFICATIVA',
+        number: rect,
+        date: fecha(o.rect_issued_at),
+        sign: -1,
+        amount: online,
+        concept: partial ? `Devolución del anticipo — ${summary}` : null,
+        note: `Rectifica la factura ${number} de ${docs[0].date}. Motivo: devolución del importe íntegro (art. 15 RD 1619/2012).`,
+      })
+    }
+  }
+  if (cashNumber) {
+    const partial = o.cash_due_cents !== o.amount_cents
+    docs.push({
+      title,
+      number: cashNumber,
+      date: fecha(o.cash_invoice_issued_at),
+      sign: 1,
+      amount: o.cash_due_cents,
+      concept: partial ? `Resto del precio de entradas, pagado en efectivo — ${summary}${number ? ` (anticipo: factura ${number})` : ''}` : null,
+      note: 'Pago en efectivo en taquilla.',
     })
   }
-  const items = (o.items || []) as OrderItem[]
 
   return (
     <div className="space-y-10">
@@ -55,7 +88,7 @@ async function Invoices({ params }: Props) {
               <h1 className="text-xl font-bold">{d.title}</h1>
               <p className="text-sm">Nº {d.number}</p>
               <p className="text-sm">Fecha de expedición: {d.date}</p>
-              {o.paid_at && <p className="text-sm">Fecha de la operación: {fecha(o.paid_at)}</p>}
+              {o.paid_at && !d.note?.includes('efectivo') && <p className="text-sm">Fecha de la operación: {fecha(o.paid_at)}</p>}
             </div>
             <div className="text-sm text-right">
               <p className="font-semibold">{BUSINESS.legalName}</p>
@@ -84,7 +117,15 @@ async function Invoices({ params }: Props) {
               </tr>
             </thead>
             <tbody>
-              {items.map((it) => (
+              {d.concept && (
+                <tr className="border-b border-zinc-100">
+                  <td className="py-2">{d.concept}</td>
+                  <td className="py-2 text-right">{d.sign}</td>
+                  <td className="py-2 text-right">{eurosExact(d.amount)}</td>
+                  <td className="py-2 text-right">{eurosExact(d.sign * d.amount)}</td>
+                </tr>
+              )}
+              {!d.concept && items.map((it) => (
                 <tr key={it.type_id} className="border-b border-zinc-100">
                   <td className="py-2">Entrada: {e?.title || 'Evento'} — {it.name}{e ? ` (${fecha(e.starts_at)})` : ''}</td>
                   <td className="py-2 text-right">{d.sign * it.qty}</td>
@@ -95,12 +136,12 @@ async function Invoices({ params }: Props) {
             </tbody>
           </table>
           <div className="text-sm ml-auto w-full max-w-xs space-y-1">
-            <p className="flex justify-between"><span>Base imponible</span><span>{eurosExact(d.sign * o.base_cents)}</span></p>
-            <p className="flex justify-between"><span>IVA {o.vat_rate}%</span><span>{eurosExact(d.sign * o.vat_cents)}</span></p>
-            <p className="flex justify-between font-bold border-t border-zinc-300 pt-1"><span>Total</span><span>{eurosExact(d.sign * o.amount_cents)}</span></p>
+            <p className="flex justify-between"><span>Base imponible</span><span>{eurosExact(d.sign * splitVat(d.amount, o.vat_rate).base)}</span></p>
+            <p className="flex justify-between"><span>IVA {o.vat_rate}%</span><span>{eurosExact(d.sign * splitVat(d.amount, o.vat_rate).vat)}</span></p>
+            <p className="flex justify-between font-bold border-t border-zinc-300 pt-1"><span>Total</span><span>{eurosExact(d.sign * d.amount)}</span></p>
           </div>
           {!full && <p className="text-xs text-zinc-500">Tipo impositivo aplicado: {o.vat_rate}% (IVA incluido).</p>}
-          <p className="text-xs text-zinc-500">Pago con tarjeta mediante Stripe.</p>
+          {!d.note?.includes('efectivo') && <p className="text-xs text-zinc-500">Pago con tarjeta mediante Stripe.</p>}
         </section>
       ))}
       <PrintButton />

@@ -243,7 +243,7 @@ async function runJob(db: Db, job: QueueRow, chat: string): Promise<'posted' | '
   const keyboard = {
     inline_keyboard: [
       selling
-        ? [{ text: '🎟 Купить билет', url: eventUrlWithUtm(e.slug).replace(/#.*$/, '') + '#tickets' }]
+        ? [{ text: ev.is_free ? '📝 Записаться' : '🎟 Купить билет', url: eventUrlWithUtm(e.slug).replace(/#.*$/, '') + '#tickets' }]
         : [{ text: MORE_BUTTON, url: eventUrlWithUtm(e.slug) }],
     ],
   }

@@ -9,7 +9,7 @@ import EventCover from '@/components/events/EventCover'
 import JsonLd from '@/components/JsonLd'
 import AgencyLinks from '@/components/events/AgencyLinks'
 import BuyTickets from '@/components/tickets/BuyTickets'
-import { getMoreEvents, getPublicEvent, getTicketTypes } from '@/lib/server/events/publicEvents'
+import { getCashOptions, getMoreEvents, getPublicEvent, getTicketTypes } from '@/lib/server/events/publicEvents'
 import { DEFAULT_REFUND_POLICY, salesState, type TicketType } from '@/lib/tickets'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
@@ -148,7 +148,7 @@ async function EventContent({ params }: Props) {
   const shareUrl = `${SITE_URL}${eventPath(e.slug)}`
   const imported = e.origin === 'import'
   const past = isPast(e)
-  const types = e.tickets_enabled ? await getTicketTypes(e.id) : []
+  const [types, cash] = e.tickets_enabled ? await Promise.all([getTicketTypes(e.id), getCashOptions(e.id)]) : [[], null]
   const sales = types.length ? salesNow(e) : 'off'
   const madrid = (iso: string | null | undefined) =>
     iso ? new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : null
@@ -209,6 +209,7 @@ async function EventContent({ params }: Props) {
               vatRate={e.vat_rate || 21}
               includes={e.includes_text || null}
               refundPolicy={e.refund_policy || DEFAULT_REFUND_POLICY}
+              cashDepositCents={cash ? cash.cash_deposit_cents : null}
             />
           )}
 

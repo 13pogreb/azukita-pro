@@ -30,10 +30,20 @@ export async function POST(request: Request) {
     if (!name || !address || !/^[A-Z0-9]{8,12}$/.test(nif)) return json({ error: 'Для фактуры на компанию укажите название, NIF/CIF и адрес.' }, 400)
     company = { name, nif, address }
   }
+  const payMode = body?.payMode === 'cash' ? 'cash' : 'card'
+  let buyer: { name: string; phone: string } | null = null
+  if (body?.buyer) {
+    const name = plain(String(body.buyer.name || ''), 120) || ''
+    const phone = (plain(String(body.buyer.phone || ''), 40) || '').replace(/[^\d+ ()-]/g, '')
+    if (name || phone) {
+      if (!name || phone.replace(/\D/g, '').length < 7) return json({ error: 'Укажите имя и телефон.' }, 400)
+      buyer = { name, phone }
+    }
+  }
   try {
     const supabase = await userDb()
     const { data: { user } } = await supabase.auth.getUser()
-    const { url } = await createTicketCheckout({ eventId, items, company, userId: user?.id || null, email: user?.email || null })
+    const { url } = await createTicketCheckout({ eventId, items, company, userId: user?.id || null, email: user?.email || null, payMode, buyer })
     return json({ url })
   } catch (error) {
     if (error instanceof TicketError) return json({ error: error.message }, 409)

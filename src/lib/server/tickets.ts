@@ -9,19 +9,25 @@ import { digitalOrigin } from '@/lib/server/digital'
 import { eventPath, formatEventWhen, eventPlace, type PublicEvent } from '@/lib/events'
 import {
   MAX_TICKETS_PER_ORDER,
+  MAX_FREE_PER_ORDER,
   TICKETS_PURPOSE,
   TICKET_EVENT_COLUMNS,
+  CASH_EVENT_COLUMNS,
+  cashDeposit,
+  euros,
   invoiceLabel,
   salesState,
   splitVat,
+  type CashOptions,
   type OrderItem,
+  type PayMode,
   type TicketEventFields,
   type TicketType,
 } from '@/lib/tickets'
 import { truncate } from '@/lib/site'
 
 type Db = ReturnType<typeof adminDb>
-export type TicketEvent = PublicEvent & TicketEventFields & { moderation_status: string }
+export type TicketEvent = PublicEvent & TicketEventFields & Partial<CashOptions> & { moderation_status: string }
 
 export const EVENT_SELECT =
   'id, slug, title, original_title, summary_ru, language, category, country, province, city, venue_name, address, lat, lng, starts_at, ends_at, time_unknown, timezone, is_free, price_min, price_max, currency, price_text, image_url, image_credit, source_url, ticket_url, organizer_name, origin, source_name, event_status, archived, updated_at, moderation_status, ' +
@@ -55,7 +61,9 @@ function newCode() {
 }
 
 export async function loadTicketEvent(db: Db, id: string): Promise<TicketEvent | null> {
-  const { data } = await db.from('events').select(EVENT_SELECT).eq('id', id).maybeSingle()
+  const full = await db.from('events').select(EVENT_SELECT + ', ' + CASH_EVENT_COLUMNS).eq('id', id).maybeSingle()
+  // supabase/tickets-cash.sql ещё не запущен — работаем без оплаты на кассе
+  const { data } = full.error ? await db.from('events').select(EVENT_SELECT).eq('id', id).maybeSingle() : full
   return (data as unknown as TicketEvent) || null
 }
 
@@ -82,6 +90,8 @@ export async function createTicketCheckout(input: {
   company?: { name: string; nif: string; address: string } | null
   userId: string | null
   email: string | null
+  payMode?: PayMode
+  buyer?: { name: string; phone: string } | null
 }) {
   const db = adminDb()
   const e = await loadTicketEvent(db, input.eventId)
@@ -110,6 +120,29 @@ export async function createTicketCheckout(input: {
   const guests = items.reduce((s, i) => s + i.qty * i.seats, 0)
   const amount = items.reduce((s, i) => s + i.qty * i.price_cents, 0)
   const { base, vat } = splitVat(amount, e.vat_rate)
+  // Всё бесплатно — это регистрация: без Stripe и без фактуры
+  const freeRegistration = amount === 0
+  const cash = input.payMode === 'cash' && !freeRegistration
+  if (cash && !e.cash_enabled) throw new TicketError('Оплата на кассе для этого мероприятия недоступна.')
+  // Наличными: онлайн только депозит (может быть 0 — бесплатная бронь), остальное на кассе
+  const online = cash ? cashDeposit(amount, guests, e.cash_deposit_cents ?? 0) : amount
+  const freeReserve = (cash && online === 0) || freeRegistration
+  if (freeReserve) {
+    if (!input.userId) throw new TicketError(freeRegistration ? 'Чтобы зарегистрироваться, войдите на сайт.' : 'Чтобы забронировать без оплаты, войдите на сайт.')
+    if (!input.buyer?.name || !input.buyer.phone) throw new TicketError('Укажите имя и телефон.')
+  }
+  if (freeRegistration) {
+    if (quantity > MAX_FREE_PER_ORDER) throw new TicketError(`На одну регистрацию не больше ${MAX_FREE_PER_ORDER} мест.`)
+    const { data: mine } = await db
+      .from('ticket_orders')
+      .select('token')
+      .eq('event_id', e.id)
+      .eq('user_id', input.userId!)
+      .eq('amount_cents', 0)
+      .eq('status', 'reserved')
+      .limit(1)
+    if (mine?.length) return { url: orderUrl(mine[0].token) }
+  }
 
   const { data: reserved, error: reserveError } = await db.rpc('tickets_reserve', {
     p_event: e.id,
@@ -131,7 +164,12 @@ export async function createTicketCheckout(input: {
       base_cents: base,
       vat_cents: vat,
       vat_rate: e.vat_rate,
-      capture_manual: hold,
+      capture_manual: hold && !freeReserve,
+      pay_mode: cash ? 'cash' : 'card',
+      online_cents: online,
+      cash_due_cents: amount - online,
+      ...(freeReserve ? { status: 'reserved', buyer_name: input.buyer!.name, phone: input.buyer!.phone } : {}),
+      ...(input.buyer?.name && !freeReserve ? { buyer_name: input.buyer.name, phone: input.buyer.phone || null } : {}),
       user_id: input.userId,
       email: input.email,
       company_name: input.company?.name || null,
@@ -141,7 +179,19 @@ export async function createTicketCheckout(input: {
     .select('id')
     .single()
   if (error || !order) {
+    await releaseItems(db, e.id, items)
     throw error || new Error('order insert failed')
+  }
+
+  if (freeReserve) {
+    try {
+      await createTickets(db, order.id, e.id, items)
+    } catch (err) {
+      await db.rpc('tickets_release', { p_order: order.id, p_new_status: 'cancelled' })
+      throw err
+    }
+    revalidateTag('events', 'max')
+    return { url: orderUrl(token) }
   }
 
   try {
@@ -150,18 +200,22 @@ export async function createTicketCheckout(input: {
       mode: 'payment',
       'metadata[purpose]': TICKETS_PURPOSE,
       'metadata[order_id]': order.id,
-      'metadata[amount_cents]': String(amount),
+      'metadata[amount_cents]': String(online),
       client_reference_id: order.id,
       // Ссылка на билет попадает в чек Stripe, который приходит покупателю на почту
       'payment_intent_data[description]': truncate(
-        `AZUKITA Tickets: ${e.title} | Билет: ${orderUrl(token)} | Base imponible EUR ${(base / 100).toFixed(2)} | IVA ${e.vat_rate}% EUR ${(vat / 100).toFixed(2)}`,
+        cash
+          ? `AZUKITA Tickets: ${e.title} | Бронь: ${orderUrl(token)} | Депозит EUR ${(online / 100).toFixed(2)}, на кассе наличными EUR ${((amount - online) / 100).toFixed(2)}`
+          : `AZUKITA Tickets: ${e.title} | Билет: ${orderUrl(token)} | Base imponible EUR ${(base / 100).toFixed(2)} | IVA ${e.vat_rate}% EUR ${(vat / 100).toFixed(2)}`,
         900
       ),
       'payment_intent_data[metadata][order_id]': order.id,
       'payment_intent_data[metadata][purpose]': TICKETS_PURPOSE,
       'custom_text[submit][message]': hold
         ? `Сейчас деньги только заморозятся. Спишем их, когда наберётся ${e.min_guests} гостей. Если не наберётся, заморозка снимется сама.`
-        : 'Билет с QR-кодом откроется сразу после оплаты. Цена включает IVA.',
+        : cash
+          ? `Это депозит за бронь. Остаток ${euros(amount - online)} оплатите наличными на кассе. Депозит входит в цену билета.`
+          : 'Билет с QR-кодом откроется сразу после оплаты. Цена включает IVA.',
       'phone_number_collection[enabled]': 'true',
       'billing_address_collection': 'auto',
       locale: 'auto',
@@ -172,7 +226,17 @@ export async function createTicketCheckout(input: {
       cancel_url: site + eventPath(e.slug) + '?cancelled=1',
     })
     if (hold) p.set('payment_intent_data[capture_method]', 'manual')
-    items.forEach((it, i) => {
+    if (cash) {
+      p.set('line_items[0][quantity]', '1')
+      p.set('line_items[0][price_data][currency]', 'eur')
+      p.set('line_items[0][price_data][unit_amount]', String(online))
+      p.set('line_items[0][price_data][product_data][name]', truncate(`Депозит за бронь: ${e.title}`, 250))
+      p.set(
+        'line_items[0][price_data][product_data][description]',
+        truncate(`${items.map((i) => `${i.name} × ${i.qty}`).join(', ')}. На кассе наличными: ${euros(amount - online)}. ${formatEventWhen(e)}`, 300)
+      )
+    }
+    if (!cash) items.forEach((it, i) => {
       p.set(`line_items[${i}][quantity]`, String(it.qty))
       p.set(`line_items[${i}][price_data][currency]`, 'eur')
       p.set(`line_items[${i}][price_data][unit_amount]`, String(it.price_cents))
@@ -231,7 +295,8 @@ export async function fulfilTicketSession(s: FullSession): Promise<boolean> {
   if (m.purpose !== TICKETS_PURPOSE || s.mode !== 'payment' || s.currency !== 'eur' || s.status !== 'complete') return false
   const db = adminDb()
   const { data: o } = await db.from('ticket_orders').select('*').eq('id', m.order_id || '').maybeSingle()
-  if (!o || o.stripe_session_id !== s.id || s.amount_total !== o.amount_cents || Number(m.amount_cents) !== o.amount_cents) return false
+  const charged = o?.online_cents ?? o?.amount_cents
+  if (!o || o.stripe_session_id !== s.id || s.amount_total !== charged || Number(m.amount_cents) !== charged) return false
   const paid = s.payment_status === 'paid'
   const authorized = !paid && o.capture_manual && s.payment_status === 'unpaid'
   if (!paid && !authorized) return true
@@ -334,7 +399,7 @@ export async function decideEvent(db: Db, eventId: string, force = false) {
     return { result: 'confirmed' as const, guests }
   }
   await db.from('events').update({ tickets_status: 'failed' }).eq('id', eventId).eq('tickets_status', 'on_sale')
-  const { data: orders } = await db.from('ticket_orders').select('id, stripe_payment_intent, telegram_chat_id').eq('event_id', eventId).in('status', ['authorized', 'pending'])
+  const { data: orders } = await db.from('ticket_orders').select('id, stripe_payment_intent, telegram_chat_id').eq('event_id', eventId).in('status', ['authorized', 'pending', 'reserved'])
   for (const o of orders || []) {
     if (o.stripe_payment_intent) {
       await stripeApi(`payment_intents/${o.stripe_payment_intent}/cancel`, new URLSearchParams({}), 'azk-cancel-' + o.id).catch(() => null)
@@ -369,6 +434,8 @@ export async function refundOrder(db: Db, orderId: string) {
     await stripeApi('refunds', new URLSearchParams({ payment_intent: o.stripe_payment_intent, reason: 'requested_by_customer' }), 'azk-refund-' + o.id)
     await db.rpc('tickets_release', { p_order: o.id, p_new_status: 'refunded' })
     await issueRectificativa(db, o.id)
+  } else if (o.status === 'reserved') {
+    await db.rpc('tickets_release', { p_order: o.id, p_new_status: 'cancelled' })
   } else if (o.status === 'authorized' || o.status === 'pending') {
     if (o.stripe_payment_intent) {
       await stripeApi(`payment_intents/${o.stripe_payment_intent}/cancel`, new URLSearchParams({}), 'azk-cancel-' + o.id).catch(() => null)
@@ -385,7 +452,7 @@ export async function cancelTicketEvent(db: Db, eventId: string) {
   const e = await loadTicketEvent(db, eventId)
   if (!e) throw new TicketError('Мероприятие не найдено')
   await db.from('events').update({ tickets_status: 'cancelled', event_status: 'cancelled', admin_edited: true }).eq('id', eventId)
-  const { data: orders } = await db.from('ticket_orders').select('id, telegram_chat_id').eq('event_id', eventId).in('status', ['paid', 'authorized', 'pending'])
+  const { data: orders } = await db.from('ticket_orders').select('id, telegram_chat_id').eq('event_id', eventId).in('status', ['paid', 'authorized', 'pending', 'reserved'])
   let done = 0
   let failed = 0
   for (const o of orders || []) {
@@ -401,6 +468,34 @@ export async function cancelTicketEvent(db: Db, eventId: string) {
   }
   revalidateTag('events', 'max')
   return { done, failed }
+}
+
+/** Возвращает места, если заказ не удалось записать. */
+async function releaseItems(db: Db, eventId: string, items: OrderItem[]) {
+  for (const it of items) {
+    const { data: t } = await db.from('ticket_types').select('taken').eq('id', it.type_id).maybeSingle()
+    if (t) await db.from('ticket_types').update({ taken: Math.max(0, t.taken - it.qty) }).eq('id', it.type_id)
+  }
+  void eventId
+}
+
+/** На кассе получили наличные: отмечаем и выдаём фактуру на эту сумму. */
+export async function markCashPaid(db: Db, orderId: string, by: string) {
+  const { data: o } = await db.from('ticket_orders').select('id, status, cash_due_cents, cash_paid_at, company_nif').eq('id', orderId).maybeSingle()
+  if (!o) throw new TicketError('Заказ не найден')
+  if (!['paid', 'authorized', 'reserved'].includes(o.status)) throw new TicketError('Заказ закрыт')
+  if (!o.cash_due_cents || o.cash_paid_at) return { already: true }
+  const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Madrid', year: 'numeric' }).format(new Date()))
+  const series = o.company_nif ? 'F' : 'T'
+  const { data: n, error } = await db.rpc('tickets_next_invoice', { p_series: series, p_year: year })
+  if (error || !n) throw error || new Error('invoice counter')
+  const now = new Date().toISOString()
+  await db
+    .from('ticket_orders')
+    .update({ cash_paid_at: now, cash_paid_by: by, cash_invoice_series: series, cash_invoice_year: year, cash_invoice_number: n, cash_invoice_issued_at: now })
+    .eq('id', orderId)
+    .is('cash_paid_at', null)
+  return { already: false }
 }
 
 // ---------------------------------------------------------------------------
@@ -424,8 +519,8 @@ export async function telegramTicketLink(token: string) {
 /** Бот получил /start tk_<token>: привязываем чат к заказу и присылаем билеты. */
 export async function deliverTicketsToTelegram(token: string, chatId: number) {
   const db = adminDb()
-  const { data: o } = await db.from('ticket_orders').select('id, token, status, event_id').eq('token', token).maybeSingle()
-  if (!o || !['paid', 'authorized'].includes(o.status)) {
+  const { data: o } = await db.from('ticket_orders').select('*').eq('token', token).maybeSingle()
+  if (!o || !['paid', 'authorized', 'reserved'].includes(o.status)) {
     await sendTelegram(chatId, 'Билет не найден или ещё не оплачен. Откройте ссылку на билет из письма или со страницы оплаты ещё раз.')
     return
   }
@@ -437,6 +532,7 @@ export async function deliverTicketsToTelegram(token: string, chatId: number) {
   const head =
     `🎟 ${e.title}\n📅 ${formatEventWhen(e)}\n📍 ${eventPlace(e) || ''}\n` +
     (o.status === 'authorized' ? `\n⏳ Деньги заморожены: спишем, когда наберётся ${e.min_guests} гостей. Если не наберётся — заморозка снимется сама.\n` : '') +
+    (o.cash_due_cents && !o.cash_paid_at ? `\n💶 На кассе наличными: ${euros(o.cash_due_cents)}\n` : '') +
     `\nПокажите QR на входе. За день до начала пришлю напоминание.`
   await sendTelegram(chatId, head, { inline_keyboard: [[{ text: '🎟 Открыть билет', url: link }]] })
   for (const t of tickets || []) {
@@ -468,7 +564,7 @@ export async function sendReminders() {
       .from('ticket_orders')
       .select('id, token, telegram_chat_id')
       .eq('event_id', ev.id)
-      .eq('status', 'paid')
+      .in('status', ['paid', 'reserved'])
       .not('telegram_chat_id', 'is', null)
       .is('reminded_at', null)
     for (const o of orders || []) {

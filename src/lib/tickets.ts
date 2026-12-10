@@ -2,9 +2,26 @@
 
 export const TICKETS_PURPOSE = 'azukita_tickets'
 export const MAX_TICKETS_PER_ORDER = 10
+/** Бесплатная регистрация: не больше мест на одного человека */
+export const MAX_FREE_PER_ORDER = 4
 
 export const TICKET_EVENT_COLUMNS =
   'organized_by_azukita, partner_name, tickets_enabled, vat_rate, min_guests, decision_at, sales_open_at, sales_close_at, includes_text, refund_policy, tickets_status, tickets_sold, tickets_capacity'
+
+/** Оплата на кассе (supabase/tickets-cash.sql). Отдельно, чтобы афиша работала и до запуска SQL. */
+export const CASH_EVENT_COLUMNS = 'cash_enabled, cash_deposit_cents'
+
+export interface CashOptions {
+  cash_enabled: boolean
+  cash_deposit_cents: number
+}
+
+export type PayMode = 'card' | 'cash'
+
+/** Депозит за заказ при оплате на кассе: за каждого гостя, но не больше цены. */
+export function cashDeposit(amountCents: number, guests: number, depositPerGuest: number) {
+  return Math.min(amountCents, Math.max(0, depositPerGuest) * guests)
+}
 
 export interface TicketEventFields {
   organized_by_azukita: boolean
@@ -54,6 +71,11 @@ export function splitVat(totalCents: number, rate: number) {
   return { base, vat: totalCents - base }
 }
 
+/** Цена билета для гостя: 0 — «Бесплатно». */
+export function priceText(cents: number) {
+  return cents === 0 ? 'Бесплатно' : euros(cents)
+}
+
 export function euros(cents: number) {
   return (cents / 100).toLocaleString('ru-RU', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'
 }
@@ -82,6 +104,7 @@ export const TICKET_STATUS_TEXT: Record<string, string> = {
   pending: 'Ждём оплату',
   authorized: 'Оплата заморожена до набора гостей',
   paid: 'Оплачено',
+  reserved: 'Забронировано, оплата на кассе',
   expired: 'Оплата не прошла',
   cancelled: 'Мероприятие не набрало гостей, деньги разморожены',
   refunded: 'Деньги возвращены',

@@ -9,7 +9,7 @@ import { adminDb } from '@/lib/server/telegram'
 import { fulfilBySessionId, loadTicketEvent, telegramTicketLink } from '@/lib/server/tickets'
 import { eventPath, eventPlace, formatEventWhen } from '@/lib/events'
 import { SITE_URL } from '@/lib/site'
-import { TICKET_STATUS_TEXT, euros, googleCalendarUrl, invoiceLabel, DEFAULT_REFUND_POLICY } from '@/lib/tickets'
+import { TICKET_STATUS_TEXT, euros, priceText, googleCalendarUrl, invoiceLabel, DEFAULT_REFUND_POLICY } from '@/lib/tickets'
 
 export const metadata: Metadata = { title: 'Ваш билет — AZUKITA Tickets', robots: { index: false, follow: false } }
 
@@ -32,7 +32,8 @@ async function Order({ params, searchParams }: Props) {
   }
   const e = await loadTicketEvent(db, o.event_id)
   if (!e) notFound()
-  const valid = o.status === 'paid' || o.status === 'authorized'
+  const valid = ['paid', 'authorized', 'reserved'].includes(o.status)
+  const cashDue = o.cash_due_cents && !o.cash_paid_at ? o.cash_due_cents : 0
   const { data: tickets } = valid
     ? await db.from('tickets').select('code, type_name, seats, checked_in_at').eq('order_id', o.id).order('created_at')
     : { data: [] }
@@ -46,7 +47,7 @@ async function Order({ params, searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div className={`rounded-2xl border px-4 py-3 text-sm ${tone}`}>
-        {o.status === 'pending' ? 'Ждём подтверждение оплаты. Обновите страницу через минуту.' : TICKET_STATUS_TEXT[o.status]}
+        {o.status === 'pending' ? 'Ждём подтверждение оплаты. Обновите страницу через минуту.' : o.status === 'reserved' && o.amount_cents === 0 ? 'Вы зарегистрированы ✓' : TICKET_STATUS_TEXT[o.status]}
         {o.status === 'authorized' && e.min_guests ? ` (нужно ${e.min_guests} гостей)` : ''}
       </div>
 
@@ -54,8 +55,17 @@ async function Order({ params, searchParams }: Props) {
         <h1 className="text-2xl font-light text-amber-100">{e.title}</h1>
         <p className="text-sm text-zinc-300">📅 {formatEventWhen(e)}</p>
         {place && <p className="text-sm text-zinc-300">📍 {place}</p>}
-        <p className="text-sm text-zinc-400">Заказ: {o.quantity} бил. · {euros(o.amount_cents)}{o.buyer_name ? ` · ${o.buyer_name}` : ''}</p>
+        <p className="text-sm text-zinc-400">Заказ: {o.quantity} бил. · {priceText(o.amount_cents)}{o.buyer_name ? ` · ${o.buyer_name}` : ''}</p>
       </div>
+
+      {valid && cashDue > 0 && (
+        <div className="rounded-2xl border border-amber-400/60 bg-amber-400/10 px-4 py-3">
+          <p className="text-lg text-amber-200">💶 На кассе наличными: {euros(cashDue)}</p>
+          <p className="text-xs text-zinc-400">
+            {o.online_cents ? `Депозит ${euros(o.online_cents)} уже оплачен и входит в цену.` : 'Бронь бесплатная.'} Покажите QR на входе и оплатите остаток.
+          </p>
+        </div>
+      )}
 
       {valid && (
         <div className="grid sm:grid-cols-2 gap-4">
@@ -75,7 +85,7 @@ async function Order({ params, searchParams }: Props) {
         <div className="flex flex-col sm:flex-row flex-wrap gap-2">
           {tg && <a href={tg} target="_blank" rel="noopener noreferrer" className={`${btn} border-sky-500/50 text-sky-300 hover:border-sky-400`}>✈️ Получить билет в Telegram</a>}
           <a href={cal} target="_blank" rel="noopener noreferrer" className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>📅 В календарь</a>
-          {invoice && <Link href={`/tickets/order/${token}/factura`} className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>🧾 Фактура {invoice}</Link>}
+          {(invoice || o.cash_invoice_number) && <Link href={`/tickets/order/${token}/factura`} className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>🧾 Фактура {invoice || invoiceLabel(o.cash_invoice_series, o.cash_invoice_year, o.cash_invoice_number)}</Link>}
           <Link href={eventPath(e.slug)} className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>О мероприятии</Link>
         </div>
       )}
