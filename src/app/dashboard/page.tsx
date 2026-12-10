@@ -17,6 +17,7 @@ import AgreementSettings from '@/components/AgreementSettings'
 import MarketerCabinet from '@/components/promotion/MarketerCabinet'
 import ChatWindow from '@/components/chat/ChatWindow'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import { needsRoleChoice } from '@/lib/googleAuth'
 import PasswordInput from '@/components/PasswordInput'
 import { SPECIALIST_TABS, type SpecialistTab } from '@/components/nav/links'
 import {
@@ -243,6 +244,11 @@ function Dashboard() {
       } = await supabase.auth.getUser()
       if (!user) {
         window.location.href = '/auth'
+        return
+      }
+      // Вошёл через Google и ещё не выбрал роль — сначала выбор роли
+      if (await needsRoleChoice(supabase, user.id)) {
+        window.location.replace('/auth/choose-role')
         return
       }
       setUserId(user.id)
