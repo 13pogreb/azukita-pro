@@ -37,6 +37,7 @@ const isMarketer = (u: CurrentUser | null) => u?.role === 'marketer'
 export const canSeePromotion = (u: CurrentUser | null) => u?.role === 'specialist' || u?.role === 'restaurant'
 // Накопленные баллы (кэшбэк) — в кабинете клиента
 const POINTS_LINK = { href: '/dashboard/points', label: 'Мои баллы', short: 'Баллы', icon: '💎' }
+const ROOMS_LINK = { href: '/rooms', label: 'Комнаты праздников', short: 'Комнаты', icon: '📋' }
 const PROMOTION_LINK = { href: '/dashboard/promotion', label: 'Продвижение', short: 'Реклама', icon: '📣' }
 
 // Пункт меню кабинета. tab — вкладка внутри страницы /dashboard (?tab=…),
@@ -63,6 +64,8 @@ const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
     divider: isSpecialist(u),
   },
   { href: '/planner', label: 'Планер праздника', short: 'Планер', icon: '🎉' },
+  // Общий кабинет праздника с клиентом / специалистами
+  ...(isSpecialist(u) ? [] : [ROOMS_LINK]),
   ...(canSeeProKonkurs(u)
     ? [
         {
@@ -98,6 +101,7 @@ export function cabinetLinks(u: CurrentUser | null): CabinetLink[] {
         icon: '🤝',
         children: [
           { href: '/dashboard?tab=clients', label: 'Ссылка и баллы', tab: 'clients' },
+          { href: ROOMS_LINK.href, label: 'Комнаты праздников' },
           { href: '/dashboard/crm', label: 'CRM: история заказов' },
         ],
       },
@@ -241,6 +245,10 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
     }
     case 'planner':
       return [home, { label: 'Планер праздника' }]
+    case 'rooms':
+      if (b === 'join') return [home, { label: 'Приглашение в комнату праздника' }]
+      if (b) return [home, cabinet, { label: 'Комнаты праздников', href: '/rooms' }, { label: 'Комната' }]
+      return [home, cabinet, { label: 'Комнаты праздников' }]
     case 'events':
       if (b === 'new') return [home, { label: 'Афиша', href: '/events' }, { label: 'Добавить мероприятие' }]
       if (b) return [home, { label: 'Афиша', href: '/events' }, { label: 'Мероприятие' }]

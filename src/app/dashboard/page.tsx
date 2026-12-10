@@ -170,6 +170,8 @@ function Dashboard() {
   const [dealCandidates, setDealCandidates] = useState<RequestItem[]>([])
   // Соглашения по заявкам (request_id → подписал ли клиент) и включено ли соглашение у меня как специалиста
   const [agreements, setAgreements] = useState<Record<string, { clientSigned: boolean }>>({})
+  // Комнаты праздника по заявкам: id заявки → id комнаты (supabase/event-rooms.sql)
+  const [roomByRequest, setRoomByRequest] = useState<Record<string, string>>({})
   const [agreementOn, setAgreementOn] = useState(false)
   const [activeChatRequest, setActiveChatRequest] = useState<RequestItem | null>(null)
 
@@ -352,6 +354,19 @@ function Dashboard() {
         setAgreements(amap)
       }
       setAgreementOn(Boolean((tplRes.data as { enabled: boolean } | null)?.enabled))
+
+      // Комнаты праздника, открытые по моим заявкам (если SQL не запущен — пусто)
+      if (list.length) {
+        const { data: rooms, error: roomsError } = await supabase
+          .from('event_rooms')
+          .select('id, request_id')
+          .in('request_id', list.map((r) => r.id))
+        if (!roomsError) {
+          const rmap: Record<string, string> = {}
+          ;((rooms || []) as { id: string; request_id: string }[]).forEach((r) => (rmap[r.request_id] = r.id))
+          setRoomByRequest(rmap)
+        }
+      }
 
       // Свои клиенты (пришли по реферальной ссылке): заявки от них без комиссии
       if (currentRole === 'specialist') {
@@ -1706,6 +1721,27 @@ function Dashboard() {
                           >
                             ★ Оставить отзыв
                           </button>
+                        )}
+
+                        {/* Комната праздника: общий кабинет с договорённостями и сроками */}
+                        {roomByRequest[req.id] ? (
+                          <Link
+                            href={`/rooms/${roomByRequest[req.id]}`}
+                            className="px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs uppercase tracking-wider rounded-xl transition"
+                          >
+                            📋 Комната праздника
+                          </Link>
+                        ) : (
+                          iAmSpecialist &&
+                          req.client_id &&
+                          ['accepted', 'awaiting_payment', 'paid'].includes(req.status) && (
+                            <Link
+                              href={`/rooms?request=${req.id}`}
+                              className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 text-xs uppercase tracking-wider rounded-xl transition"
+                            >
+                              📋 Открыть комнату праздника
+                            </Link>
+                          )
                         )}
 
                         {/* Соглашение: специалист отправляет (если включил), клиент подписывает */}

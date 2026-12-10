@@ -1,6 +1,7 @@
 'use client'
 
 // Кабинет специалиста → «Приводите своих клиентов»: личная ссылка и список приглашённых.
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { referralLink } from '@/lib/referrals'
@@ -75,6 +76,19 @@ export default function ReferralCard({ specialistId }: { specialistId: string })
       <p className="text-xs text-zinc-500">
         Откройте ссылку сами, чтобы увидеть, как её видит клиент. Вам она покажет вашу же анкету с подсказкой.
       </p>
+
+      <div className="rounded-2xl border border-emerald-500/20 bg-zinc-950/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="text-sm text-zinc-300">
+          <span className="text-zinc-100">📋 Комната праздника</span> — причина для клиента зарегистрироваться: общие
+          договорённости с галочками, сроки и напоминания в Telegram. Ссылка на комнату работает так же, как ваша личная.
+        </div>
+        <Link
+          href="/rooms"
+          className="shrink-0 px-4 py-2.5 rounded-2xl border border-emerald-500/40 text-emerald-300 text-sm hover:bg-emerald-500/10 transition text-center"
+        >
+          Открыть комнату
+        </Link>
+      </div>
 
       <ul className="text-xs text-zinc-400 space-y-1">
         <li>• Работает, только если клиент впервые регистрируется на сайте по вашей ссылке.</li>
