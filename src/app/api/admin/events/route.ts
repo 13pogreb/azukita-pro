@@ -77,8 +77,16 @@ export async function GET(request: NextRequest) {
     .from('events')
     .select(ADMIN_COLUMNS, { count: 'exact' })
     .in('moderation_status', VIEWS[view])
-    .order('starts_at', { ascending: true })
     .range((page - 1) * PAGE, page * PAGE - 1)
+  // «Новые»: добавленные за последние N дней, свежие сверху
+  const addedDays = Number(sp.get('added'))
+  if (addedDays === 1 || addedDays === 3 || addedDays === 7) {
+    query = query.gte('created_at', new Date(Date.now() - addedDays * 86400000).toISOString()).order('created_at', { ascending: false })
+  } else {
+    query = query.order('starts_at', { ascending: true })
+  }
+  const category = sp.get('category') || ''
+  if ((CATEGORY_VALUES as string[]).includes(category)) query = query.eq('category', category)
   if (view !== 'hidden') query = query.eq('archived', false)
   if (q) query = query.ilike('title', `%${q}%`)
   const city = (sp.get('city') || '').slice(0, 80)

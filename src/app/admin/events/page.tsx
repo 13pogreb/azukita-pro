@@ -27,6 +27,7 @@ type Tab = 'moderation' | 'approved' | 'hidden' | 'sources' | 'settings' | 'stat
 
 interface AdminEvent {
   id: string
+  created_at?: string | null
   slug: string
   title: string
   original_title: string | null
@@ -134,6 +135,8 @@ export default function AdminEventsPage() {
   const [q, setQ] = useState('')
   const [origin, setOrigin] = useState('')
   const [city, setCity] = useState('')
+  const [category, setCategory] = useState('')
+  const [added, setAdded] = useState('')
   const requestVersion = useRef(0)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<AdminEvent | 'new' | null>(null)
@@ -158,13 +161,15 @@ export default function AdminEventsPage() {
     if (city) p.set('city', city)
     if (q.trim()) p.set('q', q.trim())
     if (origin) p.set('origin', origin)
+    if (category) p.set('category', category)
+    if (added) p.set('added', added)
     const res = await fetch(`/api/admin/events?${p}`)
     const json = await res.json().catch(() => null)
     if (!res.ok || version !== requestVersion.current) return
     setEvents(json.events || [])
     setTotal(json.total || 0)
     setSelected(new Set())
-  }, [tab, page, q, origin, city])
+  }, [tab, page, q, origin, city, category, added])
 
   useEffect(() => {
     if (user?.is_admin) void Promise.resolve().then(loadMeta)
@@ -272,7 +277,7 @@ export default function AdminEventsPage() {
 
         {(tab === 'moderation' || tab === 'approved' || tab === 'hidden') && (
           <section className="space-y-4">
-            <div className="flex flex-col md:flex-row gap-2">
+            <div className="flex flex-col md:flex-row md:flex-wrap gap-2">
               <input
                 value={q}
                 onChange={(e) => {
@@ -291,6 +296,16 @@ export default function AdminEventsPage() {
                 <option value="import">Найдено автоматически</option>
                 <option value="organizer">От организаторов</option>
                 <option value="admin">Добавлено вручную</option>
+              </select>
+              <select aria-label="Категория" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1) }} className={`${input} md:max-w-[200px]`}>
+                <option value="">Все категории</option>
+                {EVENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>)}
+              </select>
+              <select aria-label="Когда добавлено" value={added} onChange={(e) => { setAdded(e.target.value); setPage(1) }} className={`${input} md:max-w-[200px]`}>
+                <option value="">Добавлены когда угодно</option>
+                <option value="1">🆕 Новые за сутки</option>
+                <option value="3">Новые за 3 дня</option>
+                <option value="7">Новые за неделю</option>
               </select>
             </div>
 
@@ -350,6 +365,7 @@ export default function AdminEventsPage() {
                       <span className="text-sm text-amber-100 font-medium">{e.title}</span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full border border-zinc-700 text-zinc-400">{categoryInfo(e.category).emoji} {categoryInfo(e.category).label}</span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full border border-zinc-700 text-zinc-400">{MODERATION_LABELS[e.moderation_status]}</span>
+                      {isFresh(e.created_at) && <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">🆕 новое</span>}
                       {e.event_status !== 'scheduled' && <span className="text-[10px] px-2 py-0.5 rounded-full border border-red-500/40 text-red-300">{EVENT_STATUS_LABELS[e.event_status]}</span>}
                       {e.archived && <span className="text-[10px] text-zinc-500">в архиве</span>}
                     </div>
@@ -874,4 +890,9 @@ function EditDialog({ event, onClose, onSaved }: { event: AdminEvent | null; onC
 
 function Center({ text }: { text: string }) {
   return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 uppercase tracking-widest text-xs">{text}</div>
+}
+
+// Добавлено за последние сутки
+function isFresh(createdAt: string | null | undefined) {
+  return Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < 86400000
 }
