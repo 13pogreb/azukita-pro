@@ -1,7 +1,7 @@
 'use client'
 
 // Первый вход через Google: человек выбирает, кто он. Без этого специалист остался бы
-// клиентом и не попал бы в каталог. Проверку инвайт-кода делает база (complete_oauth_signup).
+// клиентом и не попал бы в каталог. Роль ставит база (complete_oauth_signup).
 import { useEffect, useState } from 'react'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { joinCategories } from '@/lib/categories'
@@ -11,7 +11,6 @@ import CategoryPicker from '@/components/CategoryPicker'
 import RolePicker, { type SignupRole } from '@/components/RolePicker'
 
 const ERRORS: Record<string, string> = {
-  INVALID_SPECIALIST_INVITE: 'Неверный инвайт-код для специалиста',
   NO_CATEGORIES: 'Выберите хотя бы одну категорию специалиста',
   INVALID_ROLE: 'Выберите, кто вы',
 }
@@ -21,7 +20,6 @@ export default function ChooseRolePage() {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<SignupRole | null>(null)
   const [categories, setCategories] = useState<string[]>([])
-  const [inviteCode, setInviteCode] = useState('')
   const [rulesAccepted, setRulesAccepted] = useState(false)
   const [invited, setInvited] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -55,9 +53,8 @@ export default function ChooseRolePage() {
     e.preventDefault()
     setMessage('')
     if (!role) return setMessage('Ошибка: Выберите, кто вы: клиент, специалист или реклама и продвижение')
-    if (role === 'specialist') {
-      if (!categories.length) return setMessage('Ошибка: Выберите хотя бы одну категорию специалиста')
-      if (!inviteCode.trim()) return setMessage('Ошибка: Введите инвайт-код для специалиста')
+    if (role === 'specialist' && !categories.length) {
+      return setMessage('Ошибка: Выберите хотя бы одну категорию специалиста')
     }
     if (!rulesAccepted) return setMessage('Ошибка: Подтвердите, что ознакомились с правилами сервиса')
 
@@ -65,7 +62,6 @@ export default function ChooseRolePage() {
     const supabase = createBrowserClient()
     const { error } = await supabase.rpc('complete_oauth_signup', {
       p_role: role,
-      p_invite_code: role === 'specialist' ? inviteCode.trim() : '',
       p_categories: role === 'specialist' ? joinCategories(categories) : '',
       p_ref: role === 'client' ? readRefCookie() || '' : '',
     })
@@ -117,16 +113,7 @@ export default function ChooseRolePage() {
           )}
 
           {role === 'specialist' && (
-            <>
-              <CategoryPicker categories={categories} setCategories={setCategories} />
-              <input
-                type="text"
-                placeholder="Введите инвайт-код специалиста"
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
-              />
-            </>
+            <CategoryPicker categories={categories} setCategories={setCategories} />
           )}
 
           <label className="flex items-start gap-3 text-sm text-slate-300 cursor-pointer select-none">

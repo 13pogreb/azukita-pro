@@ -6,12 +6,36 @@
 -- 1. Человек нажимает «Войти через Google». Если такого email ещё нет, Supabase создаёт
 --    аккаунт. Роль при этом не выбрана, поэтому база создаёт профиль клиента и ставит
 --    отметку «нужно выбрать роль» (таблица oauth_onboarding).
--- 2. Сайт видит отметку и показывает экран «Кто вы?»: клиент, специалист (с инвайт-кодом
---    и категориями) или реклама и продвижение.
--- 3. Функция complete_oauth_signup проверяет инвайт-код, ставит роль и категории в профиль
---    и снимает отметку. Сменить роль второй раз через неё нельзя.
+-- 2. Сайт видит отметку и показывает экран «Кто вы?»: клиент, специалист (с категориями)
+--    или реклама и продвижение.
+-- 3. Функция complete_oauth_signup ставит роль и категории в профиль и снимает отметку.
+--    Сменить роль второй раз через неё нельзя.
+--
+-- Заодно: специалисты регистрируются без инвайт-кода. Их анкета, как и раньше, не видна
+-- в каталоге, пока её не одобрит администратор.
 -- Если человек уже регистрировался по email с тем же адресом, Google просто входит
 -- в его старый аккаунт, роль не меняется и экран выбора не показывается.
+
+-- 0. Регистрация по email: специалист больше не нужен инвайт-код
+create or replace function public.check_signup_invite()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  wanted_role text := coalesce(new.raw_user_meta_data->>'role', 'client');
+begin
+  if wanted_role not in ('specialist', 'marketer') then
+    wanted_role := 'client';
+  end if;
+
+  new.raw_user_meta_data :=
+    (coalesce(new.raw_user_meta_data, '{}'::jsonb) - 'invite_code')
+    || jsonb_build_object('role', wanted_role);
+  return new;
+end;
+$$;
 
 -- 1. Отметка «нужно выбрать роль»
 create table if not exists public.oauth_onboarding (
@@ -66,7 +90,6 @@ create trigger zzz_mark_oauth_signup
 -- 3. Выбор роли после первого входа через Google
 create or replace function public.complete_oauth_signup(
   p_role text,
-  p_invite_code text default '',
   p_categories text default '',
   p_ref text default ''
 )
@@ -94,10 +117,6 @@ begin
   end if;
 
   if r = 'specialist' then
-    if not public.verify_specialist_invite(coalesce(p_invite_code, '')) then
-      raise exception 'INVALID_SPECIALIST_INVITE';
-    end if;
-
     select string_agg(c, ', ' order by first_pos) into cats
     from (
       select trim(value) as c, min(pos) as first_pos
@@ -148,5 +167,5 @@ begin
 end;
 $$;
 
-revoke all on function public.complete_oauth_signup(text, text, text, text) from public, anon;
-grant execute on function public.complete_oauth_signup(text, text, text, text) to authenticated;
+revoke all on function public.complete_oauth_signup(text, text, text) from public, anon;
+grant execute on function public.complete_oauth_signup(text, text, text) to authenticated;

@@ -20,7 +20,6 @@ export default function AuthPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<SignupRole | null>(null)
-  const [inviteCode, setInviteCode] = useState('')
   const [categories, setCategories] = useState<string[]>([])
   const [rulesAccepted, setRulesAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -76,21 +75,9 @@ export default function AuthPage() {
 
         if (role === 'specialist') {
           if (!categories.length) throw new Error('Выберите хотя бы одну категорию специалиста')
-          if (!inviteCode.trim()) {
-            throw new Error('Введите инвайт-код для специалиста')
-          }
-
-          const { data: isValidCode, error: rpcError } = await supabase.rpc(
-            'verify_specialist_invite',
-            { code_input: inviteCode.trim() }
-          )
-
-          if (rpcError || !isValidCode) {
-            throw new Error('Неверный инвайт-код для специалиста')
-          }
         }
 
-        // Роль и инвайт-код проверяет сама база при создании аккаунта
+        // Роль проверяет сама база при создании аккаунта
         // (триггер check_signup_invite), профиль тоже создаёт база.
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
@@ -99,7 +86,6 @@ export default function AuthPage() {
             data: {
               role,
               ...(role === 'specialist' ? { category: joinCategories(categories) } : {}),
-              invite_code: role === 'specialist' ? inviteCode.trim() : '',
               // Пришёл по ссылке специалиста — станет его «своим клиентом» (без комиссии)
               ...(role === 'client' && readRefCookie() ? { ref: readRefCookie() } : {}),
               rules_accepted_at: new Date().toISOString(),
@@ -107,15 +93,9 @@ export default function AuthPage() {
           },
         })
 
-        if (authError) {
-          if (role === 'specialist' && /database error/i.test(authError.message)) {
-            throw new Error('Неверный инвайт-код для специалиста')
-          }
-          throw authError
-        }
+        if (authError) throw authError
 
         if (authData.user) {
-          setInviteCode('')
           setCategories([])
           setMessage(
             role === 'specialist' || role === 'marketer'
@@ -203,16 +183,6 @@ export default function AuthPage() {
 
           {!isLogin && !isForgotPassword && role === 'specialist' && (
             <CategoryPicker categories={categories} setCategories={setCategories} />
-          )}
-
-          {!isLogin && !isForgotPassword && role === 'specialist' && (
-            <input
-              type="text"
-              placeholder="Введите инвайт-код специалиста"
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
-            />
           )}
 
           <input
