@@ -106,3 +106,21 @@ export async function sendRoomReminders(db: SupabaseClient, origin: string) {
   if (newKeys.length) await db.from('event_room_reminders').upsert(newKeys)
   return { sent: count, rooms: lines.size }
 }
+
+// Картинки-референсы удаляем через 60 дней после праздника: ссылки и смета остаются.
+export async function cleanupRoomImages(db: SupabaseClient) {
+  const before = new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10)
+  const { data: rooms, error } = await db.from('event_rooms').select('id').lt('event_date', before).limit(500)
+  if (error || !rooms?.length) return { removed: 0 }
+  const { data: docs, error: docsError } = await db
+    .from('event_room_docs')
+    .select('id, file_path')
+    .eq('kind', 'image')
+    .in('room_id', rooms.map((r) => r.id))
+    .limit(1000)
+  if (docsError || !docs?.length) return { removed: 0 }
+  const paths = docs.map((d) => d.file_path as string | null).filter((p): p is string => Boolean(p))
+  if (paths.length) await db.storage.from('event-rooms').remove(paths)
+  await db.from('event_room_docs').delete().in('id', docs.map((d) => d.id))
+  return { removed: docs.length }
+}

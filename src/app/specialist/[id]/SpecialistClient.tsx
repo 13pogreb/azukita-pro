@@ -38,6 +38,7 @@ export interface ServiceItem {
 
 export interface ReviewItem {
   id: string
+  request_id?: string | null
   author_name: string
   rating: number
   comment: string | null
@@ -104,6 +105,17 @@ export default function SpecialistClient({
     fetchMembership(supabase, id).then(setMembership)
     trackProfileEvent(supabase, id, 'view')
   }, [id])
+
+  // «Проверенный заказ»: клиент подтвердил, что праздник состоялся (supabase/event-rooms-docs.sql)
+  const [verified, setVerified] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    supabase
+      .rpc('verified_review_requests', { p_specialist: id })
+      .then(({ data, error }) =>
+        setVerified(error ? new Set() : new Set(((data || []) as { request_id: string }[]).map((r) => r.request_id)))
+      )
+  }, [id])
+  const verifiedCount = reviews.filter((r) => r.request_id && verified.has(r.request_id)).length
 
   // Программа лояльности специалиста (значок «Баллы X%»)
   const [loyaltyPercent, setLoyaltyPercent] = useState<number | null>(null)
@@ -450,6 +462,9 @@ export default function SpecialistClient({
           <div className="border-t border-zinc-800/80 pt-8 space-y-4">
             <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">
               Отзывы клиентов ({reviews.length})
+              {verifiedCount > 0 && (
+                <span className="ml-2 normal-case tracking-normal text-emerald-400">· ✓ {verifiedCount} проверенных заказов</span>
+              )}
             </h2>
             {reviews.length === 0 ? (
               <p className="text-xs text-zinc-500">Отзывов пока нет.</p>
@@ -461,7 +476,17 @@ export default function SpecialistClient({
                     className="bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-zinc-200">{rev.author_name}</span>
+                      <span className="font-medium text-zinc-200">
+                        {rev.author_name}
+                        {rev.request_id && verified.has(rev.request_id) && (
+                          <span
+                            className="ml-2 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[10px] text-emerald-300 font-normal"
+                            title="Клиент подтвердил, что праздник состоялся"
+                          >
+                            ✓ Проверенный заказ
+                          </span>
+                        )}
+                      </span>
                       <span className="text-amber-400 font-mono">
                         {'★'.repeat(rev.rating)}
                         <span className="text-zinc-600">{'★'.repeat(Math.max(0, 5 - rev.rating))}</span>

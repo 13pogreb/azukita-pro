@@ -50,6 +50,7 @@ export interface PublicService {
 
 export interface PublicReview {
   id: string
+  request_id?: string | null
   author_name: string
   rating: number
   comment: string | null
@@ -183,7 +184,7 @@ export async function getPublicSpecialist(id: string): Promise<{
         .order('created_at', { ascending: false }),
       supabase
         .from('reviews')
-        .select('id, author_name, rating, comment, created_at')
+        .select('id, request_id, author_name, rating, comment, created_at')
         .eq('specialist_id', id)
         .order('created_at', { ascending: false }),
     ])

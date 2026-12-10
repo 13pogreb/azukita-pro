@@ -12,8 +12,31 @@ export type EventRoom = {
   guests: number | null
   client_name: string | null
   invite_token: string
+  gallery_url?: string | null
   created_at: string
 }
+
+export type RoomDoc = {
+  id: string
+  room_id: string
+  kind: 'estimate' | 'link' | 'image'
+  category: 'estimate' | 'contract' | 'reference' | 'other'
+  title: string
+  url: string | null
+  file_path: string | null
+  lines: { title: string; amount: number }[] | null
+  total: number | null
+  client_ok_at: string | null
+  spec_ok_at: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export const ROOM_BUCKET = 'event-rooms'
+export const ROOM_MAX_IMAGES = 6
+
+export const euro = (n: number | string | null | undefined) =>
+  n === null || n === undefined || n === '' ? '' : `${Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} €`
 
 export type RoomItem = {
   id: string
@@ -46,6 +69,9 @@ export type RoomLog = {
 }
 
 export const ROOM_SQL_HINT = 'Комнаты праздника пока не подключены. Администратору нужно запустить supabase/event-rooms.sql.'
+
+export const ROOM_DOCS_SQL_HINT =
+  'Эта часть комнаты пока не подключена. Администратору нужно запустить supabase/event-rooms-docs.sql.'
 
 export const roomInviteLink = (token: string, origin: string) => `${origin.replace(/\/$/, '')}/rooms/join/${token}`
 
@@ -100,6 +126,16 @@ export const LOG_LABELS: Record<string, string> = {
   client_unok: 'снял(а) галочку клиента',
   spec_ok: 'подтвердил(а) как специалист',
   spec_unok: 'снял(а) галочку специалиста',
+  estimate_added: 'добавил(а) смету',
+  estimate_changed: 'изменил(а) смету, галочки сняты',
+  estimate_client_ok: 'согласовал(а) смету как клиент',
+  estimate_client_unok: 'снял(а) согласие клиента со сметы',
+  estimate_spec_ok: 'согласовал(а) смету как специалист',
+  estimate_spec_unok: 'снял(а) согласие специалиста со сметы',
+  doc_added: 'добавил(а) ссылку',
+  image_added: 'добавил(а) картинку-референс',
+  doc_deleted: 'удалил(а) документ',
+  gallery_set: 'указал(а) ссылку на галерею',
 }
 
 // Стартовые договорённости по категории специалиста.
@@ -206,7 +242,12 @@ export function roomError(message: string | undefined): string {
   if (m.includes('CONFIRMED')) return 'Пункт уже подтвердили обе стороны, его нельзя удалить.'
   if (m.includes('NOT_ALLOWED')) return 'Этот пункт может изменить только тот, кто его добавил, или хозяин комнаты.'
   if (m.includes('EMPTY_TITLE')) return 'Напишите название.'
-  if (m.includes('TOO_MANY')) return 'В комнате слишком много пунктов.'
-  if (m.includes('does not exist') || m.includes('schema cache')) return ROOM_SQL_HINT
+  if (m.includes('TOO_MANY_IMAGES')) return `Можно загрузить не больше ${ROOM_MAX_IMAGES} картинок. Остальные добавьте ссылкой на Pinterest или Google Диск.`
+  if (m.includes('TOO_MANY')) return 'В комнате слишком много записей.'
+  if (m.includes('BAD_URL')) return 'Ссылка должна начинаться с https://'
+  if (m.includes('EMPTY_ESTIMATE')) return 'Добавьте в смету хотя бы одну строку.'
+  if (m.includes('BAD_AMOUNT')) return 'Проверьте суммы в смете.'
+  if (m.includes('row-level security') || m.includes('mime') || m.includes('size')) return 'Не получилось загрузить картинку. Попробуйте JPG или PNG поменьше.'
+  if (m.includes('does not exist') || m.includes('schema cache')) return ROOM_DOCS_SQL_HINT
   return 'Не получилось. Обновите страницу и попробуйте ещё раз.'
 }

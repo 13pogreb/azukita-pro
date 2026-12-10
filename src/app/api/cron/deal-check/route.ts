@@ -1,6 +1,6 @@
 import { connection, type NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured } from '@/lib/server/telegram'
-import { sendRoomReminders } from '@/lib/server/roomReminders'
+import { cleanupRoomImages, sendRoomReminders } from '@/lib/server/roomReminders'
 
 // Раз в день (Vercel Cron, см. vercel.json): клиентам, у которых вчера или раньше прошло мероприятие,
 // бот присылает вопрос «Мероприятие состоялось?» со ссылкой в кабинет. Каждому заказу — один раз.
@@ -22,8 +22,9 @@ export async function GET(request: NextRequest) {
 
   const db = adminDb()
   const rooms = await sendRoomReminders(db, request.nextUrl.origin).catch(() => ({ sent: 0, reason: 'error' }))
+  const roomImages = await cleanupRoomImages(db).catch(() => ({ removed: 0 }))
   const deals = await dealCheck(db, request.nextUrl.origin)
-  return Response.json({ ...deals, rooms }, { status: 'error' in deals ? 500 : 200 })
+  return Response.json({ ...deals, rooms, roomImages }, { status: 'error' in deals ? 500 : 200 })
 }
 
 async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
