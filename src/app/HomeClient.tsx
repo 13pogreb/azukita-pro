@@ -507,27 +507,47 @@ export default function HomeClient({
           </section>
         )}
 
-        {/* Все категории специалистов: прямые ссылки на страницы категорий (важно для поиска) */}
-        <section aria-labelledby="categories-seo-title" className="rounded-3xl border border-zinc-800/80 bg-zinc-900/30 p-6 md:p-8 space-y-4">
-          <h2 id="categories-seo-title" className="text-lg font-light text-amber-100">
-            Все категории специалистов
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {ALL_CATEGORY_SEO.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/specialists/${cat.slug}`}
-                className="rounded-full border border-zinc-800 bg-zinc-950/70 hover:border-amber-500/50 hover:text-amber-200 px-3.5 py-1.5 text-xs text-zinc-400 transition"
-              >
-                {cat.label}
-              </Link>
-            ))}
-          </div>
-        </section>
+        {/* Категории специалистов: компактный блок. Все ссылки остаются в HTML (важно для поиска),
+            лишние просто скрыты до нажатия «Все категории» */}
+        <CategoriesBlock />
 
       </div>
 
       <Footer />
     </main>
+  )
+}
+const CATEGORIES_VISIBLE = 10
+
+function CategoriesBlock() {
+  const [open, setOpen] = useState(false)
+  const hiddenCount = Math.max(0, ALL_CATEGORY_SEO.length - CATEGORIES_VISIBLE)
+  return (
+    <section aria-labelledby="categories-seo-title" className="space-y-3">
+      <h2 id="categories-seo-title" className="text-sm uppercase tracking-widest text-zinc-500">
+        Специалисты по категориям
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {ALL_CATEGORY_SEO.map((cat, i) => (
+          <Link
+            key={cat.slug}
+            href={`/specialists/${cat.slug}`}
+            className={`${!open && i >= CATEGORIES_VISIBLE ? 'hidden' : ''} rounded-full border border-zinc-800 bg-zinc-950/70 hover:border-amber-500/50 hover:text-amber-200 px-3.5 py-1.5 text-xs text-zinc-400 transition`}
+          >
+            {cat.label}
+          </Link>
+        ))}
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="rounded-full border border-amber-500/30 px-3.5 py-1.5 text-xs text-amber-300 hover:border-amber-400 transition"
+          >
+            {open ? 'Свернуть' : `Все категории (+${hiddenCount})`}
+          </button>
+        )}
+      </div>
+    </section>
   )
 }
