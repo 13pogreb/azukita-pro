@@ -8,7 +8,8 @@ import { CONSENT_EVENT, readConsent } from '@/lib/cookieConsent'
 
 export default function GoogleAnalytics() {
   const [gaId, setGaId] = useState<string | null>(null)
-  // Аналитика загружается только после согласия на cookie (плашка CookieBanner)
+  // Аналитика загружается только после согласия на cookie (плашка CookieBanner).
+  // Google Consent Mode v2: посетитель согласился только на статистику, рекламные cookie остаются выключены
   const [allowed, setAllowed] = useState(false)
 
   useEffect(() => {
@@ -79,6 +80,13 @@ export default function GoogleAnalytics() {
           __html: `
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
+            gtag('consent', 'default', {
+              analytics_storage: 'denied',
+              ad_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied'
+            });
+            gtag('consent', 'update', { analytics_storage: 'granted' });
             gtag('js', new Date());
             gtag('config', ${JSON.stringify(gaId)});
           `,
