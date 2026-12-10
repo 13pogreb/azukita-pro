@@ -25,6 +25,8 @@ type AdminTicketEvent = TicketEventFields & {
   organizer_name: string | null
   moderation_status: ModerationStatus
   event_status: string
+  cash_enabled?: boolean
+  cash_deposit_cents?: number
 }
 
 interface Order {
@@ -43,6 +45,10 @@ interface Order {
   invoice_year: number | null
   invoice_number: number | null
   created_at: string
+  pay_mode?: 'card' | 'cash'
+  online_cents?: number | null
+  cash_due_cents?: number
+  cash_paid_at?: string | null
 }
 
 interface Ticket {
@@ -75,6 +81,8 @@ interface Form {
   sales_close_at: string
   includes_text: string
   refund_policy: string
+  cash_enabled: boolean
+  cash_deposit: string
 }
 
 interface TypeRow {
@@ -119,6 +127,8 @@ function emptyForm(): Form {
     sales_close_at: '',
     includes_text: '',
     refund_policy: DEFAULT_REFUND_POLICY,
+    cash_enabled: false,
+    cash_deposit: '2',
   }
 }
 
@@ -146,6 +156,8 @@ function toForm(e: AdminTicketEvent): Form {
     sales_close_at: localDT(e.sales_close_at),
     includes_text: e.includes_text || '',
     refund_policy: e.refund_policy || DEFAULT_REFUND_POLICY,
+    cash_enabled: Boolean(e.cash_enabled),
+    cash_deposit: String((e.cash_deposit_cents ?? 200) / 100),
   }
 }
 
@@ -305,6 +317,8 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
         sales_close_at: f.sales_close_at,
         includes_text: f.includes_text,
         refund_policy: f.refund_policy,
+        cash_enabled: f.cash_enabled,
+        cash_deposit: f.cash_deposit,
       }
       const d = await api({ action: 'save_event', id, patch })
       if (!id) onSaved(d.id)
@@ -338,10 +352,12 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
       return d.queued ? 'Опубликовано на сайте и поставлено в Telegram-канал' : 'Опубликовано на сайте'
     })
 
-  const paid = orders.filter((o) => o.status === 'paid' || o.status === 'authorized')
-  const revenue = orders.filter((o) => o.status === 'paid').reduce((s, o) => s + o.amount_cents, 0)
-  const frozen = orders.filter((o) => o.status === 'authorized').reduce((s, o) => s + o.amount_cents, 0)
+  const paid = orders.filter((o) => o.status === 'paid' || o.status === 'authorized' || o.status === 'reserved')
+  const revenue = orders.filter((o) => o.status === 'paid').reduce((s, o) => s + (o.online_cents ?? o.amount_cents), 0)
+  const frozen = orders.filter((o) => o.status === 'authorized').reduce((s, o) => s + (o.online_cents ?? o.amount_cents), 0)
   const guests = paid.reduce((s, o) => s + o.guests, 0)
+  const cashWaiting = paid.concat(orders.filter((o) => o.status === 'reserved')).filter((o) => o.cash_due_cents && !o.cash_paid_at).reduce((s, o) => s + (o.cash_due_cents || 0), 0)
+  const cashGot = orders.filter((o) => o.cash_paid_at).reduce((s, o) => s + (o.cash_due_cents || 0), 0)
   const cameIn = tickets.filter((t) => t.checked_in_at).reduce((s, t) => s + t.seats, 0)
 
   return (
@@ -364,9 +380,11 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
       {ev && ev.tickets_enabled && (
         <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Stat title="Гостей" value={`${guests}${ev.tickets_capacity ? ` / ${ev.tickets_capacity}` : ''}`} />
-          <Stat title="Оплачено" value={euros(revenue)} />
+          <Stat title="Оплачено онлайн" value={euros(revenue)} />
           <Stat title="Заморожено" value={euros(frozen)} />
           <Stat title="Пришли" value={String(cameIn)} />
+          {(cashWaiting > 0 || cashGot > 0) && <Stat title="Наличные: получено" value={euros(cashGot)} />}
+          {(cashWaiting > 0 || cashGot > 0) && <Stat title="Наличные: ждём" value={euros(cashWaiting)} />}
         </section>
       )}
 
@@ -530,6 +548,18 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
                 <input type="datetime-local" className={input} value={form.sales_close_at} onChange={(e) => set('sales_close_at', e.target.value)} />
               </div>
             </div>
+            <div className="space-y-3 rounded-2xl border border-zinc-800 p-4">
+              <Toggle checked={form.cash_enabled} onChange={(v) => set('cash_enabled', v)} title="💶 Можно оплатить наличными на кассе" hint="Гость бронирует онлайн, остаток платит на входе" />
+              {form.cash_enabled && (
+                <div className="grid md:grid-cols-2 gap-3 items-end">
+                  <div>
+                    <label className={label}>Депозит за гостя, € (0 — бесплатная бронь)</label>
+                    <input type="number" min={0} max={50} step="0.5" className={input} value={form.cash_deposit} onChange={(e) => set('cash_deposit', e.target.value)} />
+                  </div>
+                  <p className="text-xs text-zinc-500">Депозит входит в цену билета и не возвращается при неявке. Бесплатная бронь только для вошедших на сайт, с именем и телефоном.</p>
+                </div>
+              )}
+            </div>
             <div>
               <label className={label}>Что входит в билет</label>
               <textarea rows={2} className={input} value={form.includes_text} onChange={(e) => set('includes_text', e.target.value)} placeholder="Игра 3 часа, ведущий, приветственный напиток" />
@@ -601,18 +631,45 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
                 <div className="flex-1 min-w-[200px] text-sm">
                   <p className="text-zinc-100">{o.buyer_name || 'Без имени'} <span className="text-zinc-500 text-xs">{o.email} {o.phone}</span></p>
                   <p className="text-xs text-zinc-400">{o.items.map((i) => `${i.name} × ${i.qty}`).join(', ')} · {euros(o.amount_cents)} · {TICKET_STATUS_TEXT[o.status] || o.status}</p>
+                  {o.pay_mode === 'cash' && (
+                    <p className="text-xs text-amber-200">
+                      💶 {o.online_cents ? `депозит ${euros(o.online_cents)}, ` : ''}на кассе {euros(o.cash_due_cents || 0)}{o.cash_paid_at ? ' — получено ✓' : ''}
+                    </p>
+                  )}
                   <p className="text-[11px] text-zinc-500">
                     {ts.map((t) => `${t.code}${t.checked_in_at ? ' ✓' : ''}`).join(' · ')}
                     {inv && <> · <a href={`/tickets/order/${o.token}/factura`} target="_blank" rel="noreferrer" className="underline">{inv}</a></>}
                     {o.company_name && <> · фактура на {o.company_name}</>}
                   </p>
                 </div>
-                {['paid', 'authorized'].includes(o.status) && (
+                {['paid', 'authorized', 'reserved'].includes(o.status) && o.cash_due_cents && !o.cash_paid_at ? (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      confirm(o.status === 'paid' ? `Вернуть ${euros(o.amount_cents)} покупателю? Комиссия Stripe не возвращается.` : 'Снять заморозку с карты?') &&
+                      run(async () => {
+                        await api({ action: 'cash_paid', order: o.id })
+                        await load()
+                        return 'Наличные отмечены, фактура выдана'
+                      })
+                    }
+                    className={`${btn} border-emerald-500/60 text-emerald-300`}
+                  >
+                    Получил {euros(o.cash_due_cents)}
+                  </button>
+                ) : null}
+                {['paid', 'authorized', 'reserved'].includes(o.status) && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm(
+                        o.status === 'reserved'
+                          ? 'Отменить бронь и освободить места?'
+                          : o.status === 'paid'
+                            ? `Вернуть ${euros(o.online_cents ?? o.amount_cents)} на карту покупателю? Комиссия Stripe не возвращается.${o.cash_paid_at ? ' Наличные возвращайте сами.' : ''}`
+                            : 'Снять заморозку с карты?'
+                      ) &&
                       run(async () => {
                         await api({ action: 'refund_order', order: o.id })
                         await load()
@@ -621,7 +678,7 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
                     }
                     className={`${btn} border-red-500/50 text-red-300`}
                   >
-                    {o.status === 'paid' ? 'Вернуть деньги' : 'Снять заморозку'}
+                    {o.status === 'reserved' ? 'Отменить бронь' : o.status === 'paid' ? 'Вернуть деньги' : 'Снять заморозку'}
                   </button>
                 )}
               </div>
