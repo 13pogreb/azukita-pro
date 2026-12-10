@@ -135,19 +135,18 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* Покупателям: продавец, доставка, возврат (нужно для Google Merchant Center). Реквизиты продавца живут на /info/contacts */}
-        <nav aria-label="Покупателям" className="flex flex-wrap gap-x-5 gap-y-2 text-[11px]">
-          {INFO_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className={link}>
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-
-        {/* Нижняя строка */}
-        <div className="pt-6 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">
-          <p>© 2026 AZUKITA PRO</p>
-          <p>
+        {/* Нижняя строка: копирайт, правовые ссылки (нужны для Google Merchant Center) и автор сайта.
+            Реквизиты продавца живут на /info/contacts */}
+        <div className="pt-6 border-t border-zinc-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-[11px] text-zinc-600">
+          <p className="shrink-0">© 2026 AZUKITA PRO</p>
+          <nav aria-label="Правовая информация" className="flex flex-wrap gap-x-5 gap-y-2 lg:justify-center">
+            {INFO_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="text-zinc-500 hover:text-amber-400 transition">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <p className="shrink-0">
             Made with{' '}
             <a href="https://www.instagram.com/yak.ads/" target="_blank" rel="noopener noreferrer" className="text-amber-400 font-medium hover:underline">
               YAK.ads
