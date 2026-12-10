@@ -282,6 +282,11 @@ export default function PlannerPage() {
                   ))}
                 </select>
               )}
+              {project && !creating && (
+                <button type="button" onClick={() => setSettingsOpen(true)} className={btnGhost} title="Изменить данные или удалить праздник">
+                  ⚙ Изменить / удалить
+                </button>
+              )}
               {projects.length > 0 && (
                 <button type="button" onClick={() => setCreating((v) => !v)} className={btnGhost}>
                   {creating ? 'Отмена' : '+ Новый праздник'}

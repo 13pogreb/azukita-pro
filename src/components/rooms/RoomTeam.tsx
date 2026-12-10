@@ -328,14 +328,20 @@ export function RoomChat({ room, people, userId, role }: { room: EventRoom; peop
         )}
         {messages.map((m) => {
           const mine = m.sender_id === userId
+          const author = people.find((x) => x.user_id === m.sender_id)
           return (
-            <div key={m.id} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm ${mine ? 'ml-auto bg-amber-900/40' : 'bg-zinc-800/70'}`}>
-              {!mine && <div className="text-[11px] text-zinc-400 mb-0.5">{nameOf(m.sender_id)}</div>}
-              <div className="text-zinc-100 whitespace-pre-wrap break-words">
-                <Linkify text={m.body} />
-              </div>
-              <div className="text-[10px] text-zinc-500 mt-0.5 text-right">
-                {new Date(m.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+            <div key={m.id} className={`flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
+              <PersonAvatar person={author || { full_name: '?', avatar_url: null }} size={7} />
+              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? 'bg-amber-900/40' : 'bg-zinc-800/70'}`}>
+                <div className={`text-[11px] mb-0.5 ${mine ? 'text-amber-200/80' : 'text-zinc-400'}`}>
+                  {mine ? `Вы · ${nameOf(m.sender_id)}` : nameOf(m.sender_id)}
+                </div>
+                <div className="text-zinc-100 whitespace-pre-wrap break-words">
+                  <Linkify text={m.body} />
+                </div>
+                <div className="text-[10px] text-zinc-500 mt-0.5 text-right">
+                  {new Date(m.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                </div>
               </div>
             </div>
           )
