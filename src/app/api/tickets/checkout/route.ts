@@ -47,7 +47,14 @@ export async function POST(request: Request) {
     return json({ url })
   } catch (error) {
     if (error instanceof TicketError) return json({ error: error.message }, 409)
-    console.error('Tickets checkout failed', { kind: error instanceof Error ? error.message.slice(0, 80) : typeof error })
-    return json({ error: 'Не удалось открыть оплату. Попробуйте ещё раз.' }, 502)
+    const detail = error instanceof Error ? error.message.slice(0, 300) : typeof error
+    console.error('Tickets checkout failed', { detail })
+    // Администратору показываем техническую причину, чтобы быстро её исправить
+    let isAdmin = false
+    try {
+      const { data } = await (await userDb()).rpc('is_current_user_admin')
+      isAdmin = data === true
+    } catch {}
+    return json({ error: 'Не удалось открыть оплату. Попробуйте ещё раз.' + (isAdmin ? ` (для админа: ${detail})` : '') }, 502)
   }
 }

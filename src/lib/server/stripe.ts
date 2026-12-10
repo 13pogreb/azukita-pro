@@ -41,7 +41,8 @@ export async function stripeApi<T = Record<string, unknown>>(path: string, body?
   })
   const json = (await res.json().catch(() => null)) as T & { error?: { code?: string; message?: string } } | null
   if (!res.ok) {
-    const err = new Error('Stripe request failed: ' + res.status) as Error & { code?: string }
+    // Текст ошибки Stripe (без ключей): нужен, чтобы понять причину отказа
+    const err = new Error('Stripe ' + res.status + ': ' + (json?.error?.message || 'request failed').slice(0, 300)) as Error & { code?: string }
     err.code = json?.error?.code
     throw err
   }
