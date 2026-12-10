@@ -1,6 +1,8 @@
 import { adminDb } from '@/lib/server/telegram'
 import { verifyStripeSignature, type StripeSession } from '@/lib/server/stripe'
 import { DIGITAL_PURPOSE, fulfilDigitalSession } from '@/lib/server/digital'
+import { expireTicketSession, fulfilTicketSession } from '@/lib/server/tickets'
+import { TICKETS_PURPOSE } from '@/lib/tickets'
 
 export async function POST(request: Request) {
   // Production payments require a separate explicit activation and a live key.
@@ -18,6 +20,21 @@ export async function POST(request: Request) {
   try { event = JSON.parse(raw) } catch { return Response.json({ error: 'invalid_json' }, { status: 400 }) }
   if (!event || event.livemode !== /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY))
     return Response.json({ error: 'mode_mismatch' }, { status: 400 })
+  // Билеты AZUKITA Tickets: оплата, заморозка до порога, истёкшие сессии
+  if (event.data?.object?.metadata?.purpose === TICKETS_PURPOSE) {
+    const ts = event.data.object
+    try {
+      if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+        const ok = await fulfilTicketSession(ts)
+        if (!ok) return Response.json({ error: 'tickets_mismatch' }, { status: 400 })
+      } else if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
+        await expireTicketSession(ts)
+      }
+      return Response.json({ received: true })
+    } catch {
+      return Response.json({ error: 'database_error' }, { status: 500 })
+    }
+  }
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded')
     return Response.json({ received: true })
   const s = event.data?.object

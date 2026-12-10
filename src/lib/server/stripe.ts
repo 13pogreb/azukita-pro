@@ -29,3 +29,21 @@ export function verifyStripeSignature(raw: string, header: string, secret: strin
     timingSafeEqual(expected, Buffer.from(part.slice(3), 'hex'))
   )
 }
+
+/** Любой запрос к Stripe API (payment_intents, refunds, checkout/sessions/expire). */
+export async function stripeApi<T = Record<string, unknown>>(path: string, body?: URLSearchParams, idempotencyKey?: string): Promise<T> {
+  const key = process.env.STRIPE_SECRET_KEY
+  if (!key) throw new Error('Stripe not configured')
+  const res = await fetch('https://api.stripe.com/v1/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
+    body, cache: 'no-store',
+  })
+  const json = (await res.json().catch(() => null)) as T & { error?: { code?: string; message?: string } } | null
+  if (!res.ok) {
+    const err = new Error('Stripe request failed: ' + res.status) as Error & { code?: string }
+    err.code = json?.error?.code
+    throw err
+  }
+  return json as T
+}

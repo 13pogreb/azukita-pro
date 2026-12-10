@@ -8,6 +8,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import {
   EVENTS_PAGE_SIZE,
   PUBLIC_EVENT_COLUMNS,
+  PUBLIC_EVENT_COLUMNS_BASE,
   dateRange,
   zonedToUtcIso,
   addDays,
@@ -17,6 +18,7 @@ import {
   type EventFilters,
   type PublicEvent,
 } from '@/lib/events'
+import type { TicketType } from '@/lib/tickets'
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -43,10 +45,11 @@ export async function getPublicEvents(f: EventFilters, today: string): Promise<E
   const fromIso = zonedToUtcIso(range.from, '00:00') as string
   const toIso = range.to ? (zonedToUtcIso(addDays(range.to, 1), '00:00') as string) : null
   const from = (f.page - 1) * EVENTS_PAGE_SIZE
-  try {
+  // Пока supabase/tickets.sql не запущен, колонок билетов нет: читаем без них
+  const run = async (columns: string) => {
     let q = supabase
       .from('events')
-      .select(PUBLIC_EVENT_COLUMNS, { count: 'exact' })
+      .select(columns, { count: 'exact' })
       .eq('moderation_status', 'approved')
       .eq('archived', false)
       .neq('event_status', 'cancelled')
@@ -59,10 +62,14 @@ export async function getPublicEvents(f: EventFilters, today: string): Promise<E
     if (f.category) q = q.eq('category', f.category)
     if (f.price === 'free') q = q.eq('is_free', true)
     if (f.price === 'paid') q = q.eq('is_free', false)
-    const { data, count, error } = await q
+    return q
       .order('starts_at', { ascending: true })
       .order('id', { ascending: true })
       .range(from, from + EVENTS_PAGE_SIZE - 1)
+  }
+  try {
+    let { data, count, error } = await run(PUBLIC_EVENT_COLUMNS)
+    if (error) ({ data, count, error } = await run(PUBLIC_EVENT_COLUMNS_BASE))
     if (error) return { events: [], total: 0, page: f.page, pages: 0, error: true }
     const total = count || 0
     return { events: (data || []) as unknown as PublicEvent[], total, page: f.page, pages: Math.ceil(total / EVENTS_PAGE_SIZE) }
@@ -78,12 +85,9 @@ export async function getPublicEvent(slug: string): Promise<PublicEvent | null> 
   const supabase = client()
   if (!supabase || !/^[a-z0-9-]{1,80}$/.test(slug)) return null
   try {
-    const { data } = await supabase
-      .from('events')
-      .select(PUBLIC_EVENT_COLUMNS)
-      .eq('slug', slug)
-      .eq('moderation_status', 'approved')
-      .maybeSingle()
+    const one = (columns: string) => supabase.from('events').select(columns).eq('slug', slug).eq('moderation_status', 'approved').maybeSingle()
+    let { data, error } = await one(PUBLIC_EVENT_COLUMNS)
+    if (error) ({ data, error } = await one(PUBLIC_EVENT_COLUMNS_BASE))
     return (data as unknown as PublicEvent) || null
   } catch {
     return null
@@ -98,7 +102,7 @@ export async function getMoreEvents(city: string | null, excludeId: string, toda
   if (!supabase || !city) return []
   const { data } = await supabase
     .from('events')
-    .select(PUBLIC_EVENT_COLUMNS)
+    .select(PUBLIC_EVENT_COLUMNS_BASE)
     .eq('moderation_status', 'approved')
     .eq('archived', false)
       .neq('event_status', 'cancelled')
@@ -132,4 +136,45 @@ export async function getSitemapEvents(): Promise<{ slug: string; updated_at: st
   return ((data || []) as unknown as PublicEvent[])
     .filter((e) => isIndexableEvent(e))
     .map((e) => ({ slug: e.slug, updated_at: e.updated_at }))
+}
+
+/** События, которые организует AZUKITA (золотой блок наверху афиши). */
+export async function getAzukitaEvents(today: string, city?: string | null): Promise<PublicEvent[]> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase) return []
+  try {
+    let q = supabase
+      .from('events')
+      .select(PUBLIC_EVENT_COLUMNS)
+      .eq('moderation_status', 'approved')
+      .eq('archived', false)
+      .eq('organized_by_azukita', true)
+      .neq('event_status', 'cancelled')
+      .gte('visible_until', zonedToUtcIso(today, '00:00') as string)
+    if (city) q = q.eq('city', city)
+    const { data, error } = await q.order('starts_at').limit(8)
+    if (error) return []
+    return (data || []) as unknown as PublicEvent[]
+  } catch {
+    return []
+  }
+}
+
+/** Типы билетов мероприятия (цены; живой остаток — через /api/tickets/availability). */
+export async function getTicketTypes(eventId: string): Promise<TicketType[]> {
+  cacheLife('minutes')
+  cacheTag('events')
+  const supabase = client()
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('ticket_types')
+    .select('id, event_id, name, description, price_cents, capacity, taken, seats, sort, active')
+    .eq('event_id', eventId)
+    .eq('active', true)
+    .order('sort')
+    .order('price_cents')
+  if (error) return []
+  return (data || []) as TicketType[]
 }

@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache'
 import { adminDb, cronAuthorized } from '@/lib/server/events/auth'
 import { archiveAndCleanup, runImport } from '@/lib/server/events/importer'
 import { processPublishQueue } from '@/lib/server/events/telegram'
+import { runTicketsDaily } from '@/lib/server/tickets'
 
 // Афиша «Давай сходим?»: фоновая задача раз в сутки (Vercel Cron, см. vercel.json).
 //   1) импорт из включённых источников (только черновики — без одобрения на сайте не видны);
@@ -18,6 +19,8 @@ export async function GET(request: NextRequest) {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ error: 'not_configured' }, { status: 503 })
 
   const db = adminDb()
+  // Билеты: решения по порогу «от N гостей» и напоминания в Telegram (идут первыми — это деньги гостей)
+  const tickets = await runTicketsDaily().catch(() => null)
   const imported = await runImport(db, { trigger: 'cron' }).catch((e) => ({ ok: false, reason: String(e).slice(0, 200), results: [] }))
   const cleanup = await archiveAndCleanup(db).catch(() => null)
   const queue = await processPublishQueue(db, 10).catch(() => null)
@@ -26,5 +29,6 @@ export async function GET(request: NextRequest) {
     import: { ok: imported.ok, reason: imported.reason, sources: imported.results.length, created: imported.results.reduce((s, r) => s + r.created, 0) },
     cleanup,
     queue,
+    tickets,
   })
 }

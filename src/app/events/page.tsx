@@ -6,7 +6,8 @@ import EventCard from '@/components/events/EventCard'
 import EventFiltersBar from '@/components/events/EventFiltersBar'
 import AgencyLinks from '@/components/events/AgencyLinks'
 import JsonLd from '@/components/JsonLd'
-import { getPublicEvents } from '@/lib/server/events/publicEvents'
+import { getAzukitaEvents, getPublicEvents } from '@/lib/server/events/publicEvents'
+import AzukitaEvents from '@/components/tickets/AzukitaEvents'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
   EVENTS_TELEGRAM_URL,
@@ -62,7 +63,11 @@ function pageHref(f: EventFilters, page: number) {
 async function Results({ searchParams }: Props) {
   const f = parseEventFilters(await searchParams)
   const today = localDate(new Date())
-  const data = await getPublicEvents(f, today)
+  const [data, ours] = await Promise.all([
+    getPublicEvents(f, today),
+    // Золотой блок — только на первой странице без поиска
+    f.page === 1 && !f.q ? getAzukitaEvents(today, f.city || null) : Promise.resolve([]),
+  ])
   const itemListSchema =
     data.events.length > 0
       ? {
@@ -88,6 +93,7 @@ async function Results({ searchParams }: Props) {
   return (
     <div className="space-y-8">
       {itemListSchema && <JsonLd data={itemListSchema} />}
+      <AzukitaEvents events={ours} />
       <EventFiltersBar key={filtersToQuery({ ...f, page: 1 })} initial={f} />
       {data.error ? (
         <p className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-400">

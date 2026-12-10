@@ -74,6 +74,7 @@ const extraLinks = (u: CurrentUser | null): CabinetLink[] => [
       ]
     : []),
   { href: '/courses/my', label: 'Мои курсы', short: 'Курсы', icon: '🎓' },
+  { href: '/tickets/my', label: 'Мои билеты', short: 'Билеты', icon: '🎟' },
 ]
 
 // Разделы кабинета (боковое меню и полоска разделов сверху на телефоне)
@@ -184,6 +185,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
     ...(isSpecialist(u) ? [] : [{ href: POINTS_LINK.href, label: POINTS_LINK.label, icon: POINTS_LINK.icon }]),
     ...(canSeeProKonkurs(u) ? [{ href: '/digital/my', label: u?.is_admin ? 'Мои товары' : 'Мои покупки', icon: '🎲' }] : []),
     { href: '/courses/my', label: 'Мои курсы', icon: '🎓' },
+    { href: '/tickets/my', label: 'Мои билеты', icon: '🎟' },
     { href: '/rules', label: 'Правила', icon: '📖' },
     ...(u?.is_admin ? [{ href: '/admin', label: 'Админка', icon: '🛠' }] : []),
   ]

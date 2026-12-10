@@ -238,7 +238,15 @@ async function runJob(db: Db, job: QueueRow, chat: string): Promise<'posted' | '
     return 'skipped'
   }
   const e = ev as EventForPost & { tg_message_id: number | null; tg_has_photo: boolean | null; tg_chat: string | null }
-  const keyboard = { inline_keyboard: [[{ text: MORE_BUTTON, url: eventUrlWithUtm(e.slug) }]] }
+  // Свои билеты: кнопка ведёт сразу к покупке
+  const selling = Boolean(ev.tickets_enabled) && !['failed', 'cancelled'].includes(String(ev.tickets_status)) && e.event_status !== 'cancelled'
+  const keyboard = {
+    inline_keyboard: [
+      selling
+        ? [{ text: '🎟 Купить билет', url: eventUrlWithUtm(e.slug).replace(/#.*$/, '') + '#tickets' }]
+        : [{ text: MORE_BUTTON, url: eventUrlWithUtm(e.slug) }],
+    ],
+  }
   // Своя афиша события или фирменная карточка «Давай сходим?»
   const photo = e.image_url || brandedCardUrl(e.slug, e.updated_at)
 
