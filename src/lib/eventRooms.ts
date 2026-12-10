@@ -13,8 +13,13 @@ export type EventRoom = {
   client_name: string | null
   invite_token: string
   gallery_url?: string | null
+  team_token?: string
   created_at: string
 }
+
+export type RoomMessage = { id: number; room_id: string; sender_id: string; body: string; created_at: string }
+
+export const roomTeamLink = (token: string, origin: string) => `${origin.replace(/\/$/, '')}/rooms/team/${token}`
 
 export type RoomDoc = {
   id: string
@@ -136,6 +141,11 @@ export const LOG_LABELS: Record<string, string> = {
   image_added: 'добавил(а) картинку-референс',
   doc_deleted: 'удалил(а) документ',
   gallery_set: 'указал(а) ссылку на галерею',
+  member_added: 'добавил(а) в команду',
+  member_joined: 'присоединился(-ась) к команде',
+  member_left: 'вышел(-ла) из команды',
+  member_removed: 'убрал(а) из команды',
+  item_assigned: 'назначил(а) пункт',
 }
 
 // Стартовые договорённости по категории специалиста.
@@ -235,7 +245,9 @@ export function templateDue(eventDate: string | null, days: number | null, now =
 // Понятный текст ошибок из базы
 export function roomError(message: string | undefined): string {
   const m = message || ''
-  if (m.includes('ONLY_SPECIALIST')) return 'Открыть комнату может только специалист.'
+  if (m.includes('ONLY_SPECIALIST')) return 'Это может сделать только специалист.'
+  if (m.includes('NOT_SPECIALIST')) return 'Добавить в команду можно только специалиста.'
+  if (m.includes('NOT_OWNER')) return 'Это может сделать только специалист, который открыл комнату.'
   if (m.includes('NOT_YOUR_REQUEST')) return 'Это не ваша заявка.'
   if (m.includes('ROOM_TAKEN')) return 'В эту комнату уже вошёл другой клиент. Попросите специалиста прислать новую ссылку.'
   if (m.includes('ROOM_NOT_FOUND')) return 'Приглашение не найдено. Возможно, ссылку заменили на новую.'
