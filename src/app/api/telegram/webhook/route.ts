@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto'
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, webhookSecret } from '@/lib/server/telegram'
 import { MAIN_KEYBOARD, isPointsCommand, pointsMessage } from '@/lib/server/loyaltyBot'
+import { deliverTicketsToTelegram } from '@/lib/server/tickets'
 
 const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
 
@@ -51,6 +52,15 @@ export async function POST(request: NextRequest) {
           chatId,
           'Здравствуйте! Чтобы получать уведомления и смотреть свои баллы, откройте личный кабинет на сайте AZUKITA PRO и нажмите «Подключить Telegram».'
         )
+      }
+      return Response.json({ ok: true })
+    }
+
+    // Билет AZUKITA Tickets: /start tk_<секрет заказа>
+    if (token.startsWith('tk_')) {
+      const orderToken = token.slice(3)
+      if (/^[A-Za-z0-9_-]{20,64}$/.test(orderToken)) {
+        await deliverTicketsToTelegram(orderToken, chatId).catch((e) => console.error('telegram tickets', e))
       }
       return Response.json({ ok: true })
     }

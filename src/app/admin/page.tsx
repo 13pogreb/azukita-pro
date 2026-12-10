@@ -409,6 +409,9 @@ export default function AdminPage() {
             <Link href="/admin/pay" className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               💳 AZUKITA PAY
             </Link>
+            <Link href="/admin/tickets" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
+              👑 Билеты AZUKITA
+            </Link>
             <Link href="/admin/events" className="px-5 py-2.5 bg-zinc-900 border border-sky-500/40 hover:border-sky-500 rounded-full text-xs uppercase tracking-wider text-sky-200 transition">
               🎟 Афиша / Импорт
             </Link>

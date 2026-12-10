@@ -14,10 +14,14 @@ import {
 export default function EventCard({ event }: { event: PublicEvent }) {
   const cat = categoryInfo(event.category)
   const off = event.event_status !== 'scheduled'
+  const ours = Boolean(event.organized_by_azukita)
+  const selling = Boolean(event.tickets_enabled) && !off && event.tickets_status !== 'failed' && event.tickets_status !== 'cancelled'
   return (
     <Link
-      href={eventPath(event.slug)}
-      className="group flex flex-col rounded-3xl border border-zinc-800/80 bg-zinc-900/40 hover:border-amber-500/40 overflow-hidden transition"
+      href={eventPath(event.slug) + (selling ? '#tickets' : '')}
+      className={`group flex flex-col rounded-3xl border overflow-hidden transition ${
+        ours ? 'border-amber-400/50 bg-gradient-to-b from-amber-400/10 to-zinc-900/40 hover:border-amber-300' : 'border-zinc-800/80 bg-zinc-900/40 hover:border-amber-500/40'
+      }`}
     >
       <div className="relative aspect-[16/9] bg-gradient-to-br from-zinc-800 via-zinc-900 to-[#1a1408] overflow-hidden">
         {event.image_url ? (
@@ -36,6 +40,11 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         {event.image_url && <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur text-[10px] uppercase tracking-wider text-amber-200">
           {cat.emoji} {cat.label}
         </span>}
+        {ours && (
+          <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">
+            👑 Организует AZUKITA
+          </span>
+        )}
         {event.is_free && (
           <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-500/90 text-[10px] uppercase tracking-wider text-zinc-950 font-bold">
             Бесплатно
@@ -53,7 +62,12 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         </h3>
         <div className="text-xs text-amber-200/90">📅 {formatEventWhen(event)}</div>
         {eventPlace(event) && <div className="text-xs text-zinc-400 line-clamp-1">📍 {eventPlace(event)}</div>}
-        <div className="mt-auto pt-2 text-xs text-zinc-300">🎟 {formatEventPrice(event)}</div>
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+          <span className="text-xs text-zinc-300">🎟 {formatEventPrice(event)}</span>
+          {selling && (
+            <span className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">Купить билет</span>
+          )}
+        </div>
       </div>
     </Link>
   )

@@ -1,3 +1,4 @@
+import { TICKET_EVENT_COLUMNS, type TicketEventFields } from '@/lib/tickets'
 // «Давай сходим?» — общие справочники и форматирование афиши (работают и в браузере, и на сервере).
 
 export const EVENTS_TITLE = 'Давай сходим?'
@@ -134,10 +135,12 @@ export const MODERATION_LABELS: Record<ModerationStatus, string> = {
 }
 
 /** Колонки, которые видит любой посетитель. */
-export const PUBLIC_EVENT_COLUMNS =
+export const PUBLIC_EVENT_COLUMNS_BASE =
   'id, slug, title, original_title, summary_ru, language, category, country, province, city, venue_name, address, lat, lng, starts_at, ends_at, time_unknown, timezone, is_free, price_min, price_max, currency, price_text, image_url, image_credit, source_url, ticket_url, organizer_name, origin, source_name, event_status, archived, updated_at'
+/** С полями билетов AZUKITA Tickets (supabase/tickets.sql). */
+export const PUBLIC_EVENT_COLUMNS = PUBLIC_EVENT_COLUMNS_BASE + ', ' + TICKET_EVENT_COLUMNS
 
-export interface PublicEvent {
+export interface PublicEvent extends Partial<TicketEventFields> {
   id: string
   slug: string
   title: string

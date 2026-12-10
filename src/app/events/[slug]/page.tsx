@@ -8,7 +8,9 @@ import ShareEvent from '@/components/events/ShareEvent'
 import EventCover from '@/components/events/EventCover'
 import JsonLd from '@/components/JsonLd'
 import AgencyLinks from '@/components/events/AgencyLinks'
-import { getMoreEvents, getPublicEvent } from '@/lib/server/events/publicEvents'
+import BuyTickets from '@/components/tickets/BuyTickets'
+import { getMoreEvents, getPublicEvent, getTicketTypes } from '@/lib/server/events/publicEvents'
+import { DEFAULT_REFUND_POLICY, salesState, type TicketType } from '@/lib/tickets'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
   EVENTS_TELEGRAM_URL,
@@ -55,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // Разметка Schema.org Event + BreadcrumbList — только подтверждённые поля
-function StructuredData({ e }: { e: PublicEvent }) {
+function StructuredData({ e, types, sales }: { e: PublicEvent; types: TicketType[]; sales: string }) {
   const status: Record<string, string> = {
     scheduled: 'https://schema.org/EventScheduled',
     cancelled: 'https://schema.org/EventCancelled',
@@ -87,7 +89,24 @@ function StructuredData({ e }: { e: PublicEvent }) {
     organizer: e.organizer_name ? { '@type': 'Organization', name: e.organizer_name } : undefined,
   }
   if (e.is_free) json.isAccessibleForFree = true
-  if (e.ticket_url && (e.is_free || e.price_min != null)) {
+  if (types.length) {
+    // Билеты продаём сами: цена и наличие с нашего сайта
+    const prices = types.map((t) => t.price_cents / 100)
+    const availability =
+      sales === 'open' ? 'https://schema.org/InStock' : sales === 'soon' ? 'https://schema.org/PreOrder' : 'https://schema.org/SoldOut'
+    json.offers = {
+      '@type': 'AggregateOffer',
+      url: `${SITE_URL}${eventPath(e.slug)}#tickets`,
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offerCount: types.length,
+      priceCurrency: 'EUR',
+      availability,
+      validFrom: e.sales_open_at || undefined,
+      seller: { '@type': 'Organization', name: 'AZUKITA PRO', url: SITE_URL },
+    }
+    if (e.organized_by_azukita) json.organizer = { '@type': 'Organization', name: 'AZUKITA PRO', url: SITE_URL }
+  } else if (e.ticket_url && (e.is_free || e.price_min != null)) {
     json.offers = {
       '@type': 'Offer',
       url: e.ticket_url,
@@ -112,6 +131,9 @@ const row = 'flex gap-3 text-sm text-zinc-300'
 // Вызывается на сервере при каждом запросе (страница не кешируется целиком)
 const isPast = (e: PublicEvent) => isPastEvent(e)
 
+const salesNow = (e: PublicEvent) =>
+  salesState({ ...e, tickets_enabled: true, tickets_status: e.tickets_status || 'on_sale', sales_open_at: e.sales_open_at || null, sales_close_at: e.sales_close_at || null }, Date.now())
+
 // Импортированные события через 90 дней после окончания убираем (404), чтобы архив не копился
 function isExpiredImport(e: PublicEvent) {
   return e.origin === 'import' && eventEndMs(e) < Date.now() - IMPORTED_PAST_TTL_DAYS * 86400_000
@@ -126,10 +148,14 @@ async function EventContent({ params }: Props) {
   const shareUrl = `${SITE_URL}${eventPath(e.slug)}`
   const imported = e.origin === 'import'
   const past = isPast(e)
+  const types = e.tickets_enabled ? await getTicketTypes(e.id) : []
+  const sales = types.length ? salesNow(e) : 'off'
+  const madrid = (iso: string | null | undefined) =>
+    iso ? new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : null
 
   return (
     <>
-      <StructuredData e={e} />
+      <StructuredData e={e} types={types} sales={sales} />
       <article className="grid lg:grid-cols-[1.3fr_1fr] gap-8">
         <div className="space-y-6">
           <div className="rounded-[2rem] overflow-hidden border border-zinc-800 bg-gradient-to-br from-zinc-800 via-zinc-900 to-[#1a1408] aspect-[16/9]">
@@ -146,6 +172,11 @@ async function EventContent({ params }: Props) {
 
         <aside className="space-y-5">
           <div className="space-y-3">
+            {e.organized_by_azukita && (
+              <span className="inline-block mr-2 px-3 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">
+                👑 Организует AZUKITA{e.partner_name ? ` × ${e.partner_name}` : ''}
+              </span>
+            )}
             <Link href={`/events?category=${e.category}`} className="inline-block px-3 py-1 rounded-full border border-amber-500/30 text-[10px] uppercase tracking-wider text-amber-200">
               {cat.emoji} {cat.label}
             </Link>
@@ -166,8 +197,23 @@ async function EventContent({ params }: Props) {
             {e.organizer_name && <div className={row}>👤 <span>Организатор: {e.organizer_name}</span></div>}
           </div>
 
+          {types.length > 0 && !past && (
+            <BuyTickets
+              eventId={e.id}
+              types={types.map((t) => ({ id: t.id, name: t.name, description: t.description, price_cents: t.price_cents, seats: t.seats }))}
+              state={sales}
+              salesOpenText={madrid(e.sales_open_at)}
+              minGuests={e.min_guests || null}
+              decisionText={madrid(e.decision_at)}
+              ticketsStatus={e.tickets_status || 'on_sale'}
+              vatRate={e.vat_rate || 21}
+              includes={e.includes_text || null}
+              refundPolicy={e.refund_policy || DEFAULT_REFUND_POLICY}
+            />
+          )}
+
           <div className="flex flex-col gap-2">
-            {e.ticket_url && !past && !['cancelled', 'postponed'].includes(e.event_status) && (
+            {e.ticket_url && !types.length && !past && !['cancelled', 'postponed'].includes(e.event_status) && (
               <a href={e.ticket_url} target="_blank" rel="noopener noreferrer nofollow" className="text-center px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider">
                 Купить билет ↗
               </a>
@@ -189,7 +235,7 @@ async function EventContent({ params }: Props) {
 
           <ShareEvent url={shareUrl} title={e.title} />
 
-          {imported && (
+          {imported && !e.organized_by_azukita && (
             <p className="text-[11px] text-zinc-500 leading-relaxed">
               Информация взята из открытого источника{e.source_name ? ` (${e.source_name})` : ''}. AZUKITA PRO не является организатором
               и не продаёт билеты. Перед поездкой проверьте дату, время и цену на официальном сайте.
