@@ -370,15 +370,16 @@ export default function MyProKonkurs() {
                   <input
                     className={input}
                     inputMode="decimal"
-                    placeholder={isCourse ? "Цена курса, € (больше нуля) *" : `Цена БЕЗ IVA, € *`}
+                    placeholder={isCourse ? "Цена курса, € (больше нуля) *" : `Цена для покупателя с IVA, € *`}
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                   />
                 </div>
                 {!isCourse && form.price.trim() && Number.isFinite(Number(form.price.replace(',', '.'))) && (
                   <p className="text-xs text-emerald-300">
-                    Покупатель увидит: {formatPrice(digitalPrice(form.price.replace(',', '.')).total)} (в т.ч. IVA {VAT_RATE}%{' '}
-                    {formatPrice(digitalPrice(form.price.replace(',', '.')).vat)}). Эта же цена уйдёт в Stripe и Google.
+                    Покупатель заплатит {formatPrice(digitalPrice(form.price.replace(',', '.')).total)}. Из них IVA {VAT_RATE}%:{' '}
+                    {formatPrice(digitalPrice(form.price.replace(',', '.')).vat)}, вам останется{' '}
+                    {formatPrice(digitalPrice(form.price.replace(',', '.')).net)} (до комиссии Stripe).
                   </p>
                 )}
                 <input
@@ -546,7 +547,7 @@ export default function MyProKonkurs() {
                   </Link>
                   <div className="text-xs text-zinc-500 mt-1">
                     {p.category} · {p.format}
-                    {p.city ? ` · ${p.city}` : ''} · {p.kind === 'course' && Number(p.price) < 0.01 ? 'Требуется указать цену · скрыт из каталога' : `${formatPrice(p.price, p.currency)}${p.kind === 'course' ? '' : ` без IVA → ${formatPrice(digitalPrice(p.price).total)} с IVA`} · ${p.is_active ? 'в каталоге' : 'скрыт'}`}
+                    {p.city ? ` · ${p.city}` : ''} · {p.kind === 'course' && Number(p.price) < 0.01 ? 'Требуется указать цену · скрыт из каталога' : `${formatPrice(p.price, p.currency)}${p.kind === 'course' ? '' : ` с IVA (вам ${formatPrice(digitalPrice(p.price).net)})`} · ${p.is_active ? 'в каталоге' : 'скрыт'}`}
                   </div>
                   {p.kind === 'course' && Number(p.price) < 0.01 && (
                     <p className="mt-3 text-sm text-amber-300">Стоимость курса — обязательное условие публикации на AZUKITA PRO. Без неё сервис не может рассчитать комиссию 10%. Укажите фактическую стоимость обучения и повторно опубликуйте курс.</p>
