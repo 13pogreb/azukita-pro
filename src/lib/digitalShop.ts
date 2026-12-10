@@ -27,12 +27,13 @@ export const MIN_PRICE_EUR = 0.5
 export const VAT_RATE = 21
 
 /**
- * В админке цена цифрового товара вводится БЕЗ IVA. Покупателю везде (страница, Stripe, Google)
- * показываем итог с IVA — так требуют Google и закон ЕС для продаж частным лицам.
+ * В админке вводится итоговая цена для покупателя, уже с IVA (например, 5,90 €).
+ * Отсюда считаем, сколько в ней налога и сколько остаётся продавцу.
+ * Покупатель везде (страница, Stripe, Google) видит ровно введённую цену.
  */
-export function digitalPrice(netPrice: number | string) {
-  const netCents = Math.round(Number(netPrice) * 100)
-  const vatCents = Math.round((netCents * VAT_RATE) / 100)
-  const totalCents = netCents + vatCents
+export function digitalPrice(totalPrice: number | string) {
+  const totalCents = Math.round(Number(totalPrice) * 100)
+  const netCents = Math.round((totalCents * 100) / (100 + VAT_RATE))
+  const vatCents = totalCents - netCents
   return { netCents, vatCents, totalCents, net: netCents / 100, vat: vatCents / 100, total: totalCents / 100 }
 }

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     if (!seller?.is_admin) return json({ error: 'Этот товар нельзя оплатить картой.' }, 409)
     if (!material) return json({ error: 'Файл товара ещё не загружен. Напишите нам.' }, 409)
 
-    // В базе цена без IVA, покупатель платит итог с IVA
+    // В базе итоговая цена с IVA; отдельно считаем базу и налог для описания платежа
     const amount = digitalPrice(product.price)
     const cents = amount.totalCents
     if ((product.currency || 'EUR') !== 'EUR' || !Number.isSafeInteger(cents) || cents < MIN_PRICE_EUR * 100 || cents > 99999999)
