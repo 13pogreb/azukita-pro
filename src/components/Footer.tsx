@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { BUSINESS } from '@/lib/business'
 import { INFO_LINKS } from '@/lib/infoLinks'
 
 // Кнопка Instagram в подвале временно скрыта. Поставьте true, чтобы вернуть.
@@ -136,7 +135,7 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* Покупателям: продавец, доставка, возврат (нужно для Google Merchant Center) */}
+        {/* Покупателям: продавец, доставка, возврат (нужно для Google Merchant Center). Реквизиты продавца живут на /info/contacts */}
         <nav aria-label="Покупателям" className="flex flex-wrap gap-x-5 gap-y-2 text-[11px]">
           {INFO_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className={link}>
@@ -144,15 +143,10 @@ export default function Footer() {
             </Link>
           ))}
         </nav>
-        {(BUSINESS.legalName || BUSINESS.taxId) && (
-          <p className="text-[11px] text-zinc-600">
-            {[BUSINESS.legalName, BUSINESS.taxId && 'NIF ' + BUSINESS.taxId, BUSINESS.address, BUSINESS.email].filter(Boolean).join(' · ')}
-          </p>
-        )}
 
         {/* Нижняя строка */}
         <div className="pt-6 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">
-          <p>© 2026 AZUKITA PRO. Все права защищены.</p>
+          <p>© 2026 AZUKITA PRO</p>
           <p>
             Made with{' '}
             <a href="https://www.instagram.com/yak.ads/" target="_blank" rel="noopener noreferrer" className="text-amber-400 font-medium hover:underline">
