@@ -16,7 +16,12 @@ interface Result {
   type?: string
   seats?: number
   at?: string
+  order?: string
+  cash_due?: number
+  order_tickets?: number
 }
+
+const eur = (c: number) => (c / 100).toLocaleString('ru-RU', { minimumFractionDigits: c % 100 ? 2 : 0 }) + ' €'
 
 const REASONS: Record<string, string> = {
   not_found: 'Такого билета нет',
@@ -39,6 +44,26 @@ function Scanner() {
   const [result, setResult] = useState<Result | null>(null)
   const [manual, setManual] = useState('')
   const [count, setCount] = useState(0)
+  const [paying, setPaying] = useState(false)
+
+  async function cashPaid() {
+    if (!result?.order || paying) return
+    setPaying(true)
+    try {
+      const res = await fetch('/api/admin/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cash_paid', order: result.order }),
+      })
+      if (!res.ok) throw new Error()
+      setResult({ ...result, cash_due: 0 })
+      navigator.vibrate?.(120)
+    } catch {
+      alert('Не удалось отметить оплату. Проверьте интернет и нажмите ещё раз.')
+    } finally {
+      setPaying(false)
+    }
+  }
 
   const check = useCallback(
     async (raw: string) => {
@@ -113,7 +138,8 @@ function Scanner() {
   if (!user?.is_admin) return <p className="text-zinc-400">Только для администратора.</p>
   if (!eventId) return <p className="text-zinc-400">Откройте сканер из карточки мероприятия в «Билеты AZUKITA».</p>
 
-  const color = result ? (result.ok ? 'bg-emerald-600' : 'bg-red-600') : 'bg-zinc-900'
+  const due = result?.cash_due || 0
+  const color = result ? (due > 0 && (result.ok || result.reason === 'used') ? 'bg-amber-500' : result.ok ? 'bg-emerald-600' : 'bg-red-600') : 'bg-zinc-900'
 
   return (
     <div className="space-y-4">
@@ -149,6 +175,15 @@ function Scanner() {
               <p className="text-white/80 text-sm">Вошли в {new Date(result.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}</p>
             )}
             {result.code && <p className="text-white/60 text-xs font-mono mt-1">{result.code}</p>}
+            {due > 0 && (
+              <div className="mt-3 space-y-2">
+                <p className="text-2xl font-bold text-zinc-950">💶 Взять {eur(due)} наличными</p>
+                {result.order_tickets && result.order_tickets > 1 ? <p className="text-xs text-zinc-900">Сумма за весь заказ ({result.order_tickets} бил.)</p> : null}
+                <button type="button" disabled={paying} onClick={cashPaid} className="w-full py-4 rounded-full bg-zinc-950 text-white font-bold text-sm uppercase tracking-wider">
+                  {paying ? '…' : `Получил ${eur(due)}`}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -150,7 +150,7 @@ async function syncCapacity(db: ReturnType<typeof adminDb>, eventId: string) {
   const prices = active.map((t) => t.price_cents / 100)
   await db
     .from('events')
-    .update({ tickets_capacity: cap, ...(prices.length ? { is_free: false, price_min: Math.min(...prices), price_max: Math.max(...prices) } : {}) })
+    .update({ tickets_capacity: cap, ...(prices.length ? { is_free: prices.every((x) => x === 0), price_min: Math.min(...prices), price_max: Math.max(...prices) } : {}) })
     .eq('id', eventId)
 }
 
@@ -222,7 +222,7 @@ export async function POST(request: NextRequest) {
           const price = Math.round(Number(t.price) * 100)
           const capacity = Number(t.capacity)
           const seats = Number(t.seats || 1)
-          if (!name || !(price >= 100 && price <= 100000)) throw new TicketError('У каждого билета нужны название и цена от 1 до 1000 €')
+          if (!name || !(price === 0 || (price >= 100 && price <= 100000))) throw new TicketError('У каждого билета нужны название и цена: 0 € (бесплатно) или от 1 до 1000 €')
           if (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000) throw new TicketError('Количество билетов: от 1 до 10000')
           if (!Number.isInteger(seats) || seats < 1 || seats > 20) throw new TicketError('Мест в билете: от 1 до 20')
           const row = { name, description: plain(t.description, 200), price_cents: price, capacity, seats, sort: sort++, active: t.active !== false, event_id: id }

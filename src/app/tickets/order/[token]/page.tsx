@@ -9,7 +9,7 @@ import { adminDb } from '@/lib/server/telegram'
 import { fulfilBySessionId, loadTicketEvent, telegramTicketLink } from '@/lib/server/tickets'
 import { eventPath, eventPlace, formatEventWhen } from '@/lib/events'
 import { SITE_URL } from '@/lib/site'
-import { TICKET_STATUS_TEXT, euros, googleCalendarUrl, invoiceLabel, DEFAULT_REFUND_POLICY } from '@/lib/tickets'
+import { TICKET_STATUS_TEXT, euros, priceText, googleCalendarUrl, invoiceLabel, DEFAULT_REFUND_POLICY } from '@/lib/tickets'
 
 export const metadata: Metadata = { title: 'Ваш билет — AZUKITA Tickets', robots: { index: false, follow: false } }
 
@@ -47,7 +47,7 @@ async function Order({ params, searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div className={`rounded-2xl border px-4 py-3 text-sm ${tone}`}>
-        {o.status === 'pending' ? 'Ждём подтверждение оплаты. Обновите страницу через минуту.' : TICKET_STATUS_TEXT[o.status]}
+        {o.status === 'pending' ? 'Ждём подтверждение оплаты. Обновите страницу через минуту.' : o.status === 'reserved' && o.amount_cents === 0 ? 'Вы зарегистрированы ✓' : TICKET_STATUS_TEXT[o.status]}
         {o.status === 'authorized' && e.min_guests ? ` (нужно ${e.min_guests} гостей)` : ''}
       </div>
 
@@ -55,7 +55,7 @@ async function Order({ params, searchParams }: Props) {
         <h1 className="text-2xl font-light text-amber-100">{e.title}</h1>
         <p className="text-sm text-zinc-300">📅 {formatEventWhen(e)}</p>
         {place && <p className="text-sm text-zinc-300">📍 {place}</p>}
-        <p className="text-sm text-zinc-400">Заказ: {o.quantity} бил. · {euros(o.amount_cents)}{o.buyer_name ? ` · ${o.buyer_name}` : ''}</p>
+        <p className="text-sm text-zinc-400">Заказ: {o.quantity} бил. · {priceText(o.amount_cents)}{o.buyer_name ? ` · ${o.buyer_name}` : ''}</p>
       </div>
 
       {valid && cashDue > 0 && (

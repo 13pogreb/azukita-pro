@@ -2,7 +2,7 @@
 
 // Покупка билетов AZUKITA на странице мероприятия: типы, количество, фактура на компанию, оплата Stripe.
 import { useEffect, useMemo, useState } from 'react'
-import { MAX_TICKETS_PER_ORDER, cashDeposit, euros, type PayMode, type TicketType } from '@/lib/tickets'
+import { MAX_FREE_PER_ORDER, MAX_TICKETS_PER_ORDER, cashDeposit, euros, priceText, type PayMode, type TicketType } from '@/lib/tickets'
 
 type SalesState = 'open' | 'soon' | 'closed' | 'cancelled' | 'failed' | 'off'
 
@@ -57,7 +57,11 @@ export default function BuyTickets(p: Props) {
   const guests = p.types.reduce((s, t) => s + (qty[t.id] || 0) * t.seats, 0)
   const cashOn = p.cashDepositCents != null
   const deposit = cashOn ? cashDeposit(total, guests, p.cashDepositCents!) : 0
-  const cash = cashOn && mode === 'cash'
+  // Только бесплатные билеты — регистрация
+  const allFree = p.types.every((t) => t.price_cents === 0)
+  const freeReg = count > 0 ? total === 0 : allFree
+  const cash = cashOn && mode === 'cash' && !freeReg
+  const needContact = cash || freeReg
   const open = p.state === 'open'
   const hold = Boolean(p.minGuests) && status === 'on_sale'
 
@@ -65,7 +69,8 @@ export default function BuyTickets(p: Props) {
     setError('')
     setQty((q) => {
       const cur = q[t.id] || 0
-      const max = Math.min(MAX_TICKETS_PER_ORDER - (count - cur), left?.[t.id] ?? MAX_TICKETS_PER_ORDER)
+      const limit = t.price_cents === 0 && allFree ? MAX_FREE_PER_ORDER : MAX_TICKETS_PER_ORDER
+      const max = Math.min(limit - (count - cur), left?.[t.id] ?? MAX_TICKETS_PER_ORDER)
       const next = Math.max(0, Math.min(max, cur + d))
       return { ...q, [t.id]: next }
     })
@@ -84,7 +89,7 @@ export default function BuyTickets(p: Props) {
           items: Object.entries(qty).filter(([, n]) => n > 0).map(([type_id, n]) => ({ type_id, qty: n })),
           company: company ? c : null,
           payMode: cash ? 'cash' : 'card',
-          buyer: cash ? buyer : null,
+          buyer: needContact ? buyer : null,
         }),
       })
       const d = await res.json().catch(() => ({}))
@@ -109,7 +114,7 @@ export default function BuyTickets(p: Props) {
   return (
     <section id="tickets" className="rounded-3xl border border-amber-400/40 bg-gradient-to-b from-amber-400/10 to-zinc-900/60 p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300">🎟 Билеты</h2>
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300">{allFree ? '📝 Регистрация' : '🎟 Билеты'}</h2>
         {status === 'confirmed' && p.minGuests ? <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300">✓ Состоится точно</span> : null}
       </div>
 
@@ -143,7 +148,7 @@ export default function BuyTickets(p: Props) {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-zinc-100">{t.name}{t.seats > 1 && <span className="text-zinc-500"> · на {t.seats} чел.</span>}</p>
                   {t.description && <p className="text-xs text-zinc-500">{t.description}</p>}
-                  <p className="text-sm font-semibold text-amber-200 mt-0.5">{euros(t.price_cents)}</p>
+                  <p className="text-sm font-semibold text-amber-200 mt-0.5">{priceText(t.price_cents)}</p>
                   {l != null && l > 0 && l <= 10 && <p className="text-[11px] text-orange-300">Осталось {l}</p>}
                 </div>
                 {soldOut ? (
@@ -161,7 +166,7 @@ export default function BuyTickets(p: Props) {
         </div>
       )}
 
-      {open && cashOn && (
+      {open && cashOn && !freeReg && (
         <div className="grid grid-cols-2 gap-2">
           {(['card', 'cash'] as const).map((m) => (
             <button
@@ -178,19 +183,21 @@ export default function BuyTickets(p: Props) {
           ))}
         </div>
       )}
-      {open && cash && (
+      {open && needContact && (
         <div className="space-y-2">
           <input className={input} placeholder="Ваше имя" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
           <input className={input} type="tel" placeholder="Телефон (WhatsApp)" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />
           <p className="text-xs text-zinc-400">
-            {deposit > 0
+            {freeReg
+              ? 'Регистрация бесплатная. Нужно войти на сайт. После регистрации откроется билет с QR-кодом.'
+              : deposit > 0
               ? `Сейчас депозит ${euros(deposit)}, он входит в цену. На кассе наличными: ${euros(total - deposit)}. Если не придёте, депозит не возвращается.`
               : 'Бронь бесплатная, всю сумму оплатите наличными на кассе. Для брони нужно войти на сайт.'}
           </p>
         </div>
       )}
 
-      {open && (
+      {open && !freeReg && (
         <label className="flex items-start gap-2 text-xs text-zinc-400 cursor-pointer">
           <input type="checkbox" checked={company} onChange={(e) => setCompany(e.target.checked)} className="mt-0.5 accent-amber-500" />
           <span>Нужна фактура на компанию или автономо (с NIF)</span>
@@ -229,14 +236,18 @@ export default function BuyTickets(p: Props) {
             {busy
               ? 'Секунду…'
               : !count
-                ? 'Выберите билеты'
-                : cash
+                ? allFree
+                  ? 'Выберите количество мест'
+                  : 'Выберите билеты'
+                : freeReg
+                  ? 'Зарегистрироваться'
+                  : cash
                   ? deposit > 0
                     ? `Внести депозит · ${euros(deposit)}`
                     : 'Забронировать бесплатно'
                   : `${hold ? 'Забронировать' : 'Оплатить'} · ${euros(total)}`}
           </button>
-          <p className="text-[11px] text-zinc-500 text-center mt-2">Цена с IVA {p.vatRate}%. Оплата картой, Apple Pay или Google Pay через Stripe.</p>
+          {!freeReg && <p className="text-[11px] text-zinc-500 text-center mt-2">Цена с IVA {p.vatRate}%. Оплата картой, Apple Pay или Google Pay через Stripe.</p>}
         </div>
       )}
 

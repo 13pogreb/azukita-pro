@@ -65,7 +65,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
           <span className="text-xs text-zinc-300">🎟 {formatEventPrice(event)}</span>
           {selling && (
-            <span className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">Купить билет</span>
+            <span className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">{event.is_free ? 'Записаться' : 'Купить билет'}</span>
           )}
         </div>
       </div>

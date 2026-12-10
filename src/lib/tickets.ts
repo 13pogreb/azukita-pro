@@ -2,6 +2,8 @@
 
 export const TICKETS_PURPOSE = 'azukita_tickets'
 export const MAX_TICKETS_PER_ORDER = 10
+/** Бесплатная регистрация: не больше мест на одного человека */
+export const MAX_FREE_PER_ORDER = 4
 
 export const TICKET_EVENT_COLUMNS =
   'organized_by_azukita, partner_name, tickets_enabled, vat_rate, min_guests, decision_at, sales_open_at, sales_close_at, includes_text, refund_policy, tickets_status, tickets_sold, tickets_capacity'
@@ -67,6 +69,11 @@ export const SELLER_NOTE = 'Продавец: AZUKITA PRO. Цена оконча
 export function splitVat(totalCents: number, rate: number) {
   const base = Math.round((totalCents * 100) / (100 + rate))
   return { base, vat: totalCents - base }
+}
+
+/** Цена билета для гостя: 0 — «Бесплатно». */
+export function priceText(cents: number) {
+  return cents === 0 ? 'Бесплатно' : euros(cents)
 }
 
 export function euros(cents: number) {

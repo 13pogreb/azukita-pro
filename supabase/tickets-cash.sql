@@ -1,5 +1,5 @@
 -- ===========================================================================
--- AZUKITA Tickets: оплата наличными на кассе (бронь с депозитом или бесплатно)
+-- AZUKITA Tickets: оплата наличными на кассе и бесплатная регистрация
 -- Запускать в Supabase → SQL Editor после supabase/tickets.sql. Можно запускать повторно.
 -- ===========================================================================
 
@@ -30,6 +30,12 @@ update public.ticket_orders set online_cents = amount_cents where online_cents i
 alter table public.ticket_orders drop constraint if exists ticket_orders_status_check;
 alter table public.ticket_orders add constraint ticket_orders_status_check
   check (status in ('pending', 'authorized', 'paid', 'reserved', 'expired', 'cancelled', 'refunded'));
+
+-- Бесплатная регистрация: билет за 0 € и заказ на 0 €
+alter table public.ticket_types drop constraint if exists ticket_types_price_cents_check;
+alter table public.ticket_types add constraint ticket_types_price_cents_check check (price_cents between 0 and 100000);
+alter table public.ticket_orders drop constraint if exists ticket_orders_amount_cents_check;
+alter table public.ticket_orders add constraint ticket_orders_amount_cents_check check (amount_cents >= 0);
 
 create unique index if not exists ticket_orders_cash_invoice_uq
   on public.ticket_orders (cash_invoice_series, cash_invoice_year, cash_invoice_number)

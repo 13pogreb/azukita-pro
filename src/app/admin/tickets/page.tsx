@@ -587,8 +587,8 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
                 <input className={input} value={t.name} onChange={(e) => setTypes(types.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Стандарт" />
               </div>
               <div>
-                <label className={label}>Цена €, с IVA</label>
-                <input type="number" min={1} step="0.5" className={input} value={t.price} onChange={(e) => setTypes(types.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
+                <label className={label}>Цена € с IVA (0 — бесплатно)</label>
+                <input type="number" min={0} step="0.5" className={input} value={t.price} onChange={(e) => setTypes(types.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
               </div>
               <div>
                 <label className={label}>Сколько штук</label>
@@ -616,7 +616,7 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
             </button>
             <button type="button" disabled={busy} onClick={saveTypes} className={`${btn} bg-amber-500 border-amber-500 text-zinc-950 font-bold`}>Сохранить билеты</button>
           </div>
-          <p className="text-xs text-zinc-500">Примеры: «Стандарт», «Ранняя птица», «Столик на 4» (мест в билете: 4). Цена указывается с IVA, как её видит гость.</p>
+          <p className="text-xs text-zinc-500">Примеры: «Стандарт», «Ранняя птица», «Столик на 4» (мест в билете: 4). Цена указывается с IVA, как её видит гость. Цена 0 € означает бесплатную регистрацию: гость входит на сайт и получает QR, без оплаты и фактуры.</p>
         </section>
       )}
 

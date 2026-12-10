@@ -9,6 +9,7 @@ import { digitalOrigin } from '@/lib/server/digital'
 import { eventPath, formatEventWhen, eventPlace, type PublicEvent } from '@/lib/events'
 import {
   MAX_TICKETS_PER_ORDER,
+  MAX_FREE_PER_ORDER,
   TICKETS_PURPOSE,
   TICKET_EVENT_COLUMNS,
   CASH_EVENT_COLUMNS,
@@ -119,14 +120,28 @@ export async function createTicketCheckout(input: {
   const guests = items.reduce((s, i) => s + i.qty * i.seats, 0)
   const amount = items.reduce((s, i) => s + i.qty * i.price_cents, 0)
   const { base, vat } = splitVat(amount, e.vat_rate)
-  const cash = input.payMode === 'cash'
+  // Всё бесплатно — это регистрация: без Stripe и без фактуры
+  const freeRegistration = amount === 0
+  const cash = input.payMode === 'cash' && !freeRegistration
   if (cash && !e.cash_enabled) throw new TicketError('Оплата на кассе для этого мероприятия недоступна.')
   // Наличными: онлайн только депозит (может быть 0 — бесплатная бронь), остальное на кассе
   const online = cash ? cashDeposit(amount, guests, e.cash_deposit_cents ?? 0) : amount
-  const freeReserve = cash && online === 0
+  const freeReserve = (cash && online === 0) || freeRegistration
   if (freeReserve) {
-    if (!input.userId) throw new TicketError('Чтобы забронировать без оплаты, войдите на сайт.')
-    if (!input.buyer?.name || !input.buyer.phone) throw new TicketError('Укажите имя и телефон для брони.')
+    if (!input.userId) throw new TicketError(freeRegistration ? 'Чтобы зарегистрироваться, войдите на сайт.' : 'Чтобы забронировать без оплаты, войдите на сайт.')
+    if (!input.buyer?.name || !input.buyer.phone) throw new TicketError('Укажите имя и телефон.')
+  }
+  if (freeRegistration) {
+    if (quantity > MAX_FREE_PER_ORDER) throw new TicketError(`На одну регистрацию не больше ${MAX_FREE_PER_ORDER} мест.`)
+    const { data: mine } = await db
+      .from('ticket_orders')
+      .select('token')
+      .eq('event_id', e.id)
+      .eq('user_id', input.userId!)
+      .eq('amount_cents', 0)
+      .eq('status', 'reserved')
+      .limit(1)
+    if (mine?.length) return { url: orderUrl(mine[0].token) }
   }
 
   const { data: reserved, error: reserveError } = await db.rpc('tickets_reserve', {
