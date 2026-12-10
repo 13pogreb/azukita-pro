@@ -7,6 +7,7 @@ import { Suspense, use, useCallback, useEffect, useState } from 'react'
 import { Loading, useRequireUser } from '@/components/club/ui'
 import { btnAmber, btnGhost, btnPrimary, cardCls, inputCls, labelCls, sectionTitle } from '@/components/planner/ui'
 import { getSupabase } from '@/lib/useCurrentUser'
+import RoomDocs, { RoomGallery } from '@/components/rooms/RoomDocs'
 import {
   LOG_LABELS,
   ROOM_SQL_HINT,
@@ -164,6 +165,7 @@ function RoomContent({ params }: { params: Promise<{ id: string }> }) {
           />
           <div className="space-y-5">
             <Timeline room={room} items={upcoming} />
+            <RoomDocs room={room} role={role} userId={user.id} onChanged={load} />
             <section className={`${cardCls} p-5`}>
               <div className={`${sectionTitle} mb-3`}>Участники</div>
               <ul className="space-y-2.5">
@@ -194,6 +196,22 @@ function RoomContent({ params }: { params: Promise<{ id: string }> }) {
             </section>
           </div>
         </div>
+
+        {isClient && room.request_id && left !== null && left < 0 && (
+          <section className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-amber-100">Как прошёл праздник?</div>
+              <p className="text-sm text-zinc-400 mt-1">
+                Подтвердите, что всё состоялось, и оставьте отзыв. Он появится в анкете специалиста с меткой «✓ Проверенный заказ».
+              </p>
+            </div>
+            <Link href="/dashboard" className={btnPrimary}>
+              Подтвердить
+            </Link>
+          </section>
+        )}
+
+        <RoomGallery room={room} role={role} onChanged={load} />
 
         {isOwner && <RoomSettings room={room} busy={busy} act={act} />}
 
