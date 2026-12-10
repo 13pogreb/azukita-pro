@@ -11,6 +11,7 @@ import RoomDocs, { RoomGallery } from '@/components/rooms/RoomDocs'
 import { RoomChat, RoomTeam } from '@/components/rooms/RoomTeam'
 import {
   LOG_LABELS,
+  ROOM_BUCKET,
   ROOM_SQL_HINT,
   daysUntil,
   formatRoomDate,
@@ -512,6 +513,26 @@ function RoomSettings({ room, busy, act }: { room: EventRoom; busy: boolean; act
   const [city, setCity] = useState(room.city || '')
   const [venue, setVenue] = useState(room.venue || '')
   const [guests, setGuests] = useState(room.guests ? String(room.guests) : '')
+  const [deleting, setDeleting] = useState(false)
+  const [delError, setDelError] = useState('')
+  const remove = async () => {
+    const warn = room.client_id
+      ? 'Удалить комнату со всеми договорённостями, документами и чатом? Клиент и команда тоже её больше не увидят. Это нельзя отменить.'
+      : 'Удалить комнату со всеми договорённостями и документами? Это нельзя отменить.'
+    if (!window.confirm(warn)) return
+    setDeleting(true)
+    setDelError('')
+    const supabase = getSupabase()
+    const { data, error } = await supabase.rpc('delete_event_room', { p_room: room.id })
+    if (error) {
+      setDeleting(false)
+      setDelError(error.message.includes('NOT_OWNER') ? roomError(error.message) : 'Удаление пока не подключено: администратору нужно запустить supabase/event-rooms-delete.sql.')
+      return
+    }
+    const paths = (data || []) as string[]
+    if (paths.length) await supabase.storage.from(ROOM_BUCKET).remove(paths)
+    window.location.replace('/rooms')
+  }
   const save = () => {
     const g = parseInt(guests, 10)
     void act('update_event_room', {
@@ -525,7 +546,7 @@ function RoomSettings({ room, busy, act }: { room: EventRoom; busy: boolean; act
   }
   return (
     <details className={`${cardCls} p-5`}>
-      <summary className={`${sectionTitle} cursor-pointer list-none`}>⚙ Данные праздника</summary>
+      <summary className={`${sectionTitle} cursor-pointer list-none`}>⚙ Данные праздника и удаление комнаты</summary>
       <div className="grid md:grid-cols-2 gap-3 mt-4">
         <label className="block md:col-span-2">
           <span className={labelCls}>Название</span>
@@ -548,9 +569,15 @@ function RoomSettings({ room, busy, act }: { room: EventRoom; busy: boolean; act
           <input className={inputCls} value={venue} onChange={(e) => setVenue(e.target.value)} maxLength={200} />
         </label>
       </div>
-      <button type="button" disabled={busy || !title.trim()} onClick={save} className={`${btnPrimary} mt-4`}>
-        Сохранить
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+        <button type="button" disabled={busy || !title.trim()} onClick={save} className={btnPrimary}>
+          Сохранить
+        </button>
+        <button type="button" disabled={busy || deleting} onClick={remove} className="text-xs uppercase tracking-wider text-zinc-600 hover:text-red-400">
+          {deleting ? 'Удаляем…' : 'Удалить комнату'}
+        </button>
+      </div>
+      {delError && <p className="text-sm text-red-400 mt-2">{delError}</p>}
     </details>
   )
 }
