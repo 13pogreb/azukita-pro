@@ -32,6 +32,7 @@ export default function AuthPage() {
       const q = new URLSearchParams(window.location.search)
       if (q.get('mode') === 'signup') setIsLogin(false)
       if (q.get('role') === 'client') setRole('client')
+      if (q.get('role') === 'specialist') setRole('specialist')
       setInvited(Boolean(readRefCookie()))
     })
   }, [])

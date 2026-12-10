@@ -8,6 +8,7 @@ import { Loading, useRequireUser } from '@/components/club/ui'
 import { btnAmber, btnGhost, btnPrimary, cardCls, inputCls, labelCls, sectionTitle } from '@/components/planner/ui'
 import { getSupabase } from '@/lib/useCurrentUser'
 import RoomDocs, { RoomGallery } from '@/components/rooms/RoomDocs'
+import { RoomChat, RoomTeam } from '@/components/rooms/RoomTeam'
 import {
   LOG_LABELS,
   ROOM_SQL_HINT,
@@ -161,41 +162,17 @@ function RoomContent({ params }: { params: Promise<{ id: string }> }) {
             busy={busy}
             act={act}
             roomId={room.id}
+            people={people}
             hasClient={Boolean(room.client_id)}
           />
           <div className="space-y-5">
             <Timeline room={room} items={upcoming} />
             <RoomDocs room={room} role={role} userId={user.id} onChanged={load} />
-            <section className={`${cardCls} p-5`}>
-              <div className={`${sectionTitle} mb-3`}>Участники</div>
-              <ul className="space-y-2.5">
-                {people.map((p) => (
-                  <li key={p.user_id} className="flex items-center gap-3">
-                    <Avatar person={p} />
-                    <div className="min-w-0">
-                      <div className="text-sm text-zinc-200 truncate">
-                        {p.full_name || 'Без имени'}
-                        {p.user_id === user.id && <span className="text-zinc-500"> (вы)</span>}
-                      </div>
-                      <div className="text-xs text-zinc-500">
-                        {p.role === 'client' ? 'Клиент' : p.role === 'owner' ? 'Специалист, открыл комнату' : p.title || 'Специалист'}
-                      </div>
-                    </div>
-                    {p.role !== 'client' && (
-                      <Link href={`/specialist/${p.user_id}`} className="ml-auto text-xs text-zinc-500 hover:text-amber-200">
-                        анкета
-                      </Link>
-                    )}
-                  </li>
-                ))}
-                {!room.client_id && (
-                  <li className="text-xs text-amber-300">Клиент {room.client_name || ''} ещё не вошёл по ссылке</li>
-                )}
-              </ul>
-              <p className="text-xs text-zinc-600 mt-4">Команда праздника и общий чат появятся следующим шагом.</p>
-            </section>
+            <RoomTeam room={room} people={people} userId={user.id} role={role} onChanged={load} />
           </div>
         </div>
+
+        <RoomChat room={room} people={people} userId={user.id} role={role} />
 
         {isClient && room.request_id && left !== null && left < 0 && (
           <section className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -248,17 +225,6 @@ function RoomContent({ params }: { params: Promise<{ id: string }> }) {
   )
 }
 
-function Avatar({ person }: { person: RoomPerson }) {
-  if (person.avatar_url)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" loading="lazy" />
-  return (
-    <div className="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-sm text-amber-200 shrink-0">
-      {(person.full_name || '?').slice(0, 1).toUpperCase()}
-    </div>
-  )
-}
-
 type Act = (fn: string, args: Record<string, unknown>) => Promise<boolean>
 
 function Tick({ on, mine, onClick, label }: { on: boolean; mine: boolean; onClick: () => void; label: string }) {
@@ -286,6 +252,7 @@ function Checklist({
   busy,
   act,
   roomId,
+  people,
   hasClient,
 }: {
   items: RoomItem[]
@@ -294,6 +261,7 @@ function Checklist({
   busy: boolean
   act: Act
   roomId: string
+  people: RoomPerson[]
   hasClient: boolean
 }) {
   const [title, setTitle] = useState('')
@@ -301,6 +269,10 @@ function Checklist({
   const [editing, setEditing] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDue, setEditDue] = useState('')
+  const [editAssignee, setEditAssignee] = useState('')
+  const specialists = people.filter((p) => p.role !== 'client')
+  const multi = specialists.length > 1
+  const nameOf = (id: string | null) => specialists.find((p) => p.user_id === id)?.full_name || ''
 
   const isClient = role === 'client'
   const canSpecTick = (it: RoomItem) => role === 'owner' || (role === 'specialist' && it.assignee_id === userId)
@@ -335,12 +307,30 @@ function Checklist({
                 <input className={inputCls} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={200} />
                 <div className="flex flex-wrap gap-2 items-center">
                   <input type="date" className={`${inputCls} !w-auto`} value={editDue} onChange={(e) => setEditDue(e.target.value)} />
+                  {role === 'owner' && multi && (
+                    <select
+                      className={`${inputCls} !w-auto`}
+                      value={editAssignee}
+                      onChange={(e) => setEditAssignee(e.target.value)}
+                      aria-label="Кто отвечает"
+                    >
+                      {specialists.map((p) => (
+                        <option key={p.user_id} value={p.user_id}>
+                          {p.full_name || 'Специалист'}
+                          {p.title ? ` · ${p.title}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <button
                     type="button"
                     disabled={busy}
                     className={btnAmber}
                     onClick={async () => {
-                      if (await act('event_room_edit_item', { p_item: it.id, p_title: editTitle, p_due: editDue || null })) setEditing(null)
+                      let ok = await act('event_room_edit_item', { p_item: it.id, p_title: editTitle, p_due: editDue || null })
+                      if (ok && role === 'owner' && editAssignee && editAssignee !== it.assignee_id)
+                        ok = await act('event_room_assign_item', { p_item: it.id, p_assignee: editAssignee })
+                      if (ok) setEditing(null)
                     }}
                   >
                     Сохранить
@@ -372,6 +362,7 @@ function Checklist({
               <div className="min-w-0 flex-1">
                 <div className={`text-sm ${itemConfirmed(it) ? 'text-zinc-400' : 'text-zinc-100'}`}>{it.title}</div>
                 <div className={`text-xs mt-0.5 ${late ? 'text-red-400' : 'text-zinc-500'}`}>
+                  {multi && nameOf(it.assignee_id) && <span className="text-zinc-400">{nameOf(it.assignee_id)} · </span>}
                   {it.due_date ? (late ? `срок ${formatRoomDate(it.due_date)} прошёл` : `до ${formatRoomDate(it.due_date)}`) : 'без срока'}
                   {canEdit(it) && (
                     <button
@@ -381,6 +372,7 @@ function Checklist({
                         setEditing(it.id)
                         setEditTitle(it.title)
                         setEditDue(it.due_date || '')
+                        setEditAssignee(it.assignee_id || '')
                       }}
                     >
                       изменить

@@ -247,6 +247,7 @@ export function getCrumbs(pathname: string, u: CurrentUser | null): Crumb[] {
       return [home, { label: 'Планер праздника' }]
     case 'rooms':
       if (b === 'join') return [home, { label: 'Приглашение в комнату праздника' }]
+      if (b === 'team') return [home, { label: 'Приглашение в команду праздника' }]
       if (b) return [home, cabinet, { label: 'Комнаты праздников', href: '/rooms' }, { label: 'Комната' }]
       return [home, cabinet, { label: 'Комнаты праздников' }]
     case 'events':
