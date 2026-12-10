@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import CookieBanner from '@/components/CookieBanner'
 import InstallApp from '@/components/InstallApp'
 import SiteHeader from '@/components/nav/SiteHeader'
 import PageNav from '@/components/nav/PageNav'
@@ -136,6 +137,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#0a0a0a] text-zinc-100">
         <JsonLd data={GLOBAL_SCHEMA} />
         <GoogleAnalytics />
+        <CookieBanner />
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader />
         </Suspense>

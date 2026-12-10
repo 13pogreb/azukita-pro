@@ -152,7 +152,7 @@ export default function Footer() {
 
         {/* Нижняя строка */}
         <div className="pt-6 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">
-          <p>© 2026 Azukita Market. Все права защищены.</p>
+          <p>© 2026 AZUKITA PRO. Все права защищены.</p>
           <p>
             Made with{' '}
             <a href="https://www.instagram.com/yak.ads/" target="_blank" rel="noopener noreferrer" className="text-amber-400 font-medium hover:underline">

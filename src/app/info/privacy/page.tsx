@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-1">
               <li>При регистрации: имя, email, телефон и данные анкеты, которые вы вводите сами.</li>
               <li>При покупке: email и страну плательщика от Stripe. Данные карты обрабатывает только Stripe, мы их не видим.</li>
-              <li>Статистика посещений (Google Analytics) по cookie.</li>
+              <li>Статистика посещений (Google Analytics) по cookie, только если вы нажали «Принять» на плашке о cookie. Передумали — очистите данные сайта в браузере, и плашка появится снова.</li>
             </ul>
           ),
         },

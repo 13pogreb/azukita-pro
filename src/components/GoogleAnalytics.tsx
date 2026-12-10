@@ -4,9 +4,22 @@ import { useEffect, useState } from 'react'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import Script from 'next/script'
 import { cleanGaId } from '@/lib/analyticsIds'
+import { CONSENT_EVENT, readConsent } from '@/lib/cookieConsent'
 
 export default function GoogleAnalytics() {
   const [gaId, setGaId] = useState<string | null>(null)
+  // Аналитика загружается только после согласия на cookie (плашка CookieBanner)
+  const [allowed, setAllowed] = useState(false)
+
+  useEffect(() => {
+    const sync = () => setAllowed(readConsent() === 'granted')
+    const t = window.setTimeout(sync, 0)
+    window.addEventListener(CONSENT_EVENT, sync)
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener(CONSENT_EVENT, sync)
+    }
+  }, [])
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -51,7 +64,7 @@ export default function GoogleAnalytics() {
     }
   }, [])
 
-  if (!gaId) return null
+  if (!gaId || !allowed) return null
 
   return (
     <>
