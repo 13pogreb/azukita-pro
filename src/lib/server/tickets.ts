@@ -246,7 +246,7 @@ export async function createTicketCheckout(input: {
     })
     if (input.email) p.set('customer_email', input.email)
     if (input.userId) p.set('metadata[user_id]', input.userId)
-    const session = await stripeSession('', p, 'azukita-tickets-' + order.id)
+    const session = await stripeApi<StripeSession>('checkout/sessions', p, 'azukita-tickets-' + order.id)
     if (!session.url) throw new Error('Missing checkout url')
     await db.from('ticket_orders').update({ stripe_session_id: session.id }).eq('id', order.id)
     return { url: session.url }
