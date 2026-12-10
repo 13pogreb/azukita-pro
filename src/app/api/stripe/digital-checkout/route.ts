@@ -65,6 +65,8 @@ export async function POST(request: Request) {
       locale: 'auto',
       // Только евро: валюта на странице товара, в Google и на оплате должна совпадать
       'adaptive_pricing[enabled]': 'false',
+      // Только карта: Stripe сам добавляет к ней Apple Pay и Google Pay. Link и другие способы не показываем
+      'payment_method_types[0]': 'card',
       success_url: site + '/digital/success?session_id={CHECKOUT_SESSION_ID}',
       cancel_url: site + '/digital/' + id + '?cancelled=1',
     })
