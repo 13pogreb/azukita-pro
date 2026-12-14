@@ -309,4 +309,39 @@ begin
    execute 'grant execute on function public.'||fn||' to service_role';
  end loop;
 end $functions$;
+-- Temporary celebration enquiries before bookings (PR B). Never create a fictitious specialist order.
+create table if not exists public.restaurant_leads (
+  id uuid primary key,
+  restaurant_id uuid not null references public.restaurants(id),
+  restaurant_name text not null,
+  event_date date not null,
+  guests integer not null check(guests between 1 and 20000),
+  event_type text not null check(event_type in ('День рождения','Свадьба','Юбилей','Корпоратив','Детский праздник','Другое')),
+  client_name text not null check(char_length(client_name) between 2 and 100),
+  telegram text not null check(telegram ~ '^[A-Za-z0-9_]{5,32}
+),
+  status text not null default 'new' check(status in ('new','contacted','closed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists restaurant_leads_created_idx on public.restaurant_leads(restaurant_id,created_at desc);
+alter table public.restaurant_leads enable row level security;
+revoke all on public.restaurant_leads from public,anon,authenticated;
+grant select,insert,update on public.restaurant_leads to service_role;
+create or replace function public.restaurant_submit_lead(p_id uuid,p_slug text,p_date date,p_guests integer,p_type text,p_name text,p_telegram text)
+returns text language plpgsql security invoker set search_path='' as $
+declare r public.restaurants%rowtype;
+begin
+  select * into r from public.restaurants where slug=p_slug and status='published' for update;
+  if not found or not exists(select 1 from public.profiles where id=r.owner_id and role='restaurant' and is_active is true) then return 'unavailable'; end if;
+  if exists(select 1 from public.restaurant_leads where id=p_id and restaurant_id=r.id and lower(telegram)=lower(p_telegram)) then return 'ok'; end if;
+  if p_date < (now() at time zone 'Europe/Madrid')::date or (r.capacity_total>0 and p_guests>r.capacity_total) then return 'invalid'; end if;
+  if (select count(*) from public.restaurant_leads where restaurant_id=r.id and created_at>now()-interval '24 hours' and lower(telegram)=lower(p_telegram))>=5 or
+     (select count(*) from public.restaurant_leads where restaurant_id=r.id and created_at>now()-interval '1 hour')>=100 then return 'rate_limited'; end if;
+  insert into public.restaurant_leads(id,restaurant_id,restaurant_name,event_date,guests,event_type,client_name,telegram)
+    values(p_id,r.id,r.name,p_date,p_guests,p_type,trim(p_name),p_telegram);
+  return 'ok';
+end $;
+revoke all on function public.restaurant_submit_lead(uuid,text,date,integer,text,text,text) from public,anon,authenticated;
+grant execute on function public.restaurant_submit_lead(uuid,text,date,integer,text,text,text) to service_role;
 commit;
