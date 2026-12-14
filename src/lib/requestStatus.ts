@@ -21,6 +21,16 @@ export const CONFIRMED_REQUEST_STATUSES = [...IN_WORK_STATUSES, 'completed']
 export const isConfirmedRequestStatus = (status: string | null | undefined) =>
   typeof status === 'string' && CONFIRMED_REQUEST_STATUSES.includes(status)
 
+export const isClosedRequestStatus = (status: string | null | undefined) =>
+  typeof status === 'string' && CLOSED_STATUSES.includes(status)
+export const DEAL_CHECK_STATUSES = [...CONFIRMED_REQUEST_STATUSES, ...CLOSED_STATUSES]
+export const isDealCheckStatus = (status: string | null | undefined) =>
+  isConfirmedRequestStatus(status) || isClosedRequestStatus(status)
+
+export function isPossibleCommissionBypass(happened: boolean, currentStatus: string | null | undefined, statusAtAnswer: string | null | undefined) {
+  return happened && (isClosedRequestStatus(currentStatus) || isClosedRequestStatus(statusAtAnswer))
+}
+
 export function statusLabel(status: string | null | undefined) {
   return REQUEST_STATUS_LABELS[status || 'new'] || status || 'Новая'
 }

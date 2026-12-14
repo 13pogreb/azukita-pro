@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, isAzukitaProfile, parseCategories, joinCategories, stripHiddenCategories } from '@/lib/categories'
-import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES, isConfirmedRequestStatus } from '@/lib/requestStatus'
+import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES, isDealCheckStatus } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
 import ReferralCard from '@/components/ReferralCard'
 import DealCheck from '@/components/DealCheck'
@@ -951,7 +951,7 @@ function Dashboard() {
   const dealFrom = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const dealCandidates = requests.filter((r) =>
     r.client_id === userId && r.specialist_id !== userId && r.kind !== 'marketing' &&
-    isConfirmedRequestStatus(r.status) && r.event_date && r.event_date < today && r.event_date >= dealFrom
+    isDealCheckStatus(r.status) && r.event_date && r.event_date < today && r.event_date >= dealFrom
   )
   const summary = isSpec
     ? [

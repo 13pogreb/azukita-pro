@@ -1,7 +1,9 @@
 import { connection, type NextRequest } from 'next/server'
-import { adminDb, telegramApi, telegramConfigured } from '@/lib/server/telegram'
+import { adminDb, ensureWebhook, telegramApi, telegramConfigured } from '@/lib/server/telegram'
 import { cleanupRoomImages, sendRoomReminders } from '@/lib/server/roomReminders'
-import { CONFIRMED_REQUEST_STATUSES } from '@/lib/requestStatus'
+import { DEAL_CHECK_STATUSES, isClosedRequestStatus } from '@/lib/requestStatus'
+import { closedDealButtons } from '@/lib/dealCheckPolicy'
+import { SITE_URL } from '@/lib/site'
 
 // Раз в день (Vercel Cron, см. vercel.json): клиентам, у которых вчера или раньше прошло мероприятие,
 // бот присылает вопрос «Мероприятие состоялось?» со ссылкой в кабинет. Каждому заказу — один раз.
@@ -34,8 +36,8 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
 
   const { data: reqs, error } = await db
     .from('requests')
-    .select('id, client_id, specialist_id, event_date, kind')
-    .in('status', CONFIRMED_REQUEST_STATUSES)
+    .select('id, client_id, specialist_id, event_date, kind, status')
+    .in('status', DEAL_CHECK_STATUSES)
     .gte('event_date', from)
     .lt('event_date', today)
     .not('client_id', 'is', null)
@@ -72,20 +74,37 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
   if (namesError) return { sent: 0, reason: 'db_error', error: true }
   const names = new Map((profiles || []).map((p) => [p.id as string, (p.full_name as string | null) || 'специалист']))
 
+  // Existing bot installations were subscribed only to message updates. Enable callbacks
+  // before the first closed-order question; do not send unusable buttons if registration fails.
+  let callbackSetupFailed = false
+  if (todo.some((r) => isClosedRequestStatus(r.status))) {
+    try {
+      if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
+        throw new Error('Callback registration is restricted to production')
+      }
+      await ensureWebhook(SITE_URL)
+    } catch (e) {
+      console.error('deal check webhook registration failed', e)
+      callbackSetupFailed = true
+    }
+  }
   let sent = 0
   let recordErrors = 0
   for (const r of todo) {
     const chatId = chats.get(r.client_id as string)
+    const closed = isClosedRequestStatus(r.status)
+    if (closed && callbackSetupFailed) continue
     if (chatId) {
       const date = new Date(r.event_date + 'T12:00:00').toLocaleDateString('ru-RU')
       try {
         await telegramApi('sendMessage', {
           chat_id: chatId,
-          text:
-            `🎉 Как прошло мероприятие ${date} с ${names.get(r.specialist_id as string) || 'специалистом'}?\n\n` +
-            'Подтвердите в кабинете, что всё состоялось, укажите итоговую сумму и оставьте отзыв. Это займёт минуту ' +
-            'и помогает нам держать в каталоге только честных специалистов.',
-          reply_markup: { inline_keyboard: [[{ text: 'Ответить', url: `${origin}/dashboard` }]] },
+          text: closed
+            ? `Мероприятие всё-таки состоялось с этим специалистом?\n\n📅 ${date}\n👤 ${names.get(r.specialist_id as string) || 'специалист'}`
+            : `🎉 Как прошло мероприятие ${date} с ${names.get(r.specialist_id as string) || 'специалистом'}?\n\n` +
+              'Подтвердите в кабинете, что всё состоялось, укажите итоговую сумму и оставьте отзыв. Это займёт минуту ' +
+              'и помогает нам держать в каталоге только честных специалистов.',
+          reply_markup: closed ? closedDealButtons(r.id) : { inline_keyboard: [[{ text: 'Ответить', url: `${origin}/dashboard` }]] },
         })
         sent++
         const { error: recordError } = await db.from('deal_check_sent').upsert({ request_id: r.id })
@@ -102,5 +121,5 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
     }
     // No Telegram or unsuccessful send: do not mark as sent; retry on a subsequent cron run.
   }
-  return { sent, checked: todo.length, recordErrors }
+  return { sent, checked: todo.length, recordErrors, callbackSetupFailed }
 }
