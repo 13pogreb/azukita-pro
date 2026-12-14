@@ -1,7 +1,10 @@
 import { timingSafeEqual } from 'crypto'
 import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, webhookSecret } from '@/lib/server/telegram'
-import { MAIN_KEYBOARD, isPointsCommand, pointsMessage } from '@/lib/server/loyaltyBot'
+import { isPointsCommand, pointsMessage } from '@/lib/server/loyaltyBot'
+import { menuItem, resolveBotRole, roleKeyboard, ROLE_LABELS } from '@/lib/telegramMenus'
+import { claimRestaurantInvite } from '@/lib/server/restaurantInvites'
+import { SITE_URL } from '@/lib/site'
 import { deliverTicketsToTelegram } from '@/lib/server/tickets'
 import { handleDealCheckCallback } from '@/lib/server/dealCheckCallback'
 
@@ -46,17 +49,40 @@ export async function POST(request: NextRequest) {
     return (data?.user_id as string | undefined) ?? null
   }
 
+  const linkedRole = async (userId: string) => {
+    const { data } = await db.from('profiles').select('role, is_active, is_admin').eq('id', userId).maybeSingle()
+    return resolveBotRole(data)
+  }
+  const showMenu = async (userId: string) => {
+    const role = await linkedRole(userId)
+    if (!role) return reply(chatId, 'Ваш аккаунт недоступен. Обратитесь в поддержку.', { remove_keyboard: true })
+    return reply(chatId, `Меню AZUKITA PRO · ${ROLE_LABELS[role]}`, roleKeyboard(role))
+  }
+
   if (text.startsWith('/start')) {
     const token = text.split(/\s+/)[1]
     if (!token) {
       const userId = await linkedUser()
       if (userId) {
-        await reply(chatId, 'Здравствуйте! Уведомления подключены. Нажмите «💎 Мои баллы», чтобы посмотреть свои баллы.', MAIN_KEYBOARD)
+        await showMenu(userId)
       } else {
         await reply(
           chatId,
           'Здравствуйте! Чтобы получать уведомления и смотреть свои баллы, откройте личный кабинет на сайте AZUKITA PRO и нажмите «Подключить Telegram».'
         )
+      }
+      return Response.json({ ok: true })
+    }
+
+    // Restaurant invitation: the original token never goes to the website; only a private short-lived claim does.
+    if (token.startsWith('r_')) {
+      try {
+        const url = await claimRestaurantInvite(token.slice(2), chatId)
+        if (url) await reply(chatId, '🍽 Приглашение ресторана. Откройте приватную ссылку, войдите в свой аккаунт и подтвердите привязку. Ссылка действует 1 час.', { inline_keyboard: [[{ text: 'Подключить ресторан', url }]] })
+        else await reply(chatId, 'Приглашение недействительно, истекло или уже использовано. Попросите администратора создать новое.')
+      } catch (e) {
+        console.error('restaurant invite claim', e)
+        await reply(chatId, 'Не удалось открыть приглашение. Попробуйте позже.')
       }
       return Response.json({ ok: true })
     }
@@ -92,11 +118,8 @@ export async function POST(request: NextRequest) {
       console.error('telegram link save', error)
       await reply(chatId, 'Не получилось подключить уведомления. Попробуйте ещё раз чуть позже.')
     } else {
-      await reply(
-        chatId,
-        '✅ Готово! Теперь сюда будут приходить уведомления, когда вам напишут на сайте AZUKITA PRO. Сам текст сообщений мы не пересылаем.\n\n💎 Кнопка «Мои баллы» внизу покажет ваши баллы программы лояльности.\n\nЧтобы отключить уведомления, отправьте /stop.',
-        MAIN_KEYBOARD
-      )
+      await reply(chatId, '✅ Telegram подключён. Чтобы отключить уведомления, отправьте /stop.')
+      await showMenu(row.user_id)
     }
     return Response.json({ ok: true })
   }
@@ -109,24 +132,23 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true })
   }
 
-  if (isPointsCommand(text)) {
-    const userId = await linkedUser()
-    if (!userId) {
-      await reply(
-        chatId,
-        'Чтобы видеть свои баллы, сначала подключите Telegram: личный кабинет на сайте AZUKITA PRO → «Подключить Telegram».'
-      )
-      return Response.json({ ok: true })
-    }
-    await reply(chatId, await pointsMessage(db, userId), MAIN_KEYBOARD)
+  const userId = await linkedUser()
+  if (!userId) {
+    await reply(chatId, 'Подключите Telegram в личном кабинете AZUKITA PRO или откройте приглашение ресторана от администратора.', { remove_keyboard: true })
     return Response.json({ ok: true })
   }
-
-  const userId = await linkedUser()
-  await reply(
-    chatId,
-    'Этот бот присылает уведомления о новых сообщениях на сайте AZUKITA PRO и показывает ваши баллы (кнопка «💎 Мои баллы»). Отвечать можно в личном кабинете на сайте.',
-    userId ? MAIN_KEYBOARD : undefined
-  )
+  const role = await linkedRole(userId)
+  if (!role) {
+    await reply(chatId, 'Ваш аккаунт недоступен. Обратитесь в поддержку.', { remove_keyboard: true })
+    return Response.json({ ok: true })
+  }
+  const item = menuItem(role, text)
+  if (item?.path) {
+    await reply(chatId, item.text, { inline_keyboard: [[{ text: 'Открыть на сайте', url: SITE_URL + item.path }]] })
+  } else if (isPointsCommand(text) && (role === 'client' || role === 'specialist' || role === 'marketer')) {
+    await reply(chatId, await pointsMessage(db, userId), roleKeyboard(role))
+  } else {
+    await showMenu(userId)
+  }
   return Response.json({ ok: true })
 }
