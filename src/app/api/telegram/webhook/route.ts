@@ -8,6 +8,8 @@ import { SITE_URL } from '@/lib/site'
 import { deliverTicketsToTelegram } from '@/lib/server/tickets'
 import { handleDealCheckCallback } from '@/lib/server/dealCheckCallback'
 
+import { handleTelegramTender } from '@/lib/server/telegramTenderBot'
+
 const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
 
 function sameSecret(given: string | null) {
@@ -141,6 +143,15 @@ export async function POST(request: NextRequest) {
   if (!role) {
     await reply(chatId, 'Ваш аккаунт недоступен. Обратитесь в поддержку.', { remove_keyboard: true })
     return Response.json({ ok: true })
+  }
+  if (Number.isSafeInteger(update.update_id)) {
+    try {
+      if (await handleTelegramTender(db, userId, role, chatId, text, update.update_id, reply)) return Response.json({ ok: true })
+    } catch (e) {
+      console.error('telegram tender flow failed', e instanceof Error ? e.message : 'database error')
+      await reply(chatId, 'Не удалось обработать тендер. Нажмите «Создать тендер», чтобы продолжить.')
+      return Response.json({ ok: true })
+    }
   }
   const item = menuItem(role, text)
   if (item?.path) {

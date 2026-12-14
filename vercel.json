@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/events",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/tenders",
+      "schedule": "15 9 * * *"
     }
   ]
 }
