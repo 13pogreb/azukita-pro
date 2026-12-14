@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { roomLink } from '@/lib/eventRooms'
 import { adminDb, telegramApi, telegramConfigured, userDb } from '@/lib/server/telegram'
 
 // Общий чат комнаты праздника: после нового сообщения остальным участникам приходит в Telegram
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
     .or(`last_notified_at.is.null,last_notified_at.lt."${cutoff}"`)
     .select('user_id, chat_id')
 
-  const url = `${request.nextUrl.origin}/rooms/${msg.room_id}`
+  const url = roomLink(msg.room_id)
   let sent = 0
   for (const link of claimed || []) {
     try {

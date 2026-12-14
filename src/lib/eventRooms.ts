@@ -1,4 +1,5 @@
 // «Комната праздника»: общий кабинет клиента и специалиста. Правила в базе: supabase/event-rooms.sql
+import { SITE_URL } from '@/lib/site'
 
 export type EventRoom = {
   id: string
@@ -19,7 +20,8 @@ export type EventRoom = {
 
 export type RoomMessage = { id: number; room_id: string; sender_id: string; body: string; created_at: string }
 
-export const roomTeamLink = (token: string, origin: string) => `${origin.replace(/\/$/, '')}/rooms/team/${token}`
+export const roomLink = (id: string) => `${SITE_URL}/rooms/${encodeURIComponent(id)}`
+export const roomTeamLink = (token: string) => `${SITE_URL}/rooms/team/${encodeURIComponent(token)}`
 
 export type RoomDoc = {
   id: string
@@ -78,7 +80,7 @@ export const ROOM_SQL_HINT = 'Комнаты праздника пока не п
 export const ROOM_DOCS_SQL_HINT =
   'Эта часть комнаты пока не подключена. Администратору нужно запустить supabase/event-rooms-docs.sql.'
 
-export const roomInviteLink = (token: string, origin: string) => `${origin.replace(/\/$/, '')}/rooms/join/${token}`
+export const roomInviteLink = (token: string) => `${SITE_URL}/rooms/join/${encodeURIComponent(token)}`
 
 // Пункт подтверждён, когда галочки поставили обе стороны
 export const itemConfirmed = (it: RoomItem) => Boolean(it.client_ok_at && it.spec_ok_at)

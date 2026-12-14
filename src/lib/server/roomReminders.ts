@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { roomLink } from '@/lib/eventRooms'
 import { telegramApi } from '@/lib/server/telegram'
 import {
   alreadyReminded, itemRecipients, recipientReminderKey, sendAndRecord,
@@ -28,7 +29,7 @@ function chunks<T>(values: T[], size: number): T[][] {
   return result
 }
 
-export async function sendRoomReminders(db: SupabaseClient, origin: string) {
+export async function sendRoomReminders(db: SupabaseClient) {
   const now = new Date()
   const todayT = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   const today = iso(todayT)
@@ -155,7 +156,7 @@ export async function sendRoomReminders(db: SupabaseClient, origin: string) {
               await telegramApi('sendMessage', {
                 chat_id: chatId,
                 text: header + part.map((line) => line.text).join('\n'),
-                reply_markup: { inline_keyboard: [[{ text: 'Открыть комнату', url: `${origin}/rooms/${roomId}` }]] },
+                reply_markup: { inline_keyboard: [[{ text: 'Открыть комнату', url: roomLink(roomId) }]] },
               })
               delivered = true
               count++

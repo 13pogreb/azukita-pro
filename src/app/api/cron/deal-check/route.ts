@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   if (!telegramConfigured()) return Response.json({ sent: 0, reason: 'not_configured' })
 
   const db = adminDb()
-  const rooms = await sendRoomReminders(db, request.nextUrl.origin).catch(() => ({ sent: 0, reason: 'error' }))
+  const rooms = await sendRoomReminders(db).catch(() => ({ sent: 0, reason: 'error' }))
   const roomImages = await cleanupRoomImages(db).catch(() => ({ removed: 0 }))
   const deals = await dealCheck(db, request.nextUrl.origin)
   return Response.json({ ...deals, rooms, roomImages }, { status: 'error' in deals ? 500 : 200 })
