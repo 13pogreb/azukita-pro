@@ -1,5 +1,5 @@
 import { adminDb, telegramApi } from '@/lib/server/telegram'
-import { cityMatches, tenderNotification } from '@/lib/telegramTenderFlow'
+import { cityMatches, tenderNotification, tenderDigestNotification } from '@/lib/telegramTenderFlow'
 import { parseCategories } from '@/lib/categories'
 import { SITE_URL } from '@/lib/site'
 
@@ -45,6 +45,28 @@ async function deliver(db: Db, row: Delivery) {
   return true
 }
 
+
+type Digest = { tender_id:string; recipient_id:string; lease_token:string; event_keys:string[] }
+
+async function deliverDigest(db:Db,row:Digest) {
+  const finish = async (sent:boolean) => {
+    const {data,error} = await db.rpc('telegram_tender_finish_digest',{p_tender_id:row.tender_id,p_token:row.lease_token,p_sent:sent})
+    if (error || data !== true) throw error || new Error('Digest lease expired')
+  }
+  const [t,l,p] = await Promise.all([
+    db.from('quick_tenders').select('id,client_id,category,location,event_date,budget').eq('id',row.tender_id).maybeSingle(),
+    db.from('telegram_links').select('chat_id').eq('user_id',row.recipient_id).maybeSingle(),
+    db.from('profiles').select('is_active').eq('id',row.recipient_id).maybeSingle()
+  ])
+  if (t.error || l.error || p.error) throw t.error || l.error || p.error
+  if (!t.data || t.data.client_id!==row.recipient_id || !l.data || !p.data || p.data.is_active===false) {
+    await finish(false); return false
+  }
+  await telegramApi('sendMessage',{chat_id:l.data.chat_id,...tenderDigestNotification(row.event_keys.length,t.data,SITE_URL,row.tender_id)})
+  await finish(true)
+  return true
+}
+
 export async function dispatchTenderNotifications(db: Db, tenderIds: string[] | null = null) {
   const { data, error } = await db.rpc('telegram_tender_claim_deliveries', { p_tender_ids: tenderIds, p_limit: 20 })
   if (error) throw error
@@ -58,5 +80,16 @@ export async function dispatchTenderNotifications(db: Db, tenderIds: string[] | 
     })))
     sent += results.filter(Boolean).length
   }
-  return { sent, claimed: rows.length }
+  // A fresh bid can also flush an already due digest; cron handles quiet tenders.
+  const digests = await db.rpc('telegram_tender_claim_digests',{p_tender_ids:tenderIds,p_limit:10})
+  if (digests.error) throw digests.error
+  const batches = (digests.data || []) as Digest[]
+  for(let i=0;i<batches.length;i+=5) {
+    const results=await Promise.all(batches.slice(i,i+5).map(row=>deliverDigest(db,row).catch(()=>{
+      console.error('telegram tender digest deferred; lease retained')
+      return false
+    })))
+    sent+=results.filter(Boolean).length
+  }
+  return { sent, claimed: rows.length + batches.length, hasMore: rows.length===20 || batches.length===10 }
 }

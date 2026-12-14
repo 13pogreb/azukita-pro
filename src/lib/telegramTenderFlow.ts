@@ -41,3 +41,13 @@ export function tenderNotification(kind: 'new_tender'|'new_bid', tender: { categ
     reply_markup: { inline_keyboard: [[{ text: kind === 'new_tender' ? 'Откликнуться' : 'Открыть тендер', url: siteUrl + '/tenders/' + id }]] },
   }
 }
+
+export function tenderDigestNotification(count: number, tender: {category:string;location:string;event_date:string;budget:number}, siteUrl:string, id:string) {
+  const last = count % 10, lastTwo = count % 100
+  const noun = lastTwo >= 11 && lastTwo <= 14 ? 'откликов' : last === 1 ? 'отклик' : last >= 2 && last <= 4 ? 'отклика' : 'откликов'
+  const summary = tender.category + ' · ' + tender.location + ' · ' + tender.event_date.split('-').reverse().join('.')
+  return {
+    text: '📨 На ваш тендер ' + (last === 1 && lastTwo !== 11 ? 'поступил' : 'поступили') + ' ещё ' + count + ' ' + noun + '!\n\n' + summary + '\n\nВсе предложения анонимны. Откройте тендер, чтобы сравнить их.',
+    reply_markup: { inline_keyboard: [[{ text: 'Открыть тендер', url: siteUrl + '/tenders/' + id }]] },
+  }
+}

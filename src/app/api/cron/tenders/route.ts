@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     for (let i=0;i<5;i++) {
       const result = await dispatchTenderNotifications(db)
       sent += result.sent
-      if (result.claimed < 20) break
+      if (!result.hasMore) break
     }
     return Response.json({sent})
   } catch {

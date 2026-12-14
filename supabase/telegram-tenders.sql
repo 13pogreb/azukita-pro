@@ -26,14 +26,32 @@ create table if not exists public.telegram_tender_deliveries (
   available_at timestamptz not null default now(),
   lease_until timestamptz,
   sent_at timestamptz,
-  suppressed_at timestamptz
+  suppressed_at timestamptz,
+  digest boolean not null default false
 );
+alter table public.telegram_tender_deliveries add column if not exists digest boolean not null default false;
 create index if not exists telegram_tender_deliveries_pending_idx
   on public.telegram_tender_deliveries(available_at, lease_until)
   where sent_at is null and suppressed_at is null;
 alter table public.telegram_tender_deliveries enable row level security;
 revoke all on public.telegram_tender_deliveries from public, anon, authenticated;
 grant select, insert, update on public.telegram_tender_deliveries to service_role;
+
+-- Per-tender counter and lease for aggregated notifications after the first three.
+create table if not exists public.telegram_tender_bid_digest_state (
+  tender_id uuid primary key references public.quick_tenders(id) on delete cascade,
+  bid_count bigint not null default 0,
+  next_digest_at timestamptz,
+  lease_until timestamptz,
+  lease_token uuid,
+  claimed_keys text[] not null default '{}'
+);
+alter table public.telegram_tender_bid_digest_state enable row level security;
+revoke all on public.telegram_tender_bid_digest_state from public, anon, authenticated;
+grant select, insert, update on public.telegram_tender_bid_digest_state to service_role;
+create index if not exists telegram_tender_digest_pending_idx
+  on public.telegram_tender_deliveries(tender_id,available_at)
+  where digest and sent_at is null and suppressed_at is null;
 
 -- Exact city match, prioritizing the explicit list of work cities.
 create or replace function public.telegram_tender_city_matches(p_city text, p_work_cities text[], p_location text)
@@ -124,13 +142,23 @@ end $$;
 revoke all on function public.telegram_tender_publish(uuid,bigint,uuid,bigint) from public,anon,authenticated;
 grant execute on function public.telegram_tender_publish(uuid,bigint,uuid,bigint) to service_role;
 
--- One notification per newly inserted bid (not an edit). Both web and Telegram-origin tenders.
+-- One queue item per newly inserted bid (not an edit); first three immediate, later aggregated.
+-- Both web and Telegram-origin tenders.
 -- This security definer trigger is necessary because quick_tender_bid uses its own authenticated RPC.
 create or replace function public.telegram_tender_enqueue_bid()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  n bigint;
 begin
-  insert into public.telegram_tender_deliveries(event_key,tender_id,recipient_id,kind,bid_id)
-    select 'bid:'||new.id,t.id,t.client_id,'new_bid',new.id
+  -- The upsert serializes concurrent inserts on this tender, without relying on timestamps.
+  insert into public.telegram_tender_bid_digest_state as s(tender_id,bid_count)
+    values(new.tender_id,1)
+    on conflict(tender_id) do update set
+      bid_count=s.bid_count+1,
+      next_digest_at=case when s.bid_count+1>=4 then coalesce(s.next_digest_at,now()+interval '1 hour') else s.next_digest_at end
+    returning bid_count into n;
+  insert into public.telegram_tender_deliveries(event_key,tender_id,recipient_id,kind,bid_id,digest)
+    select 'bid:'||new.id,t.id,t.client_id,'new_bid',new.id,n>3
     from public.quick_tenders t where t.id=new.tender_id
     on conflict(event_key) do nothing;
   return new;
@@ -149,7 +177,7 @@ returns setof public.telegram_tender_deliveries
 language sql security invoker set search_path = '' as $$
   with ready as (
     select event_key from public.telegram_tender_deliveries
-    where sent_at is null and suppressed_at is null and available_at<=now()
+    where not digest and sent_at is null and suppressed_at is null and available_at<=now()
       and (lease_until is null or lease_until<=now())
       and (p_tender_ids is null or tender_id=any(p_tender_ids))
     order by available_at,event_key limit least(greatest(coalesce(p_limit,20),1),50)
@@ -160,4 +188,57 @@ language sql security invoker set search_path = '' as $$
 $$;
 revoke all on function public.telegram_tender_claim_deliveries(uuid[],integer) from public,anon,authenticated;
 grant execute on function public.telegram_tender_claim_deliveries(uuid[],integer) to service_role;
+-- Claim all currently pending additional bids for each eligible tender in a single batch.
+-- A full-hour lease also limits retries when the result of a Telegram send is ambiguous.
+create or replace function public.telegram_tender_claim_digests(p_tender_ids uuid[] default null,p_limit integer default 20)
+returns table(tender_id uuid,recipient_id uuid,lease_token uuid,event_keys text[])
+language sql security invoker set search_path = '' as $$
+  with ready as (
+    select s.tender_id
+    from public.telegram_tender_bid_digest_state s
+    where s.next_digest_at<=now() and (s.lease_until is null or s.lease_until<=now())
+      and (p_tender_ids is null or s.tender_id=any(p_tender_ids))
+      and exists(select 1 from public.telegram_tender_deliveries d
+        where d.tender_id=s.tender_id and d.digest and d.sent_at is null and d.suppressed_at is null)
+    order by s.next_digest_at,s.tender_id
+    limit least(greatest(coalesce(p_limit,20),1),50)
+    for update skip locked
+  ), claimed as (
+    update public.telegram_tender_bid_digest_state s
+    set lease_until=now()+interval '1 hour',lease_token=gen_random_uuid(),
+      claimed_keys=array(select d.event_key from public.telegram_tender_deliveries d
+        where d.tender_id=s.tender_id and d.digest and d.sent_at is null and d.suppressed_at is null
+        order by d.available_at,d.event_key)
+    from ready where s.tender_id=ready.tender_id
+    returning s.tender_id,s.lease_token,s.claimed_keys
+  )
+  select c.tender_id,t.client_id,c.lease_token,c.claimed_keys
+  from claimed c join public.quick_tenders t on t.id=c.tender_id
+  where cardinality(c.claimed_keys)>0;
+$$;
+revoke all on function public.telegram_tender_claim_digests(uuid[],integer) from public,anon,authenticated;
+grant execute on function public.telegram_tender_claim_digests(uuid[],integer) to service_role;
+
+-- Acknowledge only the exact claimed batch after successful delivery (or intentional suppression).
+-- Bids received during a send remain pending for the next digest.
+create or replace function public.telegram_tender_finish_digest(p_tender_id uuid,p_token uuid,p_sent boolean)
+returns boolean language plpgsql security invoker set search_path = '' as $$
+declare
+  keys text[];
+begin
+  select s.claimed_keys into keys from public.telegram_tender_bid_digest_state s
+    where s.tender_id=p_tender_id and s.lease_token=p_token for update;
+  if not found then return false; end if;
+  update public.telegram_tender_deliveries
+    set sent_at=case when p_sent then now() else sent_at end,
+        suppressed_at=case when not p_sent then now() else suppressed_at end
+    where tender_id=p_tender_id and digest and event_key=any(keys)
+      and sent_at is null and suppressed_at is null;
+  update public.telegram_tender_bid_digest_state
+    set next_digest_at=now()+interval '1 hour',lease_token=null,lease_until=null,claimed_keys='{}'
+    where tender_id=p_tender_id;
+  return true;
+end $$;
+revoke all on function public.telegram_tender_finish_digest(uuid,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.telegram_tender_finish_digest(uuid,uuid,boolean) to service_role;
 commit;

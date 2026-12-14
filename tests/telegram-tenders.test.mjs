@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 const source=readFileSync(new URL('../src/lib/telegramTenderFlow.ts',import.meta.url),'utf8')
-const {categoriesFromProfiles,canCreateTender,parseTenderDate,parseTenderBudget,cityMatches,tenderNotification}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'))
+const {categoriesFromProfiles,canCreateTender,parseTenderDate,parseTenderBudget,cityMatches,tenderNotification,tenderDigestNotification}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'))
 test('only clients and restaurants can initiate tender flow',()=>{
   for(const role of ['client','restaurant']) assert.equal(canCreateTender(role),true)
   for(const role of ['specialist','admin','marketer']) assert.equal(canCreateTender(role),false)
@@ -42,4 +42,25 @@ test('migration has RLS, service-only publishing, atomic batch and insert-only b
   assert.match(sql,/foreach cat in array cats loop/)
   assert.match(sql,/after insert on public\.quick_tender_bids/)
   assert.match(sql,/for update skip locked/)
+})
+
+test('digest aggregates without identity disclosure and handles Russian plural',()=>{
+  const tender={category:'DJ',location:'Alicante',event_date:'2027-01-02',budget:500,specialist_id:'secret'}
+  for(const [count,word] of [[1,'отклик'],[2,'отклика'],[11,'откликов'],[17,'откликов']]){
+    const message=tenderDigestNotification(count,tender,'https://azukita.pro','t1')
+    assert.ok(message.text.includes('ещё '+count+' '+word+'!'))
+    assert.equal(message.reply_markup.inline_keyboard[0][0].url,'https://azukita.pro/tenders/t1')
+    assert.equal(JSON.stringify(message).includes('secret'),false)
+  }
+})
+test('SQL separates first three bids from pending hourly digests and acknowledges an exact claimed batch',()=>{
+  const sql=readFileSync(new URL('../supabase/telegram-tenders.sql',import.meta.url),'utf8')
+  assert.match(sql,/bid_count=s\.bid_count\+1/)
+  assert.match(sql,/new\.id,n>3/)
+  assert.match(sql,/where not digest and sent_at is null/)
+  assert.match(sql,/next_digest_at=now\(\)\+interval '1 hour'/)
+  assert.match(sql,/lease_until=now\(\)\+interval '1 hour'/)
+  assert.match(sql,/event_key=any\(keys\)/)
+  assert.match(sql,/sent_at=case when p_sent then now\(\) else sent_at end/)
+  assert.equal((sql.match(/\$\$/g)||[]).length%2,0)
 })
