@@ -55,6 +55,7 @@ export async function ensureWebhook(origin: string) {
   // Меню команд бота (кнопка «Меню» в Telegram)
   await telegramApi('setMyCommands', {
     commands: [
+      { command: 'menu', description: 'Открыть меню' },
       { command: 'points', description: '💎 Мои баллы' },
       { command: 'stop', description: 'Отключить уведомления' },
     ],

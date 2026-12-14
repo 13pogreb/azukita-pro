@@ -421,6 +421,7 @@ export default function AdminPage() {
             <Link href="/admin/club" className="px-5 py-2.5 bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               👑 Топ и PRO
             </Link>
+            <Link href="/admin/restaurants" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 rounded-full text-xs uppercase text-amber-200">🍽 Пригласить ресторан</Link>
             <Link href="/admin/referrals" className="px-5 py-2.5 bg-zinc-900 border border-emerald-500/40 hover:border-emerald-500 rounded-full text-xs uppercase tracking-wider text-emerald-200 transition">
               🤝 Ссылки
             </Link>
@@ -743,20 +744,20 @@ export default function AdminPage() {
         {/* Клиенты */}
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 backdrop-blur-sm space-y-4">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Клиенты</h2>
+            <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Клиенты и рестораны</h2>
             <span className="text-xs px-3 py-1 bg-zinc-800 text-zinc-400 rounded-full border border-zinc-700">Всего: {clientProfiles.length}</span>
           </div>
           <p className="text-xs text-zinc-500">
             Если специалист при регистрации случайно выбрал «Клиент», нажмите «Сделать специалистом». Ему откроется анкета специалиста, и после заполнения она придёт к вам на проверку.
           </p>
           {clientProfiles.length === 0 ? (
-            <div className="text-center py-4 text-zinc-500 text-xs uppercase tracking-widest">Клиентов пока нет</div>
+            <div className="text-center py-4 text-zinc-500 text-xs uppercase tracking-widest">Клиентов и ресторанов пока нет</div>
           ) : (
             <ul className="divide-y divide-zinc-800/60">
               {clientProfiles.map((p) => (
                 <li key={p.id} className="py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                   <div>
-                    <div className="text-sm text-amber-100">{p.full_name || 'Без имени'}</div>
+                    <div className="text-sm text-amber-100">{p.full_name || 'Без имени'}{p.role === 'restaurant' && <span className="ml-2 text-xs text-emerald-300">🍽 Ресторан</span>}</div>
                     {clientEmails[p.id] && <div className="text-xs text-zinc-400">{clientEmails[p.id]}</div>}
                     {p.created_at && (
                       <div className="text-xs text-zinc-500">
@@ -765,6 +766,7 @@ export default function AdminPage() {
                     )}
                   </div>
                   <div className="flex gap-2">
+                  {p.role !== 'restaurant' && (
                   <button
                     type="button"
                     onClick={() => handleMakeSpecialist(p.id)}
@@ -772,6 +774,7 @@ export default function AdminPage() {
                   >
                     Сделать специалистом
                   </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleDeleteProfile(p.id)}
