@@ -1005,7 +1005,7 @@ function Dashboard() {
                 ? TAB_INFO[tab].title
                 : profile.role === 'marketer'
                   ? 'Кабинет: реклама и продвижение'
-                  : 'Личный кабинет клиента'}
+                  : profile.role === 'restaurant' ? 'Кабинет ресторана' : 'Личный кабинет клиента'}
             </h1>
             <p className={`text-xs text-zinc-500 mt-1 ${isSpec ? '' : 'uppercase tracking-widest'}`}>
               {isSpec
@@ -1014,6 +1014,7 @@ function Dashboard() {
                   ? 'Анкета, пакеты и заявки от специалистов'
                   : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
             </p>
+            {profile.role === 'restaurant' && <Link className="inline-block mt-3 rounded-xl bg-amber-400 px-4 py-2 text-black" href="/dashboard/restaurant">Страница ресторана и рассылки</Link>}
             {profile.role === 'client' && (
               <p className="text-xs text-zinc-500 mt-2">
                 Вы специалист и хотите разместить анкету?{' '}

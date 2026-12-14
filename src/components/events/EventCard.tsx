@@ -52,6 +52,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         )}
       </div>
       <div className="flex-1 flex flex-col p-5 space-y-2">
+        {event.restaurant_id && <span className="self-start text-xs font-medium text-amber-300">🍽 От ресторана</span>}
         {off && (
           <span className="self-start px-2.5 py-0.5 rounded-full border border-red-500/40 bg-red-500/10 text-[10px] uppercase tracking-wider text-red-300">
             {EVENT_STATUS_LABELS[event.event_status]}

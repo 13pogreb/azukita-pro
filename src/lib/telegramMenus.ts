@@ -7,7 +7,7 @@ const points = { text: '💎 Мои баллы' }
 export const ROLE_MENUS: Record<BotRole, MenuItem[][]> = {
   client: [[{ text: '⚡ Создать тендер' }, { text: '📋 Мои тендеры', path: '/tenders' }], [cabinet, points], [rooms, events], [{ text: '🎫 Билеты', path: '/tickets' }, { text: '🎉 Планер', path: '/planner' }]],
   specialist: [[{ text: '⚡ Доступные тендеры', path: '/tenders?view=feed' }], [{ text: '📥 Мои заявки', path: '/dashboard?tab=requests' }, rooms], [{ text: '👑 PRO-клуб', path: '/dashboard/pro' }, { text: '📣 Продвижение', path: '/dashboard/promotion' }], [cabinet, points]],
-  restaurant: [[{ text: '⚡ Создать тендер' }, { text: '📋 Мои тендеры', path: '/tenders' }], [{ text: '🍽 Кабинет ресторана', path: '/dashboard' }, rooms], [{ text: '📣 Продвижение', path: '/dashboard/promotion' }, events]],
+  restaurant: [[{ text: '⚡ Создать тендер' }, { text: '📋 Мои тендеры', path: '/tenders' }], [{ text: '🍽 Кабинет ресторана', path: '/dashboard/restaurant' }, rooms], [{ text: '📣 Рассылка' }, events], [{text:'📥 Мои заявки',path:'/dashboard'},{ text: '📣 Продвижение', path: '/dashboard/promotion' }]],
   admin: [[{ text: '⚙️ Админка', path: '/admin' }, { text: '📊 CRM', path: '/admin/crm' }], [{ text: '🍽 Пригласить ресторан', path: '/admin/restaurants' }, { text: '🎟 Управление афишей', path: '/admin/events' }], [{ text: '🎫 Управление билетами', path: '/admin/tickets' }, cabinet]],
   marketer: [[cabinet, { text: '📥 Мои заявки', path: '/dashboard?tab=requests' }], [points, events]],
 }

@@ -1,0 +1,11 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {stripTypeScriptTypes} from 'node:module'
+const src=readFileSync(new URL('../src/lib/restaurants.ts',import.meta.url),'utf8')
+const {ratingFor,campaignTextValid,validSlug,restaurantMediaUrl,validateRestaurant,emptyRestaurant}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(src)).toString('base64'))
+test('rating is invisible before three reviews',()=>{assert.equal(ratingFor([5,4]),null);assert.deepEqual(ratingFor([5,4,3]),{value:4,count:3})})
+test('campaign text limits and unsafe contact details',()=>{for(const x of ['','x'.repeat(501),'https://example.com','example.com','+34 612 345 678','@contact'])assert.equal(campaignTextValid(x),false,x);assert.equal(campaignTextValid('Концерт в 19:30 — ждём вас!'),true)})
+test('slug and owner-only media URLs',()=>{assert.equal(validSlug('test-restaurant'),true);assert.equal(validSlug('join'),false);assert.equal(restaurantMediaUrl('https://db.example/storage/v1/object/public/restaurant-media/owner/photo.jpg','owner','https://db.example'),true);assert.equal(restaurantMediaUrl('https://db.example/storage/v1/object/public/restaurant-media/other/photo.jpg','owner','https://db.example'),false)})
+test('capacity consistency and publish requirements',()=>{const f={...emptyRestaurant,slug:'test-rest',name:'Test',capacity_hall:50,capacity_terrace:30,capacity_total:70};assert.equal(validateRestaurant(f,'owner','https://db.example').capacity_total,70);assert.throws(()=>validateRestaurant({...f,capacity_total:100},'owner','https://db.example'));assert.throws(()=>validateRestaurant({...f,publish:true},'owner','https://db.example'))})
+test('new schema denies browser access and enforces atomic one-time claims, rolling limits and delivery acknowledgement',()=>{const sql=readFileSync(new URL('../supabase/restaurant-pages.sql',import.meta.url),'utf8');for(const invariant of ['enable row level security','revoke all on public.%I from public,anon,authenticated','unique(restaurant_id,chat_id)','s.redeemed_at is null',"interval '7 days'","interval '30 days'","status='sent'","p_outcome='sent'","skip locked"])assert.ok(sql.includes(invariant),invariant)})

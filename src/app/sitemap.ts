@@ -4,13 +4,15 @@ import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/ev
 import { AGENCY_PATH, AGENCY_PATH_EN } from '@/lib/agency'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
 import { getPublicPkProducts, getSitemapSpecialists } from '@/lib/server/publicData'
+import { restaurantSitemap } from '@/lib/server/restaurants'
 import { SITE_URL } from '@/lib/site'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [specialists, products, events] = await Promise.all([
+  const [specialists, products, events, restaurants] = await Promise.all([
     getSitemapSpecialists(),
     getPublicPkProducts(),
     getSitemapEvents(),
+    restaurantSitemap(),
   ])
 
   return [
@@ -57,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.65,
     })),
+    ...restaurants.map(r=>({url: SITE_URL+'/restaurant/'+r.slug,lastModified:new Date(r.updated_at),changeFrequency:'weekly' as const,priority:0.7})),
     ...products.map((p) => ({
       url: `${SITE_URL}/${p.kind === 'course' ? 'courses' : 'digital'}/${p.id}`,
       lastModified: new Date(p.created_at),
