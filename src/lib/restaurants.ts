@@ -59,3 +59,6 @@ export function validateRestaurant(raw:unknown,owner:string,base:string):Restaur
   if(result.publish&&(!result.city||!result.address||!result.cover_url||!result.compliment_text))throw new Error('Для публикации заполните город, адрес, обложку и комплимент')
   return result
 }
+
+// Coordinates from a pasted Google Maps URL or "lat, lng" text.
+export const mapsCoords=(v:string):[number,number]|null=>{const m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll)=(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/)||v.match(/^\s*(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*$/);if(!m)return null;const a=Number(m[1]),b=Number(m[2]);return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
