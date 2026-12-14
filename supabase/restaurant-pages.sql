@@ -58,19 +58,19 @@ create table if not exists public.restaurant_reviews (
 alter table public.events add column if not exists restaurant_id uuid references public.restaurants(id);
 grant select(restaurant_id) on public.events to anon,authenticated;
 -- Prevent ordinary event submitters from forging the restaurant badge.
-create or replace function public.restaurant_event_guard() returns trigger language plpgsql security invoker set search_path='' as $
+create or replace function public.restaurant_event_guard() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
   if current_user in ('anon','authenticated') then
     if tg_op='INSERT' and new.restaurant_id is not null then raise exception 'Restaurant association is server-only'; end if;
     if tg_op='UPDATE' and new.restaurant_id is distinct from old.restaurant_id then raise exception 'Restaurant association is server-only'; end if;
   end if;
   return new;
-end $;
-do $ begin
+end $$;
+do $$ begin
   if not exists(select 1 from pg_trigger where tgname='restaurant_event_guard' and tgrelid='public.events'::regclass) then
     create trigger restaurant_event_guard before insert or update on public.events for each row execute function public.restaurant_event_guard();
   end if;
-end $;
+end $$;
 create index if not exists events_restaurant_idx on public.events(restaurant_id,starts_at) where restaurant_id is not null;
 
 create table if not exists public.restaurant_subscriptions (
@@ -318,8 +318,7 @@ create table if not exists public.restaurant_leads (
   guests integer not null check(guests between 1 and 20000),
   event_type text not null check(event_type in ('День рождения','Свадьба','Юбилей','Корпоратив','Детский праздник','Другое')),
   client_name text not null check(char_length(client_name) between 2 and 100),
-  telegram text not null check(telegram ~ '^[A-Za-z0-9_]{5,32}
-),
+  telegram text not null check(telegram ~ '^[A-Za-z0-9_]{5,32}$'),
   status text not null default 'new' check(status in ('new','contacted','closed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -329,7 +328,7 @@ alter table public.restaurant_leads enable row level security;
 revoke all on public.restaurant_leads from public,anon,authenticated;
 grant select,insert,update on public.restaurant_leads to service_role;
 create or replace function public.restaurant_submit_lead(p_id uuid,p_slug text,p_date date,p_guests integer,p_type text,p_name text,p_telegram text)
-returns text language plpgsql security invoker set search_path='' as $
+returns text language plpgsql security invoker set search_path='' as $$
 declare r public.restaurants%rowtype;
 begin
   select * into r from public.restaurants where slug=p_slug and status='published' for update;
@@ -341,7 +340,7 @@ begin
   insert into public.restaurant_leads(id,restaurant_id,restaurant_name,event_date,guests,event_type,client_name,telegram)
     values(p_id,r.id,r.name,p_date,p_guests,p_type,trim(p_name),p_telegram);
   return 'ok';
-end $;
+end $$;
 revoke all on function public.restaurant_submit_lead(uuid,text,date,integer,text,text,text) from public,anon,authenticated;
 grant execute on function public.restaurant_submit_lead(uuid,text,date,integer,text,text,text) to service_role;
 commit;
