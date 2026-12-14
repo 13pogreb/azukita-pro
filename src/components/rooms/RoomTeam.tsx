@@ -42,12 +42,7 @@ export function RoomTeam({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [origin, setOrigin] = useState('')
   const teamReady = room.team_token !== undefined
-
-  useEffect(() => {
-    void Promise.resolve().then(() => setOrigin(window.location.origin))
-  }, [])
 
   // Поиск специалистов сайта по имени или категории
   useEffect(() => {
@@ -81,7 +76,7 @@ export function RoomTeam({
     return true
   }
 
-  const link = origin && room.team_token ? roomTeamLink(room.team_token, origin) : ''
+  const link = room.team_token ? roomTeamLink(room.team_token) : ''
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link)

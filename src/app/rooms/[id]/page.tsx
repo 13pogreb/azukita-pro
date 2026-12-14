@@ -456,11 +456,7 @@ function Timeline({ room, items }: { room: EventRoom; items: RoomItem[] }) {
 
 function InviteBlock({ room, onReset }: { room: EventRoom; onReset: () => Promise<void> }) {
   const [copied, setCopied] = useState(false)
-  const [origin, setOrigin] = useState('')
-  useEffect(() => {
-    void Promise.resolve().then(() => setOrigin(window.location.origin))
-  }, [])
-  const link = origin ? roomInviteLink(room.invite_token, origin) : ''
+  const link = roomInviteLink(room.invite_token)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link)
