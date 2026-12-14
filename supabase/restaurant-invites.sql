@@ -12,16 +12,16 @@ create table if not exists public.restaurant_invites (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   restaurant_name text not null check (char_length(btrim(restaurant_name)) between 1 and 120),
-  created_by uuid not null references auth.users(id),
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
   claimed_chat_id bigint,
   claim_hash text unique check (claim_hash ~ '^[0-9a-f]{64}$'),
   claim_expires_at timestamptz,
-  redeemed_by uuid references auth.users(id),
+  redeemed_by uuid references auth.users(id) on delete set null,
   redeemed_at timestamptz,
   check (expires_at > created_at),
-  check ((redeemed_at is null) = (redeemed_by is null))
+  check (redeemed_by is null or redeemed_at is not null)
 );
 alter table public.restaurant_invites enable row level security;
 -- Default deny: neither guests nor users (including admin browser sessions) can read token hashes.
