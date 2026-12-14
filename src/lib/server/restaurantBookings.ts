@@ -1,7 +1,7 @@
 import { adminDb,userDb,telegramApi } from '@/lib/server/telegram'
 import { contactVisible } from '@/lib/restaurantBookings'
 import { campaignTextValid } from '@/lib/restaurants'
-import { madridToday } from '@/lib/restaurantLeads'
+import { madridToday,hideRestaurantContacts } from '@/lib/restaurantLeads'
 import { SITE_URL } from '@/lib/site'
 type Db=ReturnType<typeof adminDb>
 export async function bookingContext(){
@@ -20,11 +20,11 @@ export async function dispatchBookingNotifications(db:Db,limit=15){
    const {data:link}=await db.from('telegram_links').select('chat_id').eq('user_id',j.user_id).maybeSingle()
    const {data:p}=await db.from('profiles').select('is_active').eq('id',j.user_id).maybeSingle()
    if(!link||!p?.is_active)throw Error('inactive')
-   let text='',path='/dashboard/restaurant'
+   let text='',path='/dashboard/restaurant#restaurant-bookings'
    if(j.kind==='venue_new'){
     const {data:t}=await db.from('venue_tenders').select('city,event_date,guests,budget_per_guest,event_type,status').eq('id',j.entity_id).maybeSingle()
     const {data:r}=await db.from('restaurants').select('city,capacity_total,status').eq('owner_id',j.user_id).maybeSingle()
-    if(t&&r&&t.status==='open'&&r.status==='published'&&r.city.trim().toLowerCase()===t.city.trim().toLowerCase()&&r.capacity_total>=t.guests){text='Новый запрос на зал: '+t.event_type+' · '+t.city+'\n'+t.event_date+' · '+t.guests+' гостей · бюджет '+t.budget_per_guest+' €/гость';path='/dashboard/restaurant#venue-tenders'}
+    if(t&&r&&t.status==='open'&&t.event_date>=madridToday()&&r.status==='published'&&r.city.trim().toLowerCase()===t.city.trim().toLowerCase()&&r.capacity_total>=t.guests){text='Новый запрос на зал: '+t.event_type+' · '+t.city+'\n'+t.event_date+' · '+t.guests+' гостей · бюджет '+t.budget_per_guest+' €/гость';path='/dashboard/restaurant#venue-tenders'}
    }else{
     const {data:b}=await db.from('restaurant_bookings').select('restaurant_id,client_id,event_date,event_time,guests,event_type,status').eq('id',j.entity_id).maybeSingle()
     if(b){const {data:r}=await db.from('restaurants').select('name,owner_id').eq('id',b.restaurant_id).maybeSingle()
@@ -62,7 +62,7 @@ export async function clientBookingData(db:Db,userId:string){
  const bs=b.data||[],ts=t.data||[],ids=Array.from(new Set(bs.map(x=>x.restaurant_id)))
  const [restaurants,bids,agreements,requests,attached]=await Promise.all([
   ids.length?db.from('restaurants').select('id,name').in('id',ids):Promise.resolve({data:[],error:null}),
-  ts.length?db.from('venue_tender_bids').select('id,tender_id,restaurant_id,price_per_guest,package_position,comment').in('tender_id',ts.map(x=>x.id)):Promise.resolve({data:[],error:null}),
+  ts.length?db.from('venue_tender_bids').select('id,tender_id,restaurant_id,price_per_guest,package_position,package_name,comment').in('tender_id',ts.map(x=>x.id)):Promise.resolve({data:[],error:null}),
   db.from('request_agreements').select('request_id,specialist_id').eq('client_id',userId).not('client_signed_at','is',null).not('specialist_signed_at','is',null),
   db.from('requests').select('id,event_date,specialist_id').eq('client_id',userId).eq('status','completed'),
   bs.length?db.from('restaurant_booking_agreements').select('booking_id,request_id').in('booking_id',bs.map(x=>x.id)):Promise.resolve({data:[],error:null})
@@ -71,5 +71,11 @@ export async function clientBookingData(db:Db,userId:string){
  const signed=new Set((agreements.data||[]).map(x=>x.request_id)),specIds=Array.from(new Set((requests.data||[]).filter(q=>signed.has(q.id)).map(q=>q.specialist_id)))
  const {data:specs}=specIds.length?await db.from('profiles').select('id,full_name').in('id',specIds):{data:[]}
  const names=new Map((restaurants.data||[]).map(x=>[x.id,x.name]))
- return {linked:Boolean(links.data),bookings:bs.map(x=>({...x,restaurant_name:names.get(x.restaurant_id)||'Ресторан',reviewed:(reviews.data||[]).some(y=>y.booking_id===x.id),agreements:(requests.data||[]).filter(q=>String(q.event_date)===x.event_date&&signed.has(q.id)).map(q=>({id:q.id,name:(specs||[]).find(s=>s.id===q.specialist_id)?.full_name||'Специалист',linked:(attached.data||[]).some(a=>a.booking_id===x.id&&a.request_id===q.id)}))})),tenders:ts.map(tender=>({...tender,bids:(bids.data||[]).filter(v=>v.tender_id===tender.id).map(v=>({id:v.id,price_per_guest:v.price_per_guest,package_name:v.package_position?'Пакет '+v.package_position:null,comment:!v.comment||campaignTextValid(v.comment)?v.comment:'',...(tender.status==='selected'&&bs.some(b=>b.tender_id===tender.id&&b.bid_id===v.id)?{restaurant_name:names.get(v.restaurant_id)}:{})}))}))}
+ const bidRestaurantIds=Array.from(new Set((bids.data||[]).map(v=>v.restaurant_id)))
+ const {data:bidOwners,error:ownerError}=bidRestaurantIds.length?await db.from('restaurants').select('id,name').in('id',bidRestaurantIds):{data:[],error:null}
+ if(ownerError)throw Error('Не удалось загрузить предложения')
+ const ownerNames=new Map((bidOwners||[]).map(x=>[x.id,String(x.name).toLowerCase()]))
+ const anonymousPackage=(v:{restaurant_id:string;package_name:string|null;package_position:number|null})=>{if(!v.package_position)return null;const label=hideRestaurantContacts(v.package_name),owner=ownerNames.get(v.restaurant_id);return label&&campaignTextValid(label)&&owner&&!label.toLowerCase().includes(owner)?label:'Пакет '+v.package_position}
+ const anonymousComment=(v:{restaurant_id:string;comment:string})=>{const owner=ownerNames.get(v.restaurant_id);return v.comment&&campaignTextValid(v.comment)&&owner&&!v.comment.toLowerCase().includes(owner)?v.comment:''}
+ return {linked:Boolean(links.data),bookings:bs.map(x=>({...x,restaurant_name:names.get(x.restaurant_id)||'Ресторан',reviewed:(reviews.data||[]).some(y=>y.booking_id===x.id),agreements:(requests.data||[]).filter(q=>String(q.event_date)===x.event_date&&signed.has(q.id)).map(q=>({id:q.id,name:(specs||[]).find(s=>s.id===q.specialist_id)?.full_name||'Специалист',linked:(attached.data||[]).some(a=>a.booking_id===x.id&&a.request_id===q.id)}))})),tenders:ts.map(tender=>({...tender,bids:(bids.data||[]).filter(v=>v.tender_id===tender.id).map(v=>({id:v.id,price_per_guest:v.price_per_guest,package_name:anonymousPackage(v),comment:anonymousComment(v),...(tender.status==='selected'&&bs.some(b=>b.tender_id===tender.id&&b.bid_id===v.id)?{restaurant_name:names.get(v.restaurant_id)}:{})}))}))}
 }
