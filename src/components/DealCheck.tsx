@@ -5,11 +5,13 @@
 import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { parseAmount } from '@/lib/loyalty'
+import { isClosedRequestStatus } from '@/lib/requestStatus'
 
 export type DealCheckRequest = {
   id: string
   specialist_id: string
   event_date: string | null
+  status: string | null
   offered_price?: string | null
   budget?: string | null
   deal_amount?: number | null
@@ -79,6 +81,7 @@ function DealCheckItem({
   clientName: string
   onDone: () => void
 }) {
+  const closed = isClosedRequestStatus(r.status)
   const [happened, setHappened] = useState<boolean | null>(null)
   const guess = r.deal_amount ?? parseAmount(r.offered_price) ?? parseAmount(r.budget)
   const [amount, setAmount] = useState(guess != null ? String(guess) : '')
@@ -93,7 +96,7 @@ function DealCheckItem({
     setBusy(true)
     setError('')
     const supabase = getSupabase()
-    const sum = didHappen ? parseAmount(amount) : null
+    const sum = didHappen && !closed ? parseAmount(amount) : null
     const { error: e1 } = await supabase.rpc('confirm_deal', {
       p_request: r.id,
       p_happened: didHappen,
@@ -104,7 +107,7 @@ function DealCheckItem({
       setError('Не получилось сохранить. Попробуйте ещё раз.')
       return
     }
-    if (didHappen && rating > 0) {
+    if (didHappen && !closed && rating > 0) {
       const { data: auth } = await supabase.auth.getUser()
       const { error: e2 } = await supabase.from('reviews').insert([
         {
@@ -131,21 +134,25 @@ function DealCheckItem({
   return (
     <div className="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-4 md:p-5 space-y-4">
       <p className="text-sm text-zinc-200">
-        Мероприятие {date && <span className="text-amber-200">{date}</span>} с{' '}
+        {closed ? (
+          <>Мероприятие всё-таки состоялось с этим специалистом?<br /></>
+        ) : 'Мероприятие '}
+        {date && <span className="text-amber-200">{date}</span>}{' '}{!closed && 'с '}
         <a href={`/specialist/${r.specialist_id}`} className="text-amber-300 hover:underline">
           {specialistName}
         </a>{' '}
-        состоялось?
+        {!closed && 'состоялось?'}
       </p>
 
-      {happened === null && (
+      {(closed || happened === null) && (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setHappened(true)}
+            disabled={busy}
+            onClick={() => closed ? void send(true) : setHappened(true)}
             className="px-5 py-2.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold uppercase tracking-wider hover:bg-amber-400 transition"
           >
-            Да, состоялось
+            {closed ? 'Да' : 'Да, состоялось'}
           </button>
           <button
             type="button"
@@ -153,12 +160,12 @@ function DealCheckItem({
             onClick={() => send(false)}
             className="px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs uppercase tracking-wider hover:bg-zinc-800 transition"
           >
-            Нет, не работали
+            {closed ? 'Нет' : 'Нет, не работали'}
           </button>
         </div>
       )}
 
-      {happened && (
+      {!closed && happened && (
         <div className="space-y-3">
           <label className="block text-xs text-zinc-400 space-y-1">
             <span>Какую итоговую сумму выставил специалист, €?</span>

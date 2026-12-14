@@ -9,6 +9,7 @@ import {
   OPEN_STATUSES,
   IN_WORK_STATUSES,
   CLOSED_STATUSES,
+  isPossibleCommissionBypass,
   statusLabel,
 } from '@/lib/requestStatus'
 
@@ -33,7 +34,7 @@ interface CrmRequest {
   deal_amount?: number | null // сумму указывает специалист при «Выполнена»
   loyalty_discount?: number | string | null // скидка баллами программы лояльности, €
   own_client?: boolean // клиент пришёл по реферальной ссылке этого специалиста: комиссия 0%
-  client_check?: { happened: boolean; amount: number | null; created_at: string } | null // ответ клиента после мероприятия
+  client_check?: { happened: boolean; amount: number | null; created_at: string; status_at_answer: string | null } | null // ответ клиента после мероприятия
 }
 
 interface CrmData {
@@ -107,8 +108,9 @@ function problemsOf(r: CrmRequest, crm: CrmData | undefined, now: number): strin
   // Ответ клиента после мероприятия против того, что отметил специалист
   const cc = r.client_check
   if (cc?.happened) {
-    if (CLOSED_STATUSES.includes(s)) {
-      out.push(`Клиент подтвердил, что мероприятие состоялось, а заявка «${statusLabel(s)}»`)
+    if (isPossibleCommissionBypass(cc.happened, s, cc.status_at_answer)) {
+      const closedStatus = CLOSED_STATUSES.includes(s) ? s : cc.status_at_answer
+      out.push(`Возможный обход комиссии: клиент подтвердил, что мероприятие состоялось, а заявка «${statusLabel(closedStatus)}»`)
     } else if (s !== 'completed') {
       out.push('Клиент подтвердил мероприятие, а специалист не отметил «Выполнена»')
     }
@@ -201,7 +203,7 @@ export default function CrmPage() {
         // Свои клиенты специалистов (supabase/referrals.sql); если SQL не запущен — пусто
         supabase.from('referrals').select('client_id, specialist_id'),
         // Ответы клиентов после мероприятия (supabase/deal-confirmations.sql)
-        supabase.from('deal_confirmations').select('request_id, happened, amount, created_at'),
+        supabase.from('deal_confirmations').select('request_id, happened, amount, created_at, status_at_answer'),
       ])
 
       setNow(Date.now())
@@ -209,8 +211,8 @@ export default function CrmPage() {
         ((refRes.data || []) as { client_id: string; specialist_id: string }[]).map((x) => pairKey(x.client_id, x.specialist_id))
       )
       const checks: Record<string, NonNullable<CrmRequest['client_check']>> = {}
-      ;((checkRes.data || []) as { request_id: string; happened: boolean; amount: number | null; created_at: string }[]).forEach(
-        (c) => (checks[c.request_id] = { happened: c.happened, amount: c.amount != null ? Number(c.amount) : null, created_at: c.created_at })
+      ;((checkRes.data || []) as { request_id: string; happened: boolean; amount: number | null; created_at: string; status_at_answer: string | null }[]).forEach(
+        (c) => (checks[c.request_id] = { happened: c.happened, amount: c.amount != null ? Number(c.amount) : null, created_at: c.created_at, status_at_answer: c.status_at_answer })
       )
       setRequests(
         ((reqRes.data || []) as CrmRequest[]).map((r) => ({

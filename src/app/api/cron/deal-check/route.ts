@@ -1,6 +1,9 @@
 import { connection, type NextRequest } from 'next/server'
-import { adminDb, telegramApi, telegramConfigured } from '@/lib/server/telegram'
+import { adminDb, ensureWebhook, telegramApi, telegramConfigured } from '@/lib/server/telegram'
 import { cleanupRoomImages, sendRoomReminders } from '@/lib/server/roomReminders'
+import { DEAL_CHECK_STATUSES, isClosedRequestStatus } from '@/lib/requestStatus'
+import { closedDealButtons } from '@/lib/dealCheckPolicy'
+import { SITE_URL } from '@/lib/site'
 
 // Раз в день (Vercel Cron, см. vercel.json): клиентам, у которых вчера или раньше прошло мероприятие,
 // бот присылает вопрос «Мероприятие состоялось?» со ссылкой в кабинет. Каждому заказу — один раз.
@@ -33,7 +36,8 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
 
   const { data: reqs, error } = await db
     .from('requests')
-    .select('id, client_id, specialist_id, event_date, kind')
+    .select('id, client_id, specialist_id, event_date, kind, status')
+    .in('status', DEAL_CHECK_STATUSES)
     .gte('event_date', from)
     .lt('event_date', today)
     .not('client_id', 'is', null)
@@ -51,33 +55,63 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
   // Таблиц ещё нет — SQL не запущен
   if (sentRes.error || answeredRes.error) return { sent: 0, reason: 'sql_missing' }
   const skip = new Set([...(sentRes.data || []), ...(answeredRes.data || [])].map((x) => x.request_id as string))
-  const todo = list.filter((r) => !skip.has(r.id)).slice(0, LIMIT)
+  const outstanding = list.filter((r) => !skip.has(r.id))
+  if (outstanding.length === 0) return { sent: 0 }
+
+  // Unlinked clients must not consume the daily send limit on every retry.
+  const clientIds = [...new Set(outstanding.map((r) => r.client_id as string))]
+  const chats = new Map<string, number>()
+  for (let offset = 0; offset < clientIds.length; offset += 100) {
+    const { data, error } = await db.from('telegram_links').select('user_id, chat_id')
+      .in('user_id', clientIds.slice(offset, offset + 100))
+    if (error) return { sent: 0, reason: 'db_error', error: true }
+    for (const link of data || []) chats.set(link.user_id as string, link.chat_id)
+  }
+  const todo = outstanding.filter((r) => chats.has(r.client_id as string)).slice(0, LIMIT)
   if (todo.length === 0) return { sent: 0 }
-
-  const clientIds = [...new Set(todo.map((r) => r.client_id as string))]
   const specialistIds = [...new Set(todo.map((r) => r.specialist_id as string))]
-  const [linksRes, namesRes] = await Promise.all([
-    db.from('telegram_links').select('user_id, chat_id').in('user_id', clientIds),
-    db.from('profiles').select('id, full_name').in('id', specialistIds),
-  ])
-  const chats = new Map((linksRes.data || []).map((l) => [l.user_id as string, l.chat_id]))
-  const names = new Map((namesRes.data || []).map((p) => [p.id as string, (p.full_name as string | null) || 'специалист']))
+  const { data: profiles, error: namesError } = await db.from('profiles').select('id, full_name').in('id', specialistIds)
+  if (namesError) return { sent: 0, reason: 'db_error', error: true }
+  const names = new Map((profiles || []).map((p) => [p.id as string, (p.full_name as string | null) || 'специалист']))
 
+  // Existing bot installations were subscribed only to message updates. Enable callbacks
+  // before the first closed-order question; do not send unusable buttons if registration fails.
+  let callbackSetupFailed = false
+  if (todo.some((r) => isClosedRequestStatus(r.status))) {
+    try {
+      if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
+        throw new Error('Callback registration is restricted to production')
+      }
+      await ensureWebhook(SITE_URL)
+    } catch (e) {
+      console.error('deal check webhook registration failed', e)
+      callbackSetupFailed = true
+    }
+  }
   let sent = 0
+  let recordErrors = 0
   for (const r of todo) {
     const chatId = chats.get(r.client_id as string)
+    const closed = isClosedRequestStatus(r.status)
+    if (closed && callbackSetupFailed) continue
     if (chatId) {
       const date = new Date(r.event_date + 'T12:00:00').toLocaleDateString('ru-RU')
       try {
         await telegramApi('sendMessage', {
           chat_id: chatId,
-          text:
-            `🎉 Как прошло мероприятие ${date} с ${names.get(r.specialist_id as string) || 'специалистом'}?\n\n` +
-            'Подтвердите в кабинете, что всё состоялось, укажите итоговую сумму и оставьте отзыв. Это займёт минуту ' +
-            'и помогает нам держать в каталоге только честных специалистов.',
-          reply_markup: { inline_keyboard: [[{ text: 'Ответить', url: `${origin}/dashboard` }]] },
+          text: closed
+            ? `Мероприятие всё-таки состоялось с этим специалистом?\n\n📅 ${date}\n👤 ${names.get(r.specialist_id as string) || 'специалист'}`
+            : `🎉 Как прошло мероприятие ${date} с ${names.get(r.specialist_id as string) || 'специалистом'}?\n\n` +
+              'Подтвердите в кабинете, что всё состоялось, укажите итоговую сумму и оставьте отзыв. Это займёт минуту ' +
+              'и помогает нам держать в каталоге только честных специалистов.',
+          reply_markup: closed ? closedDealButtons(r.id) : { inline_keyboard: [[{ text: 'Ответить', url: `${origin}/dashboard` }]] },
         })
         sent++
+        const { error: recordError } = await db.from('deal_check_sent').upsert({ request_id: r.id })
+        if (recordError) {
+          recordErrors++
+          console.error('deal check delivery recorded unsuccessfully', recordError)
+        }
       } catch (e) {
         const text = String(e)
         if (text.includes('blocked') || text.includes('chat not found') || text.includes('deactivated')) {
@@ -85,8 +119,7 @@ async function dealCheck(db: ReturnType<typeof adminDb>, origin: string) {
         }
       }
     }
-    // Отмечаем и тех, у кого нет Telegram: они увидят вопрос в кабинете
-    await db.from('deal_check_sent').upsert({ request_id: r.id })
+    // No Telegram or unsuccessful send: do not mark as sent; retry on a subsequent cron run.
   }
-  return { sent, checked: todo.length }
+  return { sent, checked: todo.length, recordErrors, callbackSetupFailed }
 }

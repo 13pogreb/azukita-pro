@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { uploadImage, toBrowserFriendly } from '@/lib/uploadImage'
 import AvatarCropper from '@/components/AvatarCropper'
 import { SPECIALIST_CATEGORIES, isAzukitaProfile, parseCategories, joinCategories, stripHiddenCategories } from '@/lib/categories'
-import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES } from '@/lib/requestStatus'
+import { statusLabel as requestStatusLabel, OPEN_STATUSES, CLOSED_STATUSES, isDealCheckStatus } from '@/lib/requestStatus'
 import { LoyaltySettings, MyPoints, RequestPoints } from '@/components/Loyalty'
 import ReferralCard from '@/components/ReferralCard'
 import DealCheck from '@/components/DealCheck'
@@ -166,8 +166,6 @@ function Dashboard() {
   const [specialistNames, setSpecialistNames] = useState<Record<string, string>>({})
   // Клиенты, пришедшие по моей реферальной ссылке (без комиссии)
   const [ownClients, setOwnClients] = useState<Set<string>>(new Set())
-  // Мои заявки (как клиента), у которых дата мероприятия прошла за последние 60 дней: спросим, состоялось ли
-  const [dealCandidates, setDealCandidates] = useState<RequestItem[]>([])
   // Соглашения по заявкам (request_id → подписал ли клиент) и включено ли соглашение у меня как специалиста
   const [agreements, setAgreements] = useState<Record<string, { clientSigned: boolean }>>({})
   // Комнаты праздника по заявкам: id заявки → id комнаты (supabase/event-rooms.sql)
@@ -297,21 +295,7 @@ function Dashboard() {
         .order('created_at', { ascending: false })
       const list = (res.data || []) as RequestItem[]
       setRequests(list)
-      {
-        const today = new Date().toISOString().slice(0, 10)
-        const from = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-        setDealCandidates(
-          list.filter(
-            (r) =>
-              r.client_id === user.id &&
-              r.specialist_id !== user.id &&
-              r.kind !== 'marketing' &&
-              r.event_date &&
-              r.event_date < today &&
-              r.event_date >= from
-          )
-        )
-      }
+
 
       const priceMap: Record<string, string> = {}
       list.forEach((item) => {
@@ -963,6 +947,12 @@ function Dashboard() {
 
   // Короткая сводка наверху: что ждёт действий
   const today = new Date().toISOString().slice(0, 10)
+  // Derive candidates from current request state, so an updated/cancelled request disappears immediately.
+  const dealFrom = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const dealCandidates = requests.filter((r) =>
+    r.client_id === userId && r.specialist_id !== userId && r.kind !== 'marketing' &&
+    isDealCheckStatus(r.status) && r.event_date && r.event_date < today && r.event_date >= dealFrom
+  )
   const summary = isSpec
     ? [
         {

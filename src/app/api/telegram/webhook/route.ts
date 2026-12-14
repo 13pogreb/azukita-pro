@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { adminDb, telegramApi, telegramConfigured, webhookSecret } from '@/lib/server/telegram'
 import { MAIN_KEYBOARD, isPointsCommand, pointsMessage } from '@/lib/server/loyaltyBot'
 import { deliverTicketsToTelegram } from '@/lib/server/tickets'
+import { handleDealCheckCallback } from '@/lib/server/dealCheckCallback'
 
 const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
 
@@ -28,6 +29,10 @@ export async function POST(request: NextRequest) {
   }
 
   const update = await request.json().catch(() => null)
+  if (update?.callback_query) {
+    await handleDealCheckCallback(update.callback_query)
+    return Response.json({ ok: true })
+  }
   const message = update?.message
   const chatId: number | undefined = message?.chat?.id
   const text: string = (message?.text || '').trim()

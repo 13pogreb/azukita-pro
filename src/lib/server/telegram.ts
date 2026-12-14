@@ -50,7 +50,7 @@ export async function ensureWebhook(origin: string) {
   await telegramApi('setWebhook', {
     url: `${origin}/api/telegram/webhook`,
     secret_token: webhookSecret(),
-    allowed_updates: ['message'],
+    allowed_updates: ['message', 'callback_query'],
   })
   // Меню команд бота (кнопка «Меню» в Telegram)
   await telegramApi('setMyCommands', {
