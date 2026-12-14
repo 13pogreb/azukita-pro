@@ -1,0 +1,11 @@
+# Restaurant pages (PR A)
+Do not run SQL against production until explicitly approved. First review and verify the preview, then execute supabase/restaurant-pages.sql in Supabase SQL Editor. Merge PR A manually; after production READY, run supabase/restaurant-cron.sql. It uses existing Vault CRON_SECRET. The job runs hourly at minute 5. No Stripe charge.
+ 
+- Restaurant dashboard /dashboard/restaurant. Save draft, publish, check public /restaurant/[slug]. Cover and up to 5 compressed gallery photos, 3 packages, 30 approved specialists, capacity by area + total, map link, restaurant events. Public images are public even if unpublished (only upload publishing material).
+- Admin /admin/restaurants: invitations retained; page hide/show, tariff, campaign moderation, reports. Existing admin events page can hide events.
+- Telegram /start sub_[slug] subscribes without a site login; unsubscribe/reactivate does not reset one-time code. Verify and redeem in restaurant cabinet. QR downloads an A5-proportioned PNG; print on A5.
+- Campaigns: 500 characters, one optional Telegram photo, choose restaurant page or own published event. Rejected/failed don't count; free 30 days, plus 7 days, first two successfully delivered campaigns require approval. Cron sends via leased deliveries; retry on failures (Telegram does not provide strict exactly-once delivery after network ambiguity).
+- PR B: bookings, venue tenders and verified past-order specialists/reviews. PR A doesn't create bookings or show fabricated ratings. Rating hidden below 3 published reviews. Celebration button opens a short lead form; the lead appears in /admin/crm → Лиды ресторанов. No restaurant phone, external contact links or fictitious specialist request.
+- Verify using a test restaurant and test Telegram users. Confirm publish / hide, tag on afisha, duplicate subscription and redemption, rejection and approval, limit, unsubscribe/report, and test cron via authorized request.
+
+Preview only: /restaurant/azukita-demo-restaurant and /restaurant-preview/cabinet. Synthetic data, no production database writes. Demo form simulates successful submission. Example photos: Unsplash Luc Sauvage, Tatyana Rubleva, Tommaso Ubezio, Martin Baron and Diego Arenas de Rodrigo. Production never serves the demo fixture. Check CRM status update and Telegram link after approved deployment.

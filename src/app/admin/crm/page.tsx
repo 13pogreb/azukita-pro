@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import RestaurantLeads from '@/components/admin/RestaurantLeads'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 import { pairKey } from '@/lib/referrals'
@@ -54,7 +55,7 @@ interface Person {
 }
 
 type Stage = 'new' | 'work' | 'done' | 'paid' | 'closed'
-type Tab = 'dashboard' | 'board' | 'table'
+type Tab = 'dashboard' | 'board' | 'table' | 'restaurant-leads'
 
 const ADMIN_EMAIL = '13.pogrebnyak@gmail.com'
 const DEFAULT_PERCENT = 10
@@ -425,6 +426,7 @@ export default function CrmPage() {
               ['dashboard', 'Дашборд'],
               ['board', 'Колонки'],
               ['table', 'Таблица'],
+              ['restaurant-leads', 'Лиды ресторанов'],
             ] as [Tab, string][]
           ).map(([id, title]) => (
             <button
@@ -442,7 +444,7 @@ export default function CrmPage() {
           ))}
         </div>
 
-        {tab === 'dashboard' ? (
+        {tab === 'restaurant-leads' ? <RestaurantLeads /> : tab === 'dashboard' ? (
           <Dashboard
             stats={stats}
             specialistName={specialistName}

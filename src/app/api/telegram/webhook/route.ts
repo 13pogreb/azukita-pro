@@ -8,6 +8,7 @@ import { SITE_URL } from '@/lib/site'
 import { deliverTicketsToTelegram } from '@/lib/server/tickets'
 import { handleDealCheckCallback } from '@/lib/server/dealCheckCallback'
 
+import { handleRestaurantSubscription,handleRestaurantCallback,handleRestaurantCampaignMessage } from '@/lib/server/restaurantBot'
 import { handleTelegramTender } from '@/lib/server/telegramTenderBot'
 
 const TOKEN_TTL_MS = 60 * 60 * 1000 // ссылка для привязки действует 1 час
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
 
   const update = await request.json().catch(() => null)
   if (update?.callback_query) {
+    if (await handleRestaurantCallback(update.callback_query,reply)) return Response.json({ ok: true })
     await handleDealCheckCallback(update.callback_query)
     return Response.json({ ok: true })
   }
@@ -77,6 +79,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Restaurant invitation: the original token never goes to the website; only a private short-lived claim does.
+    if (token.startsWith('sub_')) {
+      await handleRestaurantSubscription(db,chatId,token.slice(4),reply)
+      return Response.json({ok:true})
+    }
     if (token.startsWith('r_')) {
       try {
         const url = await claimRestaurantInvite(token.slice(2), chatId)
@@ -127,6 +133,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (text.startsWith('/stop')) {
+    await db.from('restaurant_subscriptions').update({active:false,unsubscribed_at:new Date().toISOString()}).eq('chat_id',chatId).eq('active',true)
     await db.from('telegram_links').delete().eq('chat_id', chatId)
     await reply(chatId, 'Уведомления отключены. Включить их снова можно в личном кабинете на сайте.', {
       remove_keyboard: true,
@@ -143,6 +150,9 @@ export async function POST(request: NextRequest) {
   if (!role) {
     await reply(chatId, 'Ваш аккаунт недоступен. Обратитесь в поддержку.', { remove_keyboard: true })
     return Response.json({ ok: true })
+  }
+  if (role==='restaurant' && Number.isSafeInteger(update.update_id)) {
+    try { if(await handleRestaurantCampaignMessage(db,userId,chatId,message,update.update_id,reply)) return Response.json({ok:true}) } catch(e) { console.error('restaurant bot',e instanceof Error?e.message:'error'); if(text==='📣 Рассылка') {await reply(chatId,'Рассылки временно недоступны.');return Response.json({ok:true})} }
   }
   if (Number.isSafeInteger(update.update_id)) {
     try {
