@@ -7,6 +7,7 @@ import { createBrowserClient } from '@/lib/supabaseBrowser'
 const STORAGE = 'azukita_restaurant_claim'
 const ERRORS: Record<string,string> = {
   invalid: 'Ссылка недействительна или истекла. Откройте приглашение снова в Telegram.',
+  separate_account_required: 'Зарегистрируйте для ресторана отдельный аккаунт',
   account_not_eligible: 'Роль ресторана доступна только активному аккаунту клиента. Войдите в подходящий аккаунт.',
   onboarding_required: 'Завершите регистрацию и выберите роль клиента.',
   telegram_conflict: 'Telegram уже связан с другим аккаунтом или этот аккаунт связан с другим Telegram. Обратитесь к администратору.',
@@ -15,6 +16,7 @@ const ERRORS: Record<string,string> = {
 export default function RestaurantJoinPage() {
   const [claim, setClaim] = useState('')
   const [email, setEmail] = useState('')
+  const [accountError, setAccountError] = useState('')
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -27,8 +29,19 @@ export default function RestaurantJoinPage() {
         window.history.replaceState(null, '', window.location.pathname)
       }
       setClaim(sessionStorage.getItem(STORAGE) || '')
-      const { data: { user } } = await createBrowserClient().auth.getUser()
+      const db = createBrowserClient()
+      const { data: { user } } = await db.auth.getUser()
       setEmail(user?.email || '')
+      if (user) {
+        const { data: profile } = await db.from('profiles').select('role, is_admin, is_active').eq('id', user.id).maybeSingle()
+        if (profile && (profile.role !== 'client' || profile.is_admin === true)) {
+          setAccountError(profile.role === 'restaurant' && profile.is_admin !== true
+            ? 'Этот аккаунт уже имеет роль ресторана. Зарегистрируйте для ресторана отдельный аккаунт.'
+            : ERRORS.separate_account_required)
+        } else if (profile && profile.is_active !== true) {
+          setAccountError(ERRORS.account_not_eligible)
+        }
+      }
       setReady(true)
     }
     void run()
@@ -54,6 +67,10 @@ export default function RestaurantJoinPage() {
         <p className="text-sm text-zinc-300">Войдите в аккаунт или зарегистрируйтесь как клиент. После подтверждения он получит роль ресторана.</p>
         <Link className="block rounded-xl bg-amber-400 text-zinc-950 p-3 text-center" href="/auth?next=%2Frestaurant%2Fjoin">Войти</Link>
         <Link className="block text-center text-amber-300" href="/auth?mode=signup&role=client&next=%2Frestaurant%2Fjoin">Зарегистрироваться</Link>
+      </> : accountError ? <>
+        <p role="alert" className="text-red-300">{accountError}</p>
+        <p className="text-sm text-zinc-400">Выйдите из текущего аккаунта, затем зарегистрируйтесь как клиент или войдите в отдельный аккаунт ресторана.</p>
+        <Link href="/dashboard" className="text-sm text-amber-300">Перейти в кабинет</Link>
       </> : <>
         <p className="text-zinc-300">Подключить Telegram к аккаунту <strong>{email}</strong> и назначить ему роль ресторана?</p>
         <button disabled={busy} onClick={() => void redeem()} className="w-full rounded-xl bg-amber-400 text-zinc-950 p-3 disabled:opacity-50">{busy ? 'Подключение…' : 'Подтвердить'}</button>

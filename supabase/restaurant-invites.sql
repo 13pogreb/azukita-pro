@@ -1,6 +1,7 @@
 -- REVIEW BEFORE RUNNING. No user/account records are deleted.
 -- Prerequisites: existing profiles, telegram_links, is_current_user_admin(), oauth_onboarding.
--- Apply in a test project first; production only after explicit approval.
+-- Run only after reviewing and approving the migration. Installation changes schema/permissions only.
+-- INSERT/UPDATE statements inside function bodies run only when the server later invokes the functions.
 begin;
 
 -- Keep all existing account roles and add restaurant. Current production role is text.
@@ -85,9 +86,11 @@ begin
 
   select * into account from public.profiles where id = p_user_id for update;
   -- Only active non-admin client accounts can convert; do not silently replace specialist/marketer/admin roles.
-  if not found or account.role is distinct from 'client' or account.is_admin is true or account.is_active is not true then
-    return 'account_not_eligible';
+  if not found then return 'account_not_eligible'; end if;
+  if account.role is distinct from 'client' or account.is_admin is true then
+    return 'separate_account_required';
   end if;
+  if account.is_active is not true then return 'account_not_eligible'; end if;
   if exists (select 1 from public.oauth_onboarding where user_id = p_user_id) then
     return 'onboarding_required';
   end if;
