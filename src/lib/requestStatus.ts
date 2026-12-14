@@ -16,6 +16,11 @@ export const OPEN_STATUSES = ['new', 'review', 'pending']
 export const IN_WORK_STATUSES = ['accepted', 'awaiting_payment', 'paid']
 export const CLOSED_STATUSES = ['cancelled', 'rejected']
 
+// Orders accepted by the specialist or subsequently advanced through payment/completion.
+export const CONFIRMED_REQUEST_STATUSES = [...IN_WORK_STATUSES, 'completed']
+export const isConfirmedRequestStatus = (status: string | null | undefined) =>
+  typeof status === 'string' && CONFIRMED_REQUEST_STATUSES.includes(status)
+
 export function statusLabel(status: string | null | undefined) {
   return REQUEST_STATUS_LABELS[status || 'new'] || status || 'Новая'
 }
