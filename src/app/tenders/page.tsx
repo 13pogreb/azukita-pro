@@ -353,6 +353,7 @@ export default function TendersPage() {
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
             <h1 className="text-4xl font-light tracking-wide text-amber-100">⚡ Быстрый тендер</h1>
+          <Link href="/venue-tenders" className="inline-block text-amber-300 underline mt-2">Тендеры на зал и мои брони ресторанов</Link>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Ваш бюджет — предложения от свободных специалистов
             </p>

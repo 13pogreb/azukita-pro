@@ -1,3 +1,4 @@
+import type { BookingPanelData } from '@/components/restaurant/BookingPanels'
 import type { PublicEvent } from '@/lib/events'
 import type { RestaurantForm } from '@/lib/restaurants'
 export const DEMO_SLUG='azukita-demo-restaurant'
@@ -21,8 +22,13 @@ function demoEvents(){
  return [{id:'demo-jazz',slug:'demo-jazz',title:'Jazz & Wine — вечер живой музыки',starts_at:date(8),image_url:night},{id:'demo-dinner',slug:'demo-dinner',title:'Гастрономический ужин у моря',starts_at:date(15),image_url:food}] as PublicEvent[]
 }
 export function demoPublicRestaurant(){
- return {...demoForm,id:'demo-restaurant',updated_at:new Date().toISOString(),rating:null,specialists,events:demoEvents()}
+ return {...demoForm,id:'demo-restaurant',updated_at:new Date().toISOString(),rating:null,packages:demoForm.packages.map((p,i)=>({...p,position:i+1})),reviews:[{rating:5,comment:'Красивый зал и прекрасный вечер. Спасибо за праздник!',created_at:new Date().toISOString()}],specialists,events:demoEvents()}
 }
 export function demoCabinet(){
- return {form:demoForm,status:'published',plan:'free',id:'demo-restaurant',subscribers:24,specialistList:specialists,events:demoEvents().map(e=>({id:e.id,slug:e.slug,title:e.title,moderation_status:'approved'})),campaigns:[{id:'demo-campaign',body:'Приглашаем на гастрономический ужин!',status:'pending'}]}
+ return {form:demoForm,status:'published',plan:'free',id:'demo-restaurant',subscribers:24,specialistList:specialists,events:demoEvents().map(e=>({id:e.id,slug:e.slug,title:e.title,moderation_status:'approved'})),bookingDemo:demoBookingData(),campaigns:[{id:'demo-campaign',body:'Приглашаем на гастрономический ужин!',status:'pending'}]}
+}
+
+export function demoBookingData():BookingPanelData{
+ const day=new Date(Date.now()+14*86400000).toISOString().slice(0,10)
+ return {linked:true,bookings:[{id:'demo-new',status:'new',event_date:day,event_time:'18:00',guests:40,event_type:'Юбилей',package_name:'Семейный праздник',price_per_guest:65},{id:'demo-completed',status:'completed',restaurant_name:'Mar de Sol',event_date:'2026-11-15',event_time:'19:00',guests:25,event_type:'День рождения',reviewed:true}],tenders:[{id:'demo-venue',city:'Torrevieja',event_date:day,guests:35,budget_per_guest:65,event_type:'День рождения',status:'open',bids:[{id:'demo-1',price_per_guest:55,package_name:'Пакет 1',comment:'Банкет и приветственный напиток.'},{id:'demo-2',price_per_guest:65,package_name:'Пакет 2',comment:'Банкет и отдельная зона.'}]}]}
 }
