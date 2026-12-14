@@ -22,6 +22,6 @@ test('administrator invite and CRM buttons are not available to other roles', ()
 })
 test('restaurant menu links to real restaurant-accessible pages', () => {
   const menu = ROLE_MENUS.restaurant.flat()
-  assert.deepEqual(menu.map(i => i.path), ['/dashboard','/rooms','/dashboard/promotion','/events'])
+  assert.deepEqual(menu.map(i => i.path), [undefined,'/tenders','/dashboard','/rooms','/dashboard/promotion','/events'])
   assert.deepEqual(roleKeyboard('restaurant').keyboard.flat().map(i => i.text), menu.map(i => i.text))
 })

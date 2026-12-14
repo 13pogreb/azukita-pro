@@ -5,7 +5,7 @@ import { formatEuro } from '@/lib/tenders'
 import { fetchMemberships, isPro, isTop } from '@/lib/membership'
 
 const FRESH_MS = 10 * 60 * 1000
-const BID_COOLDOWN_MS = 15 * 60 * 1000
+import { dispatchTenderNotifications } from '@/lib/server/tenderNotifications'
 
 type Event = 'new_tender' | 'new_bid' | 'selected'
 const EVENTS: Event[] = ['new_tender', 'new_bid', 'selected']
@@ -79,6 +79,7 @@ export async function POST(request: NextRequest) {
       selected_at: string | null
       selected_bid_id: string | null
       pro_only?: boolean
+      telegram_origin?: boolean
     }>()
   if (!tender) return Response.json({ error: 'not_found' }, { status: 404 })
 
@@ -89,6 +90,11 @@ export async function POST(request: NextRequest) {
   if (event === 'new_tender') {
     if (user.id !== tender.client_id || tender.status !== 'open' || !fresh(tender.created_at)) {
       return Response.json({ sent: false, reason: 'not_fresh' })
+    }
+    // Bot tenders already have a per-recipient, city-filtered outbox.
+    if (tender.telegram_origin) {
+      const result = await dispatchTenderNotifications(db, [tender.id])
+      return Response.json({ sent: result.sent > 0, count: result.sent })
     }
     // Отмечаем, что рассылка сделана, — второй раз она не уйдёт
     const { data: claimed } = await db
@@ -161,24 +167,9 @@ export async function POST(request: NextRequest) {
     if (!bid || tender.status !== 'open' || !fresh(bid.updated_at)) {
       return Response.json({ sent: false, reason: 'not_fresh' })
     }
-    // Клиенту — не чаще раза в 15 минут, чтобы не засыпать сообщениями
-    const cutoff = new Date(Date.now() - BID_COOLDOWN_MS).toISOString()
-    const { data: claimed } = await db
-      .from('quick_tenders')
-      .update({ notified_bid_at: new Date().toISOString() })
-      .eq('id', tender.id)
-      .or(`notified_bid_at.is.null,notified_bid_at.lt."${cutoff}"`)
-      .select('id')
-    if (!claimed?.length) return Response.json({ sent: false, reason: 'cooldown' })
-
-    const sent = await sendToUsers(
-      db,
-      [tender.client_id],
-      `📨 На ваш быстрый тендер пришло новое предложение!\n\n${summary}\n\nОткройте тендер, чтобы сравнить предложения и выбрать лучшее.`,
-      'Посмотреть предложения',
-      url
-    )
-    return Response.json({ sent: sent > 0 })
+    // Each newly inserted bid has its own durable queue item (created by a DB trigger).
+    const result = await dispatchTenderNotifications(db, [tender.id])
+    return Response.json({ sent: result.sent > 0, count: result.sent })
   }
 
   // selected
