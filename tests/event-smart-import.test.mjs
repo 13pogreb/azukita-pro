@@ -54,3 +54,25 @@ test('editorial score prioritizes local accessible events and explicit language'
   assert.equal(editorialRelevance({...show,city:'Madrid',province:'Madrid'}).score,0)
   assert.equal(editorialRelevance({...show,city:'Castellón de la Plana',province:'Valencia'}).score,0)
 })
+
+
+import { livesicAlicanteApi, parseLivesicAlicante } from '../src/lib/server/events/smartSources.ts'
+test('only the existing Alicante city calendar switches to the licensed API',()=>{
+  const url = new URL(livesicAlicanteApi('https://livesic.com/agenda.ics?municipio=Alicante',60,300,new Date('2026-12-17T00:00:00Z')))
+  assert.equal(url.searchParams.get('municipio'),'Alicante/Alacant')
+  assert.equal(url.searchParams.get('limite'),'100')
+  assert.equal(url.searchParams.get('hasta'),'2027-02-15')
+  assert.equal(livesicAlicanteApi('https://livesic.com/agenda.ics?municipio=Torrevieja',60,100),null)
+  assert.equal(livesicAlicanteApi('https://livesic.com.evil.test/agenda.ics?municipio=Alicante',60,100),null)
+})
+test('Livesic API accepts licensed local facts without treating empty prices or missing organizer as known',()=>{
+  const base={ id:27160,titulo:'Christmas concert',fecha_inicio:'2026-12-17T20:00:00+01:00',fecha_fin:null,gratis:false,precio:'25.00',moneda:'EUR',url:'https://livesic.com/evento/christmas-concert',entradas_url:'https://example.test/tickets',imagen_url:'https://example.test/poster.jpg',sala:{municipio:'Alicante/Alacant',provincia:'Alacant/Alicante',nombre:'Teatro Principal'},promotora:null }
+  const rows=parseLivesicAlicante(JSON.stringify({datos:[base,{...base,id:27181,precio:''},{...base,id:5,sala:{municipio:'Madrid'}},{...base,id:6,url:'https://evil.test/evento/wrong'}],licencia:{nombre:'Creative Commons Reconocimiento 4.0 Internacional (CC BY 4.0)'}}))
+  assert.equal(rows.length,2)
+  assert.equal(rows[0].start,'2026-12-17T19:00:00.000Z')
+  assert.equal(rows[0].price,25)
+  assert.equal(rows[0].organizer,null)
+  assert.equal(rows[1].price,null)
+  assert.equal('imageUrl' in rows[0],false)
+  assert.throws(()=>parseLivesicAlicante(JSON.stringify({datos:[base]})),/лицензия|лицензи/)
+})

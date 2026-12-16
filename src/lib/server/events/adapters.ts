@@ -3,7 +3,7 @@
 
 import { categoryInfo, cityRu, canonicalCity, canonicalProvince, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
 import { safeFetchText } from './safeFetch'
-import { featuredSource, parseVbSpaces, chaikaDetails } from './smartSources'
+import { featuredSource, parseVbSpaces, chaikaDetails, livesicAlicanteApi, parseLivesicAlicante } from './smartSources'
 import { coord, excerpt, guessCategory, plain, safeHttpsUrl, safeHttpUrl, toNumber } from './text'
 
 export interface ImportedEvent {
@@ -349,6 +349,22 @@ function icsDate(value: string, params: string): { iso: string | null; unknown: 
 
 export async function fetchIcs(source: SourceRow, ctx: AdapterContext): Promise<ImportedEvent[]> {
   if (!source.url) throw new Error('У источника не указан адрес')
+  const api = livesicAlicanteApi(source.url, ctx.daysAhead, ctx.limit)
+  if (api) {
+    const { text } = await safeFetchText(api, ctx.allowedDomains, { accept: 'application/json', timeoutMs: 8000, maxBytes: 4 * 1024 * 1024 })
+    return parseLivesicAlicante(text).filter(e => isFutureEnough(e.start, e.end, ctx.daysAhead)).slice(0,ctx.limit).map(e => {
+      const item = finalize({
+        external_id: `livesic:${e.id}`, title: e.title, original_title: e.title,
+        source_excerpt: excerpt(e.description), language: null, city: e.city, province: e.province,
+        venue_name: e.venue, address: e.address, lat: null, lng: null,
+        starts_at: e.start, ends_at: e.end, time_unknown: false, is_free: e.free,
+        price_min: e.price, price_max: null, price_text: null, currency: e.currency,
+        image_url: null, image_credit: null, source_url: e.sourceUrl, ticket_url: e.ticketUrl,
+        organizer_name: e.organizer,
+      },source,e.categoryHint)
+      return { ...item, summary_ru: `${categoryInfo(item.category).label}: «${item.title}». Город: ${cityRu(item.city)}.${item.venue_name ? ` Площадка: ${item.venue_name}.` : ''} Подробности программы уточняйте по ссылке на источник. Данные: Livesic (livesic.com), CC BY 4.0.` }
+    })
+  }
   const { text } = await safeFetchText(source.url, ctx.allowedDomains, { accept: 'text/calendar' })
   const out: ImportedEvent[] = []
   const blocks = icsUnfold(text).split('BEGIN:VEVENT').slice(1)
@@ -634,3 +650,4 @@ export const ADAPTERS: Record<SourceRow['kind'], (s: SourceRow, c: AdapterContex
   jsonld: fetchJsonLd,
   rss: fetchRss,
 }
+

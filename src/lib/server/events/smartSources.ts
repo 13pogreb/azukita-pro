@@ -104,3 +104,43 @@ export function chaikaDetails(html: string, limit = 8): string[] {
   }
   return [...urls].slice(0,limit)
 }
+
+
+// Only the existing, empty Alicante city source switches to the documented open-data API.
+// This preserves the source's ID and settings, and does not change all other ICS feeds.
+export function livesicAlicanteApi(raw: string | null, days: number, limit: number, now = new Date()): string | null {
+  if (!raw) return null
+  try {
+    const u = new URL(raw)
+    if (u.origin !== 'https://livesic.com' || u.pathname !== '/agenda.ics' || u.username || u.password || u.searchParams.size !== 1 || !['Alicante','Alicante/Alacant'].includes(u.searchParams.get('municipio') || '')) return null
+    const api = new URL('https://livesic.com/api/opendata/v1/eventos')
+    api.searchParams.set('municipio','Alicante/Alacant')
+    api.searchParams.set('hasta',new Date(now.getTime()+Math.max(1,days)*86400000).toISOString().slice(0,10))
+    api.searchParams.set('limite',String(Math.max(1,Math.min(100,Math.floor(limit)))))
+    return api.href
+  } catch { return null }
+}
+
+export type LivesicListing = { id: string; title: string; description: string; start: string; end: string | null; city: string; province: string; venue: string | null; address: string | null; organizer: string | null; sourceUrl: string; ticketUrl: string | null; free: boolean | null; price: number | null; currency: string; categoryHint: string }
+const record = (v: unknown): Record<string,unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string,unknown> : {}
+const stringValue = (v: unknown) => typeof v === 'string' ? clean(v) : ''
+const isoDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null
+export function parseLivesicAlicante(raw: string): LivesicListing[] {
+  const root = record(JSON.parse(raw))
+  if (!Array.isArray(root.datos)) throw new Error('Livesic: неожиданный формат открытых данных')
+  if (!stringValue(record(root.licencia).nombre).includes('CC BY 4.0')) throw new Error('Livesic: не подтверждена лицензия CC BY 4.0')
+  const result: LivesicListing[] = []
+  for(const entry of root.datos.slice(0,100)) {
+    const e=record(entry), venue=record(e.sala), artist=record(e.artista), promoter=record(e.promotora)
+    const id=typeof e.id==='number' && Number.isSafeInteger(e.id) && e.id>0 ? String(e.id) : ''
+    const title=stringValue(e.titulo).slice(0,200), start=isoDate(e.fecha_inicio), end=isoDate(e.fecha_fin)
+    const city=stringValue(venue.municipio), province=stringValue(venue.provincia)
+    const sourceUrl=https(typeof e.url==='string' ? e.url : undefined,'https://livesic.com/')
+    if(!id || !title || !start || !sourceUrl || new URL(sourceUrl).hostname!=='livesic.com' || !new URL(sourceUrl).pathname.startsWith('/evento/') || !/^alicante(?:\/alacant)?$/i.test(city)) continue
+    const priceRaw=typeof e.precio==='number' || typeof e.precio==='string' ? String(e.precio).trim() : ''
+    const amount=/^\d{1,5}(?:[.,]\d{1,2})?$/.test(priceRaw)?Number(priceRaw.replace(',','.')):null
+    const free=typeof e.gratis==='boolean' ? e.gratis : null
+    result.push({id,title,description:stringValue(e.descripcion).slice(0,1000),start,end:end && end>start?end:null,city,province,venue:stringValue(venue.nombre).slice(0,200)||null,address:stringValue(venue.direccion).slice(0,300)||null,organizer:stringValue(promoter.nombre).slice(0,200)||null,sourceUrl,ticketUrl:https(typeof e.entradas_url==='string' ? e.entradas_url : undefined,'https://livesic.com/'),free,price:free || (stringValue(e.moneda) && stringValue(e.moneda)!=='EUR') ? null : amount,currency:'EUR',categoryHint:[stringValue(artist.tipo),stringValue(artist.disciplina),stringValue(artist.genero),stringValue(e.publico)].join(' ')})
+  }
+  return result
+}
