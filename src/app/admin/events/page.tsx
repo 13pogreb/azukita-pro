@@ -27,6 +27,7 @@ type Tab = 'moderation' | 'approved' | 'hidden' | 'sources' | 'settings' | 'stat
 
 interface AdminEvent {
   id: string
+  relevance?: { score: number; reasons: string[] }
   created_at?: string | null
   slug: string
   title: string
@@ -137,6 +138,8 @@ export default function AdminEventsPage() {
   const [city, setCity] = useState('')
   const [category, setCategory] = useState('')
   const [added, setAdded] = useState('')
+  const [sort, setSort] = useState<'priority' | 'date'>('priority')
+  const [priorityLimited, setPriorityLimited] = useState(false)
   const requestVersion = useRef(0)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<AdminEvent | 'new' | null>(null)
@@ -163,13 +166,15 @@ export default function AdminEventsPage() {
     if (origin) p.set('origin', origin)
     if (category) p.set('category', category)
     if (added) p.set('added', added)
+    if (tab === 'moderation') p.set('sort', sort)
     const res = await fetch(`/api/admin/events?${p}`)
     const json = await res.json().catch(() => null)
     if (!res.ok || version !== requestVersion.current) return
     setEvents(json.events || [])
     setTotal(json.total || 0)
+    setPriorityLimited(Boolean(json.priorityLimited))
     setSelected(new Set())
-  }, [tab, page, q, origin, city, category, added])
+  }, [tab, page, q, origin, city, category, added, sort])
 
   useEffect(() => {
     if (user?.is_admin) void Promise.resolve().then(loadMeta)
@@ -310,6 +315,11 @@ export default function AdminEventsPage() {
             </div>
 
             {tab === 'moderation' && <div className="flex flex-wrap items-center gap-2">
+              <select aria-label="Порядок модерации" value={sort} onChange={(e) => { setSort(e.target.value as 'priority' | 'date'); setPage(1); setSelected(new Set()) }} className={`${input} md:max-w-[260px]`}>
+                <option value="priority">Рекомендуемые · по релевантности</option>
+                <option value="date">Все · по дате / добавлению</option>
+              </select>
+              {sort === 'priority' && priorityLimited && <span className="text-xs text-amber-300">Оценены первые 1000 ближайших событий; уточните город или категорию.</span>}
               <button disabled={(!city && !sel.length) || !!busy || sel.length > 20} onClick={() => run('translate_city', { action: 'translate_city', city, ids: sel }, r => Number(r.translated) > 0 ? `Обработано: ${r.translated}` : 'Нет подходящих необработанных событий')} className={`${btn} border border-amber-500/40 text-amber-200`}>
                 {busy === 'translate_city' ? 'Переводим…' : sel.length ? `Перевести выбранные (${sel.length})` : 'Перевести выбранный город (до 20)'}
               </button>
@@ -363,6 +373,7 @@ export default function AdminEventsPage() {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm text-amber-100 font-medium">{e.title}</span>
+                      {e.relevance && <span title={e.relevance.reasons.join(' · ')} className={`text-xs px-2 py-0.5 rounded-full border ${e.relevance.score >= 80 ? 'text-emerald-300 border-emerald-600/50' : e.relevance.score >= 60 ? 'text-amber-300 border-amber-600/50' : 'text-zinc-400 border-zinc-700'}`}>{e.relevance.score}/100</span>}
                       <span className="text-[10px] px-2 py-0.5 rounded-full border border-zinc-700 text-zinc-400">{categoryInfo(e.category).emoji} {categoryInfo(e.category).label}</span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full border border-zinc-700 text-zinc-400">{MODERATION_LABELS[e.moderation_status]}</span>
                       {isFresh(e.created_at) && <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">🆕 новое</span>}

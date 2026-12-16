@@ -1,8 +1,9 @@
 // Адаптеры источников афиши. Каждый превращает ответ источника в единый формат ImportedEvent.
 // Ничего не выдумываем: если в источнике нет поля — оставляем пустым.
 
-import { categoryInfo, cityRu, canonicalCity, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
+import { categoryInfo, cityRu, canonicalCity, canonicalProvince, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
 import { safeFetchText } from './safeFetch'
+import { featuredSource, parseVbSpaces, chaikaDetails } from './smartSources'
 import { coord, excerpt, guessCategory, plain, safeHttpsUrl, safeHttpUrl, toNumber } from './text'
 
 export interface ImportedEvent {
@@ -74,7 +75,7 @@ function finalize(
     ...partial,
     summary_ru: partial.summary_ru || (/\p{Script=Cyrillic}/u.test(partial.source_excerpt || '') ? partial.source_excerpt : `${categoryInfo(category).label}: «${partial.title}».${city ? ` Город: ${cityRu(city)}.` : ''}${partial.venue_name ? ` Площадка: ${partial.venue_name}.` : ''} Подробности программы уточняйте по ссылке на источник.`),
     city,
-    province: partial.province || provinceForCity(city) || source.default_province,
+    province: provinceForCity(city) || canonicalProvince(partial.province) || (!partial.city || city === canonicalCity(source.default_city) ? canonicalProvince(source.default_province) : null),
     currency: partial.currency || 'EUR',
     event_status: cancelled ? 'cancelled' : partial.event_status || 'scheduled',
     category,
@@ -449,7 +450,48 @@ const LD_STATUS: Record<string, EventStatus> = {
 
 export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promise<ImportedEvent[]> {
   if (!source.url) throw new Error('У источника не указан адрес')
-  const { text, finalUrl } = await safeFetchText(source.url, ctx.allowedDomains, { accept: 'text/html' })
+  const featured = featuredSource(source.url)
+  const { text, finalUrl } = await safeFetchText(source.url, ctx.allowedDomains, { accept: 'text/html', timeoutMs: Math.max(1000, Math.min(8000, ctx.deadline - Date.now())) })
+  if (featured === 'vbspaces') {
+    const rows = parseVbSpaces(text)
+    if (!rows.length) throw new Error('VB Spaces: карточки не распознаны — проверить формат')
+    return rows.flatMap((row): ImportedEvent[] => {
+      const startsAt = zonedToUtcIso(row.date, row.time, EVENTS_TZ)
+      if (!startsAt || !isFutureEnough(startsAt, null, ctx.daysAhead)) return []
+      return [finalize({
+        external_id: 'vb:' + row.id, title: row.title, original_title: row.title,
+        source_excerpt: excerpt(row.excerpt), summary_ru: `«${row.title}». Город: Аликанте. Площадка: VB Spaces. Подробности программы уточняйте по ссылке на источник.`, language: row.language,
+        city: 'Alicante', province: 'Alicante', venue_name: 'VB Spaces',
+        address: 'Avinguda d’Elx, 186, Alicante', lat: null, lng: null,
+        starts_at: startsAt, ends_at: null, time_unknown: !row.time,
+        is_free: row.price === null ? null : row.price === 0, price_min: row.price,
+        price_max: null, price_text: null, currency: 'EUR', image_url: null, image_credit: null,
+        source_url: row.pageUrl, ticket_url: row.ticketUrl, organizer_name: null, event_status: row.status,
+      }, source, row.categoryHint)]
+    }).slice(0, ctx.limit)
+  }
+  if (featured === 'chaika') {
+    const urls = chaikaDetails(text, Math.min(ctx.limit, 8))
+    // At most eight same-host event detail pages, in batches of two, within cron deadline.
+    const out: ImportedEvent[] = []
+    let failures = 0
+    for (let i=0; i<urls.length && Date.now()+1000<ctx.deadline; i+=2) {
+      const batch = await Promise.allSettled(urls.slice(i,i+2).map(async url => {
+        const detail = await safeFetchText(url,ctx.allowedDomains,{accept:'text/html',timeoutMs:Math.max(500,Math.min(5000,ctx.deadline-Date.now()))})
+        return parseJsonLdEvents(detail.text,detail.finalUrl,source,ctx,true)
+      }))
+      for (const result of batch) {
+        if (result.status==='fulfilled') out.push(...result.value)
+        else failures++
+      }
+    }
+    if (!out.length && failures) throw new Error('CHAIKA: не удалось прочитать карточки')
+    return out.slice(0,ctx.limit)
+  }
+  return parseJsonLdEvents(text,finalUrl,source,ctx)
+}
+
+function parseJsonLdEvents(text: string, finalUrl: string, source: SourceRow, ctx: AdapterContext, chaika = false): ImportedEvent[] {
   const found: Json[] = []
   const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
   let m: RegExpExecArray | null
@@ -463,7 +505,7 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
   const out: ImportedEvent[] = []
   for (const e of found) {
     if (out.length >= ctx.limit) break
-    const title = plain(str(e.name), 200)
+    let title = plain(str(e.name), 200)
     const start = parseJsonLdDate(str(e.startDate))
     if (!title || !start.iso) continue
     const end = parseJsonLdDate(str(e.endDate))
@@ -471,6 +513,12 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
     if (!isFutureEnough(start.iso, endsAt, ctx.daysAhead)) continue
     const loc = obj(e.location)
     const addr = obj(loc?.address)
+    const country = str(addr?.addressCountry) || str(obj(addr?.addressCountry)?.name)
+    if (country && !/^(?:ES|ESP|España|Spain)$/i.test(country.trim())) continue
+    if (chaika && title) {
+      const suffix = ' — ' + (str(addr?.addressLocality) || '') + ', ' + (str(loc?.name) || '')
+      if (title.endsWith(suffix)) title = title.slice(0, -suffix.length).trim()
+    }
     const addressText =
       typeof loc?.address === 'string'
         ? (loc.address as string)
@@ -483,11 +531,13 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
     out.push(
       finalize(
         {
-          external_id: `ld:${(str(e['@id']) || pageUrl || '') + '|' + title + '|' + start.iso}`.slice(0, 200),
+          external_id: (chaika ? 'chaika:' + (str(e['@id']) || pageUrl || title) : `ld:${(str(e['@id']) || pageUrl || '') + '|' + title + '|' + start.iso}`).slice(0, 200),
           title,
           original_title: title,
           source_excerpt: excerpt(str(e.description)),
-          language: plain(str(e.inLanguage), 40),
+          summary_ru: chaika ? `«${title}». Подробности программы уточняйте по ссылке на источник.` : undefined,
+          // CHAIKA uses inLanguage for the page locale, not the performance language.
+          language: chaika ? null : plain(str(e.inLanguage), 40),
           city: plain(str(addr?.addressLocality), 80),
           province: plain(str(addr?.addressRegion), 80),
           venue_name: plain(str(loc?.name), 200),
@@ -502,11 +552,12 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
           price_max: toNumber(offers?.highPrice),
           currency: (str(offers?.priceCurrency) || 'EUR').slice(0, 3).toUpperCase(),
           price_text: null,
-          image_url: safeHttpsUrl(str(e.image) || str(image?.url)),
-          image_credit: source.name,
+          image_url: chaika ? null : safeHttpsUrl(str(e.image) || str(image?.url)),
+          image_credit: chaika ? null : source.name,
           source_url: pageUrl,
           ticket_url: safeHttpUrl(str(offers?.url)),
-          organizer_name: plain(str(obj(e.organizer)?.name), 200),
+          organizer_name: chaika ? 'CHAIKA' : plain(str(obj(e.organizer)?.name), 200),
+          category: chaika && ([] as unknown[]).concat(e['@type'] ?? []).includes('MusicEvent') ? 'concerts' : undefined,
           event_status: LD_STATUS[statusTail] || 'scheduled',
         },
         source
