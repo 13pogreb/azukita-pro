@@ -476,7 +476,7 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
       if (!startsAt || !isFutureEnough(startsAt, null, ctx.daysAhead)) return []
       return [finalize({
         external_id: 'vb:' + row.id, title: row.title, original_title: row.title,
-        source_excerpt: excerpt(row.excerpt), summary_ru: `«${row.title}». Город: Аликанте. Площадка: VB Spaces. Подробности программы уточняйте по ссылке на источник.`, language: row.language,
+        source_excerpt: null, summary_ru: `«${row.title}». Город: Аликанте. Площадка: VB Spaces. Подробности программы уточняйте по ссылке на источник.`, language: row.language,
         city: 'Alicante', province: 'Alicante', venue_name: 'VB Spaces',
         address: 'Avinguda d’Elx, 186, Alicante', lat: null, lng: null,
         starts_at: startsAt, ends_at: null, time_unknown: !row.time,
