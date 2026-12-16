@@ -6,14 +6,35 @@ export default function EventCover({
   category,
   city,
   size = 'card',
+  cardTitle,
 }: {
   category: string
   city: string | null
   size?: 'card' | 'large'
+  cardTitle?: string
 }) {
   const [from, to, accent] = categoryCover(category)
   const cat = categoryInfo(category)
   const large = size === 'large'
+  if (cardTitle && !large) {
+    // Branded typographic poster — deliberately NOT a photo of the artist or official poster.
+    const variant = Array.from(cardTitle).reduce((sum,ch) => (sum*31+ch.codePointAt(0)!)>>>0,0)%4
+    const glow = ['100% 0%', '100% 100%', '0% 100%', '100% 50%'][variant]
+    return (
+      <div aria-hidden="true" className="relative h-full w-full overflow-hidden select-none" style={{background:`radial-gradient(ellipse at ${glow}, ${accent}40, transparent 56%), linear-gradient(${125+variant*15}deg, ${from}, ${to} 88%)`}}>
+        <div className="absolute -right-10 -bottom-24 size-56 rounded-full border-[18px] opacity-20" style={{borderColor:accent}} />
+        <div className="absolute right-0 bottom-0 h-full w-1/3 opacity-10" style={{backgroundImage:`repeating-linear-gradient(130deg, ${accent} 0px, ${accent} 1px, transparent 1px, transparent 13px)`}} />
+        <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-5">
+          <span className="self-start max-w-[65%] truncate text-[10px] uppercase tracking-[0.18em] font-semibold" style={{color:accent}}>{cat.label}</span>
+          <div className="relative flex items-end gap-3">
+            <span className="min-w-0 flex-1 text-[clamp(1.05rem,3vw,1.55rem)] uppercase leading-tight font-bold text-white line-clamp-3 break-words">{cardTitle}</span>
+            <span className="shrink-0 text-3xl opacity-70">{cat.emoji}</span>
+          </div>
+          <span className="text-[9px] uppercase tracking-[0.23em] font-semibold" style={{color:accent}}>{EVENTS_TITLE}</span>
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       className="relative w-full h-full overflow-hidden select-none"
@@ -33,3 +54,4 @@ export default function EventCover({
     </div>
   )
 }
+

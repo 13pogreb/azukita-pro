@@ -242,7 +242,7 @@ async function saveImported(db: SupabaseClient, source: SourceRow, items: Import
 
   // Новые: проверяем дубли по названию + городу + площадке + дате (в т.ч. из других источников)
   const fresh = unique.filter((i) => !existing.has(i.external_id))
-  const keys = fresh.map((i) => dedupeKey(i.title, i.city, i.venue_name, i.starts_at))
+  const keys = fresh.map((i) => dedupeKey(i.original_title || i.title, i.city, i.venue_name, i.starts_at))
   const knownKeys = new Set<string>()
   for (let i = 0; i < keys.length; i += 100) {
     const { data } = await db.from('events').select('dedupe_key').in('dedupe_key', keys.slice(i, i + 100))
@@ -311,3 +311,4 @@ export async function archiveAndCleanup(db: SupabaseClient) {
   ])
   return { archived: archived.data?.length || 0, removed: removed.data?.length || 0 }
 }
+

@@ -1,4 +1,5 @@
 import type { EventCategory } from '@/lib/events'
+import { classifyEvent } from '@/lib/eventEditorial'
 
 // Обработка текста из чужих источников. Всё, что пришло извне, — только данные:
 // теги вырезаются, длина ограничивается, никакие «инструкции» из текста не выполняются.
@@ -95,28 +96,10 @@ export function dedupeKey(title: string, city: string | null, venue: string | nu
   return [norm(title), norm(city), norm(venue), startsAtIso.slice(0, 10)].join('|').slice(0, 400)
 }
 
-// Определение категории по ключевым словам (испанский, английский, русский, каталанский).
-// Без ИИ: если ничего не подошло — «Другие события», администратор поправит.
-const RULES: [EventCategory, RegExp][] = [
-  ['standup', /stand[\s-]?up|monologo|comedia en vivo|comedy|стендап|humoristas?/],
-  ['kids', /infantil|ninos|familiar|familia|kids|children|детск|для детей|titeres|marionet|cuentacuentos/],
-  ['quiz', /\bquiz|trivial|pub quiz|juegos de mesa|scape room|escape room|квиз|настольн/],
-  ['workshops', /taller|workshop|masterclass|master class|curso|мастер[\s-]?класс|clase de/],
-  ['networking', /networking|afterwork|meetup|нетворкинг|emprendedor/],
-  ['food', /gastronom|degustacion|tapas|vino|wine|cata\b|food|paella|cerveza|beer|гастро|дегустац/],
-  ['fairs', /feria|mercadillo|mercado|market|rastro|ярмарк|expo venta/],
-  ['exhibitions', /exposicion|exhibition|muestra|museo|galeria|выставк/],
-  ['festivals', /festival|fiesta mayor|fiestas|carnaval|moros y cristianos|hogueras|fallas|фестивал/],
-  ['parties', /\bparty|fiesta|\bdj\b|club|discoteca|вечеринк/],
-  ['theatre', /teatro|theatre|theater|musical|danza|ballet|opera|circo|magia|show|espectaculo|flamenco|театр|шоу|балет/],
-  ['sport', /futbol|football|baloncesto|basket|tenis|padel|maraton|carrera|deporte|sport|partido|liga|match|спорт|матч/],
-  ['concerts', /concierto|concert|music|musica|orquesta|band|jazz|rock|recital|coro|tour|gira|концерт/],
-]
-
+// Compatibility wrapper: use the same editorial classifier everywhere.
 export function guessCategory(...texts: (string | null | undefined)[]): EventCategory {
-  const t = fold(texts.filter(Boolean).join(' ')).slice(0, 2000)
-  for (const [cat, re] of RULES) if (re.test(t)) return cat
-  return 'other'
+  const [title, ...context] = texts
+  return classifyEvent(title || '', context.filter(Boolean).join(' ')).category
 }
 
 /** Координата (может быть отрицательной). */
@@ -124,3 +107,4 @@ export function coord(raw: unknown, limit = 180): number | null {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : NaN
   return Number.isFinite(n) && Math.abs(n) <= limit && n !== 0 ? n : null
 }
+

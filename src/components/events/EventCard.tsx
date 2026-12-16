@@ -15,6 +15,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
   const cat = categoryInfo(event.category)
   const off = event.event_status !== 'scheduled'
   const ours = Boolean(event.organized_by_azukita)
+  const branded = event.origin === 'import' && !event.image_url && !ours && !off
   const selling = Boolean(event.tickets_enabled) && !off && event.tickets_status !== 'failed' && event.tickets_status !== 'cancelled'
   return (
     <Link
@@ -35,7 +36,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
             className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
           />
         ) : (
-          <EventCover category={event.category} city={event.city} />
+          <EventCover category={event.category} city={event.city} cardTitle={branded ? event.title : undefined} />
         )}
         {event.image_url && <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-zinc-950/80 backdrop-blur text-[10px] uppercase tracking-wider text-amber-200">
           {cat.emoji} {cat.label}
@@ -58,7 +59,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
             {EVENT_STATUS_LABELS[event.event_status]}
           </span>
         )}
-        <h3 className={`text-base font-medium text-zinc-100 leading-snug line-clamp-2 ${event.event_status === 'cancelled' ? 'line-through opacity-60' : ''}`}>
+        <h3 className={!branded ? `text-base font-medium text-zinc-100 leading-snug line-clamp-2 ${event.event_status === 'cancelled' ? 'line-through opacity-60' : ''}` : 'sr-only'}>
           {event.title}
         </h3>
         <div className="text-xs text-amber-200/90">📅 {formatEventWhen(event)}</div>
@@ -73,3 +74,4 @@ export default function EventCard({ event }: { event: PublicEvent }) {
     </Link>
   )
 }
+
