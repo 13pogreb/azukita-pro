@@ -8,6 +8,7 @@ import { assertSafeUrl, SafeFetchError } from '@/lib/server/events/safeFetch'
 import { plain } from '@/lib/server/events/text'
 import { CATEGORY_VALUES, EVENTS_TZ, localDate, provinceForCity, canonicalCity, zonedToUtcIso } from '@/lib/events'
 import { cleanPatch, num } from '@/lib/server/events/cleanPatch'
+import { editorialRelevance, type EditorialEvent } from '@/lib/eventRelevance'
 
 // Админка афиши. Каждая операция проверяет на сервере, что пользователь — администратор,
 // и только потом работает с базой секретным ключом.
@@ -73,15 +74,20 @@ export async function GET(request: NextRequest) {
 
   const view = VIEWS[sp.get('view') || 'moderation'] ? sp.get('view') || 'moderation' : 'moderation'
   const page = Math.max(1, Math.min(200, Number(sp.get('page')) || 1))
+  const priority = view === 'moderation' && sp.get('sort') === 'priority'
+  const PRIORITY_SCAN_LIMIT = 1000
   const q = (sp.get('q') || '').trim().slice(0, 80).replace(/[%_\\,()]/g, ' ')
   let query = db
     .from('events')
     .select(ADMIN_COLUMNS, { count: 'exact' })
     .in('moderation_status', VIEWS[view])
-    .range((page - 1) * PAGE, page * PAGE - 1)
   // «Новые»: добавленные за последние N дней, свежие сверху
   const addedDays = Number(sp.get('added'))
-  if (addedDays === 1 || addedDays === 3 || addedDays === 7) {
+  if (priority) {
+    query = query.gte('visible_until', new Date().toISOString()).neq('event_status','cancelled')
+    if (addedDays === 1 || addedDays === 3 || addedDays === 7) query = query.gte('created_at', new Date(Date.now() - addedDays * 86400000).toISOString())
+    query = query.order('starts_at', { ascending: true })
+  } else if (addedDays === 1 || addedDays === 3 || addedDays === 7) {
     query = query.gte('created_at', new Date(Date.now() - addedDays * 86400000).toISOString()).order('created_at', { ascending: false })
   } else {
     query = query.order('starts_at', { ascending: true })
@@ -94,9 +100,19 @@ export async function GET(request: NextRequest) {
   if (city) query = query.eq('city', city)
   const origin = sp.get('origin')
   if (origin === 'import' || origin === 'organizer' || origin === 'admin') query = query.eq('origin', origin)
+  // Rank the whole bounded moderation selection, not just the current page.
+  // Normal chronological mode remains available for all events, including old imports.
+  query = query.order('id', { ascending: true }).range(priority ? 0 : (page - 1) * PAGE, priority ? PRIORITY_SCAN_LIMIT - 1 : page * PAGE - 1)
   const { data, count, error } = await query
   if (error) return Response.json({ error: 'sql_missing' }, { status: 500 })
-  return Response.json({ events: data, total: count || 0, pageSize: PAGE })
+  const rows = (data || []) as unknown as (EditorialEvent & { id: string })[]
+  const scored = view === 'moderation' ? rows.map(row => ({ ...row, relevance: editorialRelevance(row) })) : rows.map(row => ({ ...row, relevance: undefined }))
+  if (priority) {
+    const ranked = scored.filter(row => (row.relevance?.score ?? 0) > 0)
+      .sort((a,b) => (b.relevance?.score ?? 0) - (a.relevance?.score ?? 0) || String(a.starts_at).localeCompare(String(b.starts_at)))
+    return Response.json({ events: ranked.slice((page-1)*PAGE,page*PAGE), total: ranked.length, pageSize: PAGE, priorityLimited: (count || 0) > rows.length })
+  }
+  return Response.json({ events: scored, total: count || 0, pageSize: PAGE })
 }
 
 // ---------------------------------------------------------------------------

@@ -75,6 +75,17 @@ export const EVENT_CITIES: { name: string; ru: string; province: string }[] = [
   { name: 'Elche', ru: 'Эльче', province: 'Alicante' },
   { name: 'Orihuela', ru: 'Ориуэла', province: 'Alicante' },
   { name: 'Altea', ru: 'Алтея', province: 'Alicante' },
+  { name: 'Guardamar del Segura', ru: 'Гуардамар', province: 'Alicante' },
+  { name: 'Orihuela Costa', ru: 'Ориуэла-Коста', province: 'Alicante' },
+  { name: 'Rojales', ru: 'Рохалес', province: 'Alicante' },
+  { name: 'Benijófar', ru: 'Бенихофар', province: 'Alicante' },
+  { name: 'Pilar de la Horadada', ru: 'Пилар-де-ла-Орадада', province: 'Alicante' },
+  { name: 'Santa Pola', ru: 'Санта-Пола', province: 'Alicante' },
+  { name: 'Calpe', ru: 'Кальпе', province: 'Alicante' },
+  { name: 'Dénia', ru: 'Дения', province: 'Alicante' },
+  { name: 'La Nucía', ru: 'Ла-Нусия', province: 'Alicante' },
+  { name: 'Villajoyosa', ru: 'Вильяхойоса', province: 'Alicante' },
+  { name: 'Sant Vicent del Raspeig', ru: 'Сан-Висенте-дель-Распеч', province: 'Alicante' },
   { name: 'Valencia', ru: 'Валенсия', province: 'Valencia' },
 ]
 
@@ -107,13 +118,32 @@ export function canonicalCity(raw: string | null | undefined): string | null {
   const f = fold(v)
   const known = EVENT_CITIES.find((c) => fold(c.name) === f || fold(c.ru) === f)
   if (known) return known.name
-  if (f === 'alacant') return 'Alicante'
+  if (['alacant', 'alicante/alacant', 'alacant/alicante', 'alicante (alacant)'].includes(f)) return 'Alicante'
+  if (['guardamar', 'guardamar del segura'].includes(f)) return 'Guardamar del Segura'
+  if (['orihuela-costa', 'orihuela costa'].includes(f)) return 'Orihuela Costa'
+  if (['elx','elche/elx','elx/elche'].includes(f)) return 'Elche'
+  if (['calp','calp/calpe','calpe/calp'].includes(f)) return 'Calpe'
+  if (['san vicente del raspeig','sant vicent del raspeig','san vicente del raspeig/sant vicent del raspeig'].includes(f)) return 'Sant Vicent del Raspeig'
   if (f === 'valencia/valencia' || f === 'valencia, valencia') return 'Valencia'
   // «MADRID» → «Madrid»
   return v.length > 2 && v === v.toUpperCase() ? v.charAt(0) + v.slice(1).toLowerCase() : v
 }
-export const provinceForCity = (city: string | null | undefined) =>
-  EVENT_CITIES.find((c) => c.name === city)?.province || null
+export function canonicalProvince(raw: string | null | undefined) {
+  const value = (raw || '').trim()
+  if (!value) return null
+  const f = fold(value)
+  if (['alicante','alacant','alicante/alacant','alacant/alicante'].includes(f)) return 'Alicante'
+  if (['valencia','valencia/valencia'].includes(f)) return 'Valencia'
+  if (['castellon','castello','castellon/castello'].includes(f)) return 'Castellón'
+  return value
+}
+export const provinceForCity = (city: string | null | undefined) => {
+  const c = canonicalCity(city)
+  if (/^(?:castellon|castello)(?: de la plana)?$/.test(fold(c || ''))) return 'Castellón'
+  const outside: Record<string,string> = {madrid:'Madrid',barcelona:'Barcelona',murcia:'Murcia',malaga:'Málaga',marbella:'Málaga',sevilla:'Sevilla'}
+  if (outside[fold(c || '')]) return outside[fold(c || '')]
+  return EVENT_CITIES.find((v) => v.name === c)?.province || null
+}
 export const cityRu = (city: string | null | undefined) => EVENT_CITIES.find((c) => c.name === city)?.ru || city || ''
 export const provinceRu = (p: string | null | undefined) => (p ? PROVINCE_RU[p] || p : '')
 
@@ -353,7 +383,7 @@ const foldProvince = (p: string) => p.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 
 /** Событие из региона афиши (провинции Аликанте и Валенсия). */
 export function isSeoRegion(province: string | null | undefined, city?: string | null): boolean {
-  const p = province || provinceForCity(city)
+  const p = provinceForCity(city) || canonicalProvince(province)
   return !!p && SEO_REGION_FOLDED.has(foldProvince(p))
 }
 

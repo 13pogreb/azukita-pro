@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { CATEGORY_VALUES, type EventCategory, isSeoRegion } from '@/lib/events'
 import { ADAPTERS, type ImportedEvent, type SourceRow } from './adapters'
 import { dedupeKey } from './text'
+import { featuredSource } from './smartSources'
 import { enqueuePublish } from './telegram'
 import { translatePendingEvents } from './translate'
 
@@ -70,12 +71,14 @@ export async function runImport(
     db.from('event_allowed_domains').select('domain'),
     opts.sourceId
       ? db.from('event_sources').select('*').eq('id', opts.sourceId)
-      : db.from('event_sources').select('*').eq('enabled', true).order('created_at'),
+      : db.from('event_sources').select('*').eq('enabled', true).order('last_run_at', { ascending: true, nullsFirst: true }).order('created_at'),
   ])
   if (sourcesRes.error) return { ok: false, reason: 'sql_missing', results: [] }
   const allowed = (domains || []).map((d) => String(d.domain).toLowerCase())
   const sources = (sourcesRes.data || []) as SourceRow[]
-  const deadline = Date.now() + TIME_BUDGET_MS - (process.env.GEMINI_API_KEY ? 22000 : 0)
+  // A zero budget / disabled AI must never make automatic paid requests.
+  const autoTranslate = settings.ai_enabled && Number(settings.ai_monthly_budget_eur) > 0 && settings.ai_daily_request_limit > 0 && Boolean(process.env.GEMINI_API_KEY)
+  const deadline = Date.now() + TIME_BUDGET_MS - (autoTranslate ? 22000 : 0)
   let budget = settings.max_import_per_run
   const results: ImportSummary[] = []
 
@@ -96,7 +99,8 @@ export async function runImport(
       const items = await adapter(source, {
         allowedDomains: allowed,
         cities: settings.cities.slice(0, 30),
-        daysAhead: settings.days_ahead,
+        // Touring schedules announce dates much earlier than a local weekly agenda.
+        daysAhead: featuredSource(source.url) ? Math.max(180, settings.days_ahead) : settings.days_ahead,
         limit: Math.min(source.max_events, budget),
         deadline: deadline - 5000,
       })
@@ -145,7 +149,9 @@ export async function runImport(
         .eq('id', source.id),
     ])
   }
-  try { await translatePendingEvents(db, allowed) } catch { console.warn('Event translation postponed') }
+  if (autoTranslate) {
+    try { await translatePendingEvents(db, allowed) } catch { console.warn('Event translation postponed') }
+  }
   return { ok: true, results }
 }
 
