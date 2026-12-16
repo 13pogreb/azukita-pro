@@ -254,6 +254,7 @@ export default function AdminEventsPage() {
             <button onClick={() => setEditing('new')} className="px-5 py-2.5 border border-zinc-700 hover:border-zinc-500 rounded-full text-xs uppercase tracking-wider text-zinc-300">
               + Добавить вручную
             </button>
+            <Link href="/admin/events/collections" className="px-5 py-2.5 border border-amber-400/40 rounded-full text-xs uppercase tracking-wider text-amber-200">Подборки</Link>
             <Link href="/events" target="_blank" className="px-5 py-2.5 border border-zinc-800 rounded-full text-xs uppercase tracking-wider text-zinc-400">
               Афиша ↗
             </Link>
@@ -921,4 +922,5 @@ function Center({ text }: { text: string }) {
 function isFresh(createdAt: string | null | undefined) {
   return Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < 86400000
 }
+
 

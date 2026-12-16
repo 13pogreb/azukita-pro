@@ -8,6 +8,7 @@ import AgencyLinks from '@/components/events/AgencyLinks'
 import JsonLd from '@/components/JsonLd'
 import { getAzukitaEvents, getPublicEvents } from '@/lib/server/events/publicEvents'
 import AzukitaEvents from '@/components/tickets/AzukitaEvents'
+import { COLLECTIONS, COLLECTION_KINDS } from '@/lib/eventCollections'
 import { SITE_URL, truncate } from '@/lib/site'
 import {
   EVENTS_TELEGRAM_URL,
@@ -167,6 +168,7 @@ export default function EventsPage(props: Props) {
           </div>
         </section>
 
+        <section className="space-y-3"><h2 className="text-xl font-semibold text-amber-100">Подборки</h2><nav aria-label="Подборки" className="grid grid-cols-2 lg:grid-cols-4 gap-3">{COLLECTION_KINDS.map(kind=><Link key={kind} href={`/events/collections/${kind}`} className="rounded-2xl border border-zinc-800 bg-zinc-900/50 px-4 py-4 text-sm text-amber-100 hover:border-amber-400/60">{COLLECTIONS[kind].short} →</Link>)}</nav></section>
         <Suspense fallback={<div className="py-20 text-center text-xs uppercase tracking-widest text-zinc-500">Загружаем афишу…</div>}>
           <Results searchParams={props.searchParams} />
         </Suspense>
@@ -182,3 +184,4 @@ export default function EventsPage(props: Props) {
     </main>
   )
 }
+
