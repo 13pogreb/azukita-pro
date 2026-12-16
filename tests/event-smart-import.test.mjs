@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { featuredSource, venueDate, parseVbSpaces, chaikaDetails } from '../src/lib/server/events/smartSources.ts'
-import { editorialRelevance } from '../src/lib/eventRelevance.ts'
+import { registerHooks } from 'node:module'
+registerHooks({resolve(specifier,context,nextResolve) {
+  return nextResolve(specifier==='./eventEditorial' && context.parentURL?.endsWith('/src/lib/eventRelevance.ts') ? './eventEditorial.ts' : specifier,context)
+}})
+const { editorialRelevance } = await import('../src/lib/eventRelevance.ts')
 
 test('only explicitly supported calendar URLs are featured',()=>{
   assert.equal(featuredSource('https://www.vbspaces.com/es/eventos/'),'vbspaces')

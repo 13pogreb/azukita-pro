@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import type { Preparation } from '@/lib/eventEditorial'
 import {
   CATEGORY_VALUES,
   EVENT_CATEGORIES,
@@ -28,6 +29,7 @@ type Tab = 'moderation' | 'approved' | 'hidden' | 'sources' | 'settings' | 'stat
 interface AdminEvent {
   id: string
   relevance?: { score: number; reasons: string[] }
+  preparation?: Preparation
   created_at?: string | null
   slug: string
   title: string
@@ -323,7 +325,10 @@ export default function AdminEventsPage() {
               <button disabled={(!city && !sel.length) || !!busy || sel.length > 20} onClick={() => run('translate_city', { action: 'translate_city', city, ids: sel }, r => Number(r.translated) > 0 ? `Обработано: ${r.translated}` : 'Нет подходящих необработанных событий')} className={`${btn} border border-amber-500/40 text-amber-200`}>
                 {busy === 'translate_city' ? 'Переводим…' : sel.length ? `Перевести выбранные (${sel.length})` : 'Перевести выбранный город (до 20)'}
               </button>
-              {sel.length > 20 ? <span className="text-xs text-red-300">Выберите не более 20 событий</span> : !city && !sel.length && <span className="text-xs text-zinc-400">Выберите город или отметьте события</span>}
+              <button disabled={!events.some(e=>selected.has(e.id) && Object.keys(e.preparation?.patch || {}).length>0) || !!busy || sel.length>30} onClick={() => run('prepare_drafts', { action: 'prepare_drafts', ids: sel }, r => `Подготовлено без ИИ: ${r.changed} · без изменений: ${r.unchanged}${r.failed ? ` · ошибок: ${r.failed}` : ''}`)} className={`${btn} border border-emerald-500/40 text-emerald-200`}>
+                {busy === 'prepare_drafts' ? 'Подготавливаем…' : `Подготовить выбранные без ИИ${sel.length ? ` (${sel.length})` : ''}`}
+              </button>
+              {sel.length > 20 ? <span className="text-xs text-zinc-400">Перевод ИИ — до 20; подготовка без ИИ — до 30.</span> : !city && !sel.length && <span className="text-xs text-zinc-400">Выберите город или отметьте события</span>}
             </div>}
             {/* Массовые действия */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -380,6 +385,15 @@ export default function AdminEventsPage() {
                       {e.event_status !== 'scheduled' && <span className="text-[10px] px-2 py-0.5 rounded-full border border-red-500/40 text-red-300">{EVENT_STATUS_LABELS[e.event_status]}</span>}
                       {e.archived && <span className="text-[10px] text-zinc-500">в архиве</span>}
                     </div>
+                    {e.origin === 'import' && e.preparation && <div className="space-y-1">
+                      {(e.preparation.patch.title || e.preparation.patch.category) && <div className="text-xs text-emerald-300" title={e.preparation.classification.reason}>
+                        Предложение: {e.preparation.patch.title || e.title}{e.preparation.patch.category ? ` · ${categoryInfo(e.preparation.patch.category).label}` : ''}
+                      </div>}
+                      <div className="flex flex-wrap gap-1 text-[10px]">
+                        {e.preparation.issues.map(issue => <span key={issue} className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-200">{issue}</span>)}
+                        {e.preparation.cover === 'brand' && <span className="rounded border border-zinc-700 px-1.5 py-0.5 text-zinc-400">Фирменная обложка вместо постера</span>}
+                      </div>
+                    </div>}
                     <div className="text-xs text-zinc-400">
                       📅 {formatEventWhen(e)} · 📍 {[cityRu(e.city), e.venue_name].filter(Boolean).join(', ') || 'город не указан'} · 🎟 {formatEventPrice(e)}
                     </div>
@@ -395,7 +409,7 @@ export default function AdminEventsPage() {
                       {e.tg_error && <span className="text-red-400"> ({e.tg_error})</span>}
                     </div>
                     {!e.summary_ru && e.source_excerpt && <p className="text-[11px] text-zinc-600 line-clamp-2">Из источника: {e.source_excerpt}</p>}
-                    {e.origin === 'import' && <span className="text-xs text-zinc-400">{e.admin_edited ? '✏️ Проверено вручную' : e.summary_ru && !e.summary_ru.includes('Подробности программы уточняйте по ссылке на источник.') ? '✓ Описание обработано' : '○ Ожидает перевода'}</span>}
+                    {e.origin === 'import' && <span className="text-xs text-zinc-400">{e.admin_edited ? '✏️ Проверено вручную' : e.summary_ru && !e.summary_ru.includes('Подробности программы уточняйте по ссылке на источник.') ? '✓ Описание обработано' : e.preparation && Object.keys(e.preparation.patch).length===0 ? '✓ Факты подготовлены · описание можно дополнить' : '○ Можно подготовить без ИИ'}</span>}
                     {e.summary_ru && <p className="text-xs text-zinc-400 line-clamp-2">{e.summary_ru}</p>}
                   </div>
                   <div className="flex flex-wrap md:flex-col gap-1.5">
@@ -907,3 +921,4 @@ function Center({ text }: { text: string }) {
 function isFresh(createdAt: string | null | undefined) {
   return Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < 86400000
 }
+

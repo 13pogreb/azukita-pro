@@ -1,10 +1,11 @@
 // Адаптеры источников афиши. Каждый превращает ответ источника в единый формат ImportedEvent.
 // Ничего не выдумываем: если в источнике нет поля — оставляем пустым.
 
-import { categoryInfo, cityRu, canonicalCity, canonicalProvince, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
+import { cityRu, canonicalCity, canonicalProvince, EVENTS_TZ, provinceForCity, zonedToUtcIso, type EventCategory, type EventStatus } from '@/lib/events'
 import { safeFetchText } from './safeFetch'
 import { featuredSource, parseVbSpaces, chaikaDetails, livesicAlicanteApi, parseLivesicAlicante } from './smartSources'
-import { coord, excerpt, guessCategory, plain, safeHttpsUrl, safeHttpUrl, toNumber } from './text'
+import { coord, excerpt, plain, safeHttpsUrl, safeHttpUrl, toNumber } from './text'
+import { classifyEvent, preparedTitle, factualSummary } from '@/lib/eventEditorial'
 
 export interface ImportedEvent {
   external_id: string
@@ -69,11 +70,15 @@ function finalize(
   extraCategoryText = ''
 ): ImportedEvent {
   const city = canonicalCity(partial.city || source.default_city)
-  const category = partial.category || (source.default_category as EventCategory | null) || guessCategory(partial.title, extraCategoryText, partial.source_excerpt)
-  const cancelled = /^(?:anulado|anulada|cancelado|cancelada|suspendido|suspendida|cancelled|canceled)\b/i.test(partial.title.trim())
+  const original = partial.original_title || partial.title
+  const classification = classifyEvent(original, [extraCategoryText,partial.source_excerpt].filter(Boolean).join(' '))
+  const category = partial.category || (source.default_category as EventCategory | null) || classification.category
+  const title = preparedTitle(original,category,Boolean(partial.category || source.default_category || classification.confidence!=='low'))
+  const cancelled = /^(?:anulado|anulada|cancelado|cancelada|suspendido|suspendida|cancelled|canceled)\b/i.test(original.trim())
   return {
     ...partial,
-    summary_ru: partial.summary_ru || (/\p{Script=Cyrillic}/u.test(partial.source_excerpt || '') ? partial.source_excerpt : `${categoryInfo(category).label}: «${partial.title}».${city ? ` Город: ${cityRu(city)}.` : ''}${partial.venue_name ? ` Площадка: ${partial.venue_name}.` : ''} Подробности программы уточняйте по ссылке на источник.`),
+    title, original_title: original,
+    summary_ru: factualSummary(title,city?cityRu(city):null,partial.venue_name,partial.source_url,source.name),
     city,
     province: provinceForCity(city) || canonicalProvince(partial.province) || (!partial.city || city === canonicalCity(source.default_city) ? canonicalProvince(source.default_province) : null),
     currency: partial.currency || 'EUR',
@@ -362,7 +367,7 @@ export async function fetchIcs(source: SourceRow, ctx: AdapterContext): Promise<
         image_url: null, image_credit: null, source_url: e.sourceUrl, ticket_url: e.ticketUrl,
         organizer_name: e.organizer,
       },source,e.categoryHint)
-      return { ...item, summary_ru: `${categoryInfo(item.category).label}: «${item.title}». Город: ${cityRu(item.city)}.${item.venue_name ? ` Площадка: ${item.venue_name}.` : ''} Подробности программы уточняйте по ссылке на источник. Данные: Livesic (livesic.com), CC BY 4.0.` }
+      return item
     })
   }
   const { text } = await safeFetchText(source.url, ctx.allowedDomains, { accept: 'text/calendar' })
@@ -472,14 +477,15 @@ export async function fetchJsonLd(source: SourceRow, ctx: AdapterContext): Promi
     const rows = parseVbSpaces(text)
     if (!rows.length) throw new Error('VB Spaces: карточки не распознаны — проверить формат')
     return rows.flatMap((row): ImportedEvent[] => {
-      const startsAt = zonedToUtcIso(row.date, row.time, EVENTS_TZ)
+      const verifiedTime = row.status === 'postponed' ? null : row.time
+      const startsAt = zonedToUtcIso(row.date, verifiedTime, EVENTS_TZ)
       if (!startsAt || !isFutureEnough(startsAt, null, ctx.daysAhead)) return []
       return [finalize({
         external_id: 'vb:' + row.id, title: row.title, original_title: row.title,
         source_excerpt: null, summary_ru: `«${row.title}». Город: Аликанте. Площадка: VB Spaces. Подробности программы уточняйте по ссылке на источник.`, language: row.language,
         city: 'Alicante', province: 'Alicante', venue_name: 'VB Spaces',
         address: 'Avinguda d’Elx, 186, Alicante', lat: null, lng: null,
-        starts_at: startsAt, ends_at: null, time_unknown: !row.time,
+        starts_at: startsAt, ends_at: null, time_unknown: !verifiedTime,
         is_free: row.price === null ? null : row.price === 0, price_min: row.price,
         price_max: null, price_text: null, currency: 'EUR', image_url: null, image_credit: null,
         source_url: row.pageUrl, ticket_url: row.ticketUrl, organizer_name: null, event_status: row.status,
@@ -573,7 +579,7 @@ function parseJsonLdEvents(text: string, finalUrl: string, source: SourceRow, ct
           source_url: pageUrl,
           ticket_url: safeHttpUrl(str(offers?.url)),
           organizer_name: chaika ? 'CHAIKA' : plain(str(obj(e.organizer)?.name), 200),
-          category: chaika && ([] as unknown[]).concat(e['@type'] ?? []).includes('MusicEvent') ? 'concerts' : undefined,
+          category: ([] as unknown[]).concat(e['@type'] ?? []).includes('MusicEvent') ? 'concerts' : undefined,
           event_status: LD_STATUS[statusTail] || 'scheduled',
         },
         source
@@ -650,4 +656,5 @@ export const ADAPTERS: Record<SourceRow['kind'], (s: SourceRow, c: AdapterContex
   jsonld: fetchJsonLd,
   rss: fetchRss,
 }
+
 

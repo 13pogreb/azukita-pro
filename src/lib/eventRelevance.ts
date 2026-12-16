@@ -1,3 +1,4 @@
+import { curatedTour } from './eventEditorial'
 // Transparent editorial heuristic, not a popularity prediction. No paid AI calls.
 export interface EditorialEvent {
   title: string
@@ -36,11 +37,13 @@ export function editorialRelevance(e: EditorialEvent): Relevance {
   const weights:Record<string,number>={concerts:21,festivals:23,parties:20,theatre:15,standup:18,kids:21,quiz:23,networking:18,food:16,fairs:12,workshops:10,sport:8,free_city:10,exhibitions:4,other:5}
   add(weights[e.category] ?? 5,'Формат: '+e.category)
   if(/\b(?:tribute|tributo|candlelight|abba|queen|beatles|circo|circus|ice show|ballet|flamenco|festival|carnaval|navidad|christmas)\b|балет|цирк|трибьют|новогод|фестивал|ярмарк/.test(text)) add(14,'Массовый или языково доступный формат')
+  if(curatedTour(e.original_title || e.title)?.relevant) add(22,'Гастрольное событие из редакционного списка')
   if(e.ticket_url) add(8,'Есть ссылка на билеты')
   if(e.source_url && /^(https:\/\/(?:www\.)?(?:vbspaces\.com|chaika\.org)\/)/i.test(e.source_url)) add(8,'Официальная площадка / промоутер')
   if(e.origin==='organizer') add(10,'Предложено организатором')
   if(/^(es(?:[-_].*)?|espanol|spanish|испанскии|valenciano|catalan|каталанскии)$/.test(language) && ['standup','theatre','networking','workshops','quiz'].includes(e.category)) add(-12,'Разговорный формат на испанском')
   if(e.category==='exhibitions' && e.starts_at && e.ends_at && Date.parse(e.ends_at)-Date.parse(e.starts_at)>30*86400000) add(-10,'Длительная выставка')
-  if(e.event_status==='postponed') add(-25,'Дата требует подтверждения')
+  if(e.event_status==='postponed') add(-35,'Дата требует подтверждения')
   return {score:Math.max(0,Math.min(100,score)),reasons}
 }
+

@@ -6,9 +6,10 @@ import { loadSettings } from '@/lib/server/events/importer'
 import { deleteChannelPost, enqueuePublish, processPublishQueue, telegramTarget } from '@/lib/server/events/telegram'
 import { assertSafeUrl, SafeFetchError } from '@/lib/server/events/safeFetch'
 import { plain } from '@/lib/server/events/text'
-import { CATEGORY_VALUES, EVENTS_TZ, localDate, provinceForCity, canonicalCity, zonedToUtcIso } from '@/lib/events'
+import { CATEGORY_VALUES, EVENTS_TZ, localDate, provinceForCity, canonicalCity, zonedToUtcIso, cityRu } from '@/lib/events'
 import { cleanPatch, num } from '@/lib/server/events/cleanPatch'
 import { editorialRelevance, type EditorialEvent } from '@/lib/eventRelevance'
+import { draftPreparation, type PrepInput } from '@/lib/eventEditorial'
 
 // Админка афиши. Каждая операция проверяет на сервере, что пользователь — администратор,
 // и только потом работает с базой секретным ключом.
@@ -105,8 +106,11 @@ export async function GET(request: NextRequest) {
   query = query.order('id', { ascending: true }).range(priority ? 0 : (page - 1) * PAGE, priority ? PRIORITY_SCAN_LIMIT - 1 : page * PAGE - 1)
   const { data, count, error } = await query
   if (error) return Response.json({ error: 'sql_missing' }, { status: 500 })
-  const rows = (data || []) as unknown as (EditorialEvent & { id: string })[]
-  const scored = view === 'moderation' ? rows.map(row => ({ ...row, relevance: editorialRelevance(row) })) : rows.map(row => ({ ...row, relevance: undefined }))
+  const rows = (data || []) as unknown as (EditorialEvent & PrepInput & { id: string })[]
+  const scored = view === 'moderation' ? rows.map(row => {
+    const preparation = draftPreparation(row, row.city ? cityRu(row.city) : null)
+    return { ...row, preparation, relevance: editorialRelevance({ ...row, category: preparation.patch.category || row.category }) }
+  }) : rows.map(row => ({ ...row, relevance: undefined, preparation: undefined }))
   if (priority) {
     const ranked = scored.filter(row => (row.relevance?.score ?? 0) > 0)
       .sort((a,b) => (b.relevance?.score ?? 0) - (a.relevance?.score ?? 0) || String(a.starts_at).localeCompare(String(b.starts_at)))
@@ -144,6 +148,30 @@ export async function POST(request: NextRequest) {
   const fail = (msg: string, status = 400) => Response.json({ error: msg }, { status })
 
   switch (body.action) {
+    case 'prepare_drafts': {
+      // Explicit selected-row action. No publication, no AI calls, no changes to manually edited or approved events.
+      if (!list.length || list.length > PAGE) return fail('Выберите от 1 до 30 черновиков')
+      const { data, error } = await db.from('events').select(ADMIN_COLUMNS).in('id',list)
+        .eq('origin','import').eq('moderation_status','draft').eq('admin_edited',false).eq('archived',false).neq('event_status','cancelled')
+      if(error)return fail('Не удалось загрузить черновики',500)
+      const rows=(data||[]) as unknown as (PrepInput & {id:string})[]
+      let changed=0, failed=0
+      for (let i=0;i<rows.length;i+=6) {
+        await Promise.all(rows.slice(i,i+6).map(async row=>{
+          const {patch}=draftPreparation(row,row.city?cityRu(row.city):null)
+          if(!Object.keys(patch).length)return
+          // Compare existing values, so a concurrent moderator/translator cannot be overwritten.
+          let q=db.from('events').update(patch).eq('id',row.id).eq('origin','import').eq('moderation_status','draft')
+            .eq('admin_edited',false).eq('archived',false).neq('event_status','cancelled').eq('title',row.title).eq('category',row.category)
+          q=row.summary_ru==null?q.is('summary_ru',null):q.eq('summary_ru',row.summary_ru)
+          q=row.original_title==null?q.is('original_title',null):q.eq('original_title',row.original_title)
+          const {data:saved,error}=await q.select('id')
+          if(error)failed++
+          else if(saved?.length)changed++
+        }))
+      }
+      return Response.json({ok:true,changed,failed,unchanged:list.length-changed-failed})
+    }
     case 'translate_city': {
       const city = typeof body.city === 'string' ? body.city.trim().slice(0,80) : ''
       if (!city && !list.length) return fail('Выберите город или события')
@@ -357,3 +385,4 @@ export async function POST(request: NextRequest) {
       return fail('unknown_action')
   }
 }
+
