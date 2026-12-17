@@ -7,6 +7,11 @@
     {
       "path": "/api/cron/events",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/event-digests",
+      "schedule": "0 10 * * *"
     }
   ]
 }
+
