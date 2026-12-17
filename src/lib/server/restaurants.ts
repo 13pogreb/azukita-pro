@@ -43,19 +43,20 @@ export async function loadPublicRestaurant(slug:string){
     if(owner?.role!=='restaurant'||owner.is_active!==true)return null
     const [photos,packages,chosen,events,reviews]=await Promise.all([
       db.from('restaurant_photos').select('url').eq('restaurant_id',r.id).eq('active',true).order('position'),
-      db.from('restaurant_packages').select('name,min_guests,price_per_person,includes').eq('restaurant_id',r.id).eq('active',true).order('position'),
+      db.from('restaurant_packages').select('position,name,min_guests,price_per_person,includes').eq('restaurant_id',r.id).eq('active',true).order('position'),
       db.from('restaurant_specialists').select('specialist_id').eq('restaurant_id',r.id).eq('active',true),
       db.from('events').select(PUBLIC_EVENT_COLUMNS).eq('restaurant_id',r.id).eq('moderation_status','approved').eq('archived',false).neq('event_status','cancelled').gte('visible_until',new Date().toISOString()).order('starts_at').limit(12),
-      db.from('restaurant_reviews').select('rating').eq('restaurant_id',r.id).eq('is_published',true)
+      db.from('restaurant_reviews').select('rating,comment,created_at').eq('restaurant_id',r.id).eq('is_published',true).order('created_at',{ascending:false})
     ])
     if([photos,packages,chosen,events,reviews].some(x=>x.error))return null
-    const ids=(chosen.data||[]).map(x=>x.specialist_id)
+    const {data:verified}=await db.rpc('restaurant_verified_specialists',{p_restaurant:r.id})
+    const ids=Array.from(new Set<string>([...(chosen.data||[]).map(x=>x.specialist_id),...(verified||[]).map((x:{specialist_id:string})=>x.specialist_id)]))
     const {data:specs,error:specError}=ids.length?await db.from('profiles').select('id,full_name,category,avatar_url').in('id',ids).eq('role','specialist').eq('moderation_status','approved').or('is_active.is.null,is_active.eq.true'):{data:[],error:null}
     if(specError)return null
     // Public projection: no owner ID, subscriber IDs, plan, compliment code or private contacts.
     const {owner_id:unused,...page}=r
     void unused
-    return {...page,photos:(photos.data||[]).map(p=>p.url),packages:(packages.data||[]).map(p=>({...p,price_per_person:Number(p.price_per_person)})),specialists:specs||[],events:(events.data||[]) as unknown as PublicEvent[],rating:ratingFor((reviews.data||[]).map(x=>x.rating))}
+    return {...page,photos:(photos.data||[]).map(p=>p.url),packages:(packages.data||[]).map(p=>({...p,price_per_person:Number(p.price_per_person)})),specialists:specs||[],events:(events.data||[]) as unknown as PublicEvent[],reviews:(reviews.data||[]).map(x=>({rating:x.rating,comment:x.comment,created_at:x.created_at})),rating:ratingFor((reviews.data||[]).map(x=>x.rating))}
   }catch{return null}
 }
 export async function restaurantSitemap(){

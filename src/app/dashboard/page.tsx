@@ -1015,6 +1015,7 @@ function Dashboard() {
                   : 'Ваши заявки, статусы заказов и чаты с исполнителями'}
             </p>
             {profile.role === 'restaurant' && <Link className="inline-block mt-3 rounded-xl bg-amber-400 px-4 py-2 text-black" href="/dashboard/restaurant">Страница ресторана и рассылки</Link>}
+            {profile.role === 'client' && <Link href="/venue-tenders#my-bookings" className="inline-block mt-3 rounded-xl bg-amber-400 px-4 py-2 text-black">Мои брони и тендеры на зал</Link>}
             {profile.role === 'client' && (
               <p className="text-xs text-zinc-500 mt-2">
                 Вы специалист и хотите разместить анкету?{' '}

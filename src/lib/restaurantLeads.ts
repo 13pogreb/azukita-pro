@@ -19,5 +19,5 @@ export function validateRestaurantLead(value:unknown,now=new Date()){
   return {date,guests,eventType:x.eventType,name,telegram}
 }
 export function hideRestaurantContacts(value:string|null|undefined){
-  return (value||'').replace(/(?:https?:\/\/|www\.|t\.me\/|wa\.me\/)[^\s]+/gi,'').replace(/(?:\+|00)?\d(?:[\s().-]*\d){6,14}(?!\d)/g,'').trim()
+  return (value||'').replace(/(?:https?:\/\/|www\.|t\.me\/|wa\.me\/)[^\s]+/gi,'').replace(/@[\w]{5,32}|[\p{L}\d-]+\.[\p{L}]{2,}(?=[/\s\p{P}]|$)/giu,'').replace(/(?:\+|00)?\d(?:[\s().-]*\d){6,14}(?!\d)/g,'').trim()
 }
