@@ -15,6 +15,7 @@ import {
   type MembershipMap,
 } from '@/lib/membership'
 import { formatEuro, formatEventDate, effectiveStatus, type Tender } from '@/lib/tenders'
+import Icon from '@/components/ui/Icon'
 
 interface Spec {
   id: string
@@ -127,11 +128,11 @@ export default function AdminClubPage() {
         {/* Подсказка */}
         <section className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-5 text-xs text-zinc-400 leading-relaxed space-y-1">
           <p>
-            <b className="text-amber-200">⭐ Топ</b> — только за деньги: 10 € в месяц или 100 € в год. После оплаты нажмите «+1 месяц» или
+            <b className="text-amber-200"><Icon name="task" className="az-ii" /> Топ</b> — только за деньги: 10 € в месяц или 100 € в год. После оплаты нажмите «+1 месяц» или
             «+1 год». Топ сам отключится в дату окончания, продление считается от текущей даты окончания.
           </p>
           <p>
-            <b className="text-amber-200">👑 PRO</b> — только по приглашению, первый год бесплатно. Топ входит в PRO. Номер участника
+            <b className="text-amber-200"><Icon name="crown" className="az-ii" /> PRO</b> — только по приглашению, первый год бесплатно. Топ входит в PRO. Номер участника
             выдаётся один раз и остаётся за человеком.
           </p>
         </section>
@@ -199,7 +200,7 @@ export default function AdminClubPage() {
                   {/* Топ */}
                   <div className="space-y-2">
                     <div className="text-xs text-zinc-400">
-                      ⭐ Топ:{' '}
+                      <Icon name="task" className="az-ii" /> Топ:{' '}
                       {pro ? (
                         <span className="text-amber-200">входит в PRO</span>
                       ) : paidTop ? (
@@ -243,7 +244,7 @@ export default function AdminClubPage() {
                   {/* PRO */}
                   <div className="space-y-2">
                     <div className="text-xs text-zinc-400">
-                      👑 PRO:{' '}
+                      <Icon name="crown" className="az-ii" /> PRO:{' '}
                       {pro ? (
                         <span className="text-amber-200">
                           {formatMemberNo(m?.pro_number)} · до {formatDate(m?.pro_until)}
@@ -274,7 +275,7 @@ export default function AdminClubPage() {
                           onClick={() => setPro(s, addMonths(new Date(), PRO_FREE_MONTHS))}
                           className={`${btn} bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold`}
                         >
-                          👑 Пригласить в PRO (год бесплатно)
+                          <Icon name="crown" className="az-ii" /> Пригласить в PRO (год бесплатно)
                         </button>
                       )}
                     </div>
@@ -300,7 +301,7 @@ export default function AdminClubPage() {
               {tenders.map((t) => (
                 <div key={t.id} className="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
                   <Link href={`/tenders/${t.id}`} className="text-sm text-zinc-200 hover:text-amber-200">
-                    {t.pro_only && <span className="mr-2 text-amber-300">🔒</span>}
+                    {t.pro_only && <span className="mr-2 text-amber-300"><Icon name="lock" className="az-ii" /></span>}
                     {t.category} · {formatEventDate(t.event_date)} · {t.location} · {formatEuro(t.budget)}
                   </Link>
                   <button

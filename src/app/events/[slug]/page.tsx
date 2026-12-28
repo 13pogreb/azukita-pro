@@ -30,6 +30,7 @@ import {
   provinceRu,
   type PublicEvent,
 } from '@/lib/events'
+import Icon from '@/components/ui/Icon'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -174,7 +175,7 @@ async function EventContent({ params }: Props) {
           <div className="space-y-3">
             {e.organized_by_azukita && (
               <span className="inline-block mr-2 px-3 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">
-                👑 Организует AZUKITA{e.partner_name ? ` × ${e.partner_name}` : ''}
+                <Icon name="crown" className="az-ii" /> Организует AZUKITA{e.partner_name ? ` × ${e.partner_name}` : ''}
               </span>
             )}
             <Link href={`/events?category=${e.category}`} className="inline-block px-3 py-1 rounded-full border border-amber-500/30 text-[10px] uppercase tracking-wider text-amber-200">
@@ -190,11 +191,11 @@ async function EventContent({ params }: Props) {
           </div>
 
           <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-3">
-            <div className={row}>📅 <span>{formatEventWhen(e)}{e.time_unknown && <span className="text-zinc-500"> (время уточняйте у организатора)</span>}</span></div>
-            <div className={row}>📍 <span>{[cityRu(e.city), provinceRu(e.province) !== cityRu(e.city) ? provinceRu(e.province) : null].filter(Boolean).join(', ')}{e.venue_name && <><br />{e.venue_name}</>}{e.address && <><br /><span className="text-zinc-500">{e.address}</span></>}</span></div>
-            <div className={row}>🎟 <span>{formatEventPrice(e)}</span></div>
+            <div className={row}><Icon name="cal" className="az-ii" /> <span>{formatEventWhen(e)}{e.time_unknown && <span className="text-zinc-500"> (время уточняйте у организатора)</span>}</span></div>
+            <div className={row}><Icon name="pin" className="az-ii" /> <span>{[cityRu(e.city), provinceRu(e.province) !== cityRu(e.city) ? provinceRu(e.province) : null].filter(Boolean).join(', ')}{e.venue_name && <><br />{e.venue_name}</>}{e.address && <><br /><span className="text-zinc-500">{e.address}</span></>}</span></div>
+            <div className={row}><Icon name="ticket" className="az-ii" /> <span>{formatEventPrice(e)}</span></div>
             {e.language && <div className={row}>🗣 <span>Язык: {e.language}</span></div>}
-            {e.organizer_name && <div className={row}>👤 <span>Организатор: {e.organizer_name}</span></div>}
+            {e.organizer_name && <div className={row}><Icon name="user" className="az-ii" /> <span>Организатор: {e.organizer_name}</span></div>}
           </div>
 
           {types.length > 0 && !past && (
@@ -226,11 +227,11 @@ async function EventContent({ params }: Props) {
             )}
             {(e.address || e.venue_name) && (
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([e.venue_name, e.address, e.city, 'España'].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" className="text-center px-6 py-3 border border-zinc-700 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-zinc-300">
-                📍 Как добраться ↗
+                <Icon name="pin" className="az-ii" /> Как добраться ↗
               </a>
             )}
             <a href={EVENTS_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="text-center px-6 py-3 border border-sky-500/40 hover:border-sky-400 rounded-full text-xs uppercase tracking-wider text-sky-300">
-              ✈️ Афиша в Telegram
+              <Icon name="send" className="az-ii" /> Афиша в Telegram
             </a>
           </div>
 

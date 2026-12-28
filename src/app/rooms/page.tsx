@@ -20,6 +20,7 @@ import {
   type EventRoom,
   type RoomItem,
 } from '@/lib/eventRooms'
+import Icon from '@/components/ui/Icon'
 
 type Card = EventRoom & { progress: ReturnType<typeof roomProgress> }
 
@@ -72,7 +73,7 @@ function RoomsContent() {
         <div className="border-b border-zinc-800 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className={sectionTitle}>Общий кабинет клиента и специалистов</div>
-            <h1 className="text-2xl md:text-3xl font-light text-amber-100 mt-1">🎉 Комнаты праздников</h1>
+            <h1 className="text-2xl md:text-3xl font-light text-amber-100 mt-1"><Icon name="spark" className="az-ii" /> Комнаты праздников</h1>
             <p className="text-sm text-zinc-400 mt-1">
               Договорённости с галочками обеих сторон, сроки и напоминания в Telegram. Всё по празднику в одном месте.
             </p>

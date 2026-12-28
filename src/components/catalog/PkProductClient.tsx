@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DIGITAL_CONSENT_TEXT, DIGITAL_DELIVERY_FULL, DIGITAL_PRICE_NOTE, VAT_RATE, digitalPrice } from '@/lib/digitalShop'
 import { formatPrice, notifyPk, orderHref, pkError, sectionBase, type PkKind, type PkProduct } from '@/lib/prokonkurs'
+import { IconText } from '@/components/ui/Icon'
 
 export default function PkProductClient({
   kind,
@@ -134,7 +135,7 @@ export default function PkProductClient({
                 {product.category}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">
-                {isCourse ? (product.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн') : product.format}
+                <IconText text={isCourse ? (product.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн') : product.format ?? ''} />
               </span>
               {product.city && (
                 <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">

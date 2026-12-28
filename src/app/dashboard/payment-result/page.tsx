@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { getSupabase } from '@/lib/useCurrentUser'
+import Icon from '@/components/ui/Icon'
 
 type Offer = { status: string; price: number; fee_amount: number }
 const euro = (amount: number) => amount.toLocaleString('ru-RU', { style: 'currency', currency: 'EUR' })
@@ -49,7 +50,7 @@ function PaymentResult() {
         <h1 className="text-2xl font-bold">Сервисный сбор AZUKITA</h1>
         {offer?.status === 'paid' ? (
           <div role="status" className="space-y-3">
-            <h2 className="text-xl font-semibold text-emerald-400">✓ Сбор оплачен.</h2>
+            <h2 className="text-xl font-semibold text-emerald-400"><Icon name="check" className="az-ii" /> Сбор оплачен.</h2>
             <p>Оплачено: {euro(Number(offer.fee_amount))}</p>
             <p>Остаток <strong>{euro(Math.max(0, Number(offer.price) - Number(offer.fee_amount)))}</strong> вы платите специалисту напрямую.</p>
           </div>

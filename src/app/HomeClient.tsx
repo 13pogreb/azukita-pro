@@ -278,7 +278,7 @@ export default function HomeClient({
           <div className="relative">
             <svg aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input type="search" aria-label="Поиск специалистов" placeholder="Имя, категория, описание..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-12 pr-12 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60"/>
-            {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 text-zinc-400">✕</button>}
+            {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 text-zinc-400"><Icon name="x" className="az-ii" /></button>}
           </div>
           <div className="space-y-3">
             <div className="text-xs text-zinc-400">Кого вы ищете?</div>
@@ -364,7 +364,7 @@ export default function HomeClient({
           <section aria-labelledby="recommended-title" className="space-y-4">
             <div className="flex items-center justify-between px-2">
               <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
-                ⭐ Рекомендуем
+                <Icon name="task" className="az-ii" /> Рекомендуем
               </h2>
               <Link href="/pro" className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-amber-300 transition">
                 Что такое AZUKITA PRO →

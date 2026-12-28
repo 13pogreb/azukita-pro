@@ -23,6 +23,7 @@ import {
   type PlannerTask,
   type PlannerTeamMember,
 } from '@/lib/planner/core'
+import Icon, { IconText } from '@/components/ui/Icon'
 
 const PROJECT_KEY = 'azukita_planner_project'
 
@@ -259,7 +260,7 @@ export default function PlannerPage() {
         <header className="flex flex-col md:flex-row md:items-end justify-between border-b border-zinc-800 pb-6 gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100">🎉 Планер праздника</h1>
+              <h1 className="text-3xl md:text-4xl font-light tracking-wide text-amber-100"><Icon name="spark" className="az-ii" /> Планер праздника</h1>
               <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] uppercase tracking-widest">
                 бесплатно
               </span>
@@ -284,7 +285,7 @@ export default function PlannerPage() {
               )}
               {project && !creating && (
                 <button type="button" onClick={() => setSettingsOpen(true)} className={btnGhost} title="Изменить данные или удалить праздник">
-                  ⚙ Изменить / удалить
+                  <Icon name="gear" className="az-ii" /> Изменить / удалить
                 </button>
               )}
               {projects.length > 0 && (
@@ -313,7 +314,7 @@ export default function PlannerPage() {
               <div className="rounded-2xl border border-red-500/30 bg-red-500/5 px-5 py-3 text-sm text-red-300 flex justify-between gap-4">
                 <span>{error}</span>
                 <button type="button" onClick={() => setError('')} className="text-red-200/70 hover:text-red-100">
-                  ✕
+                  <Icon name="x" className="az-ii" />
                 </button>
               </div>
             )}
@@ -389,7 +390,7 @@ function Landing() {
           ['🤝', 'Команда', 'Ведущий, фотограф, DJ и другие: выбирайте в каталоге или объявите быстрый тендер.'],
         ].map(([icon, title, text]) => (
           <div key={title} className={`${cardCls} p-6`}>
-            <div className="text-2xl mb-3">{icon}</div>
+            <div className="text-2xl mb-3"><IconText text={icon} /></div>
             <div className="text-zinc-100 mb-1">{title}</div>
             <p className="text-sm text-zinc-500 leading-relaxed">{text}</p>
           </div>

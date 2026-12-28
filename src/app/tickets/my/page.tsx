@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import { adminDb, userDb } from '@/lib/server/telegram'
 import { TICKET_STATUS_TEXT, priceText } from '@/lib/tickets'
 import { formatEventWhen } from '@/lib/events'
+import Icon from '@/components/ui/Icon'
 
 // Вызывается на сервере при каждом запросе
 const isOver = (iso: string) => new Date(iso).getTime() < Date.now() - 6 * 3600_000
@@ -52,7 +53,7 @@ async function MyTickets() {
         return (
           <Link key={o.token} href={`/tickets/order/${o.token}`} className={`block rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 hover:border-amber-500/50 ${past ? 'opacity-60' : ''}`}>
             <p className="text-zinc-100">{e?.title || 'Мероприятие'}</p>
-            {e && <p className="text-xs text-zinc-400">📅 {formatEventWhen(e)}</p>}
+            {e && <p className="text-xs text-zinc-400"><Icon name="cal" className="az-ii" /> {formatEventWhen(e)}</p>}
             <p className="text-xs text-zinc-500 mt-1">{o.quantity} бил. · {priceText(o.amount_cents)} · {o.status === 'reserved' && o.amount_cents === 0 ? 'Регистрация' : TICKET_STATUS_TEXT[o.status]}</p>
           </Link>
         )
@@ -64,7 +65,7 @@ async function MyTickets() {
 export default function Page() {
   return (
     <main className="px-4 md:px-8 py-8 space-y-6 max-w-3xl">
-      <h1 className="text-2xl font-light text-amber-100">🎟 Мои билеты</h1>
+      <h1 className="text-2xl font-light text-amber-100"><Icon name="ticket" className="az-ii" /> Мои билеты</h1>
       <Suspense fallback={<p className="text-xs text-zinc-500">Загрузка…</p>}>
         <MyTickets />
       </Suspense>

@@ -22,6 +22,7 @@ import {
   type PkProduct,
 } from '@/lib/prokonkurs'
 import { DEFAULT_GOOGLE_CATEGORY, GOOGLE_CATEGORIES, VAT_RATE, digitalPrice } from '@/lib/digitalShop'
+import Icon from '@/components/ui/Icon'
 
 type Tab = 'purchases' | 'sales' | 'products'
 
@@ -466,7 +467,7 @@ export default function MyProKonkurs() {
                               className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-800 text-[10px] text-zinc-300"
                               aria-label="Убрать скриншот"
                             >
-                              ✕
+                              <Icon name="x" className="az-ii" />
                             </button>
                           </div>
                         ))}

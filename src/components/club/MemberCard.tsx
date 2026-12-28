@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { formatDate, formatMemberNo, type Membership } from '@/lib/membership'
+import Icon from '@/components/ui/Icon'
 
 export default function MemberCard({
   id,
@@ -41,7 +42,7 @@ export default function MemberCard({
           <div className="text-[9px] uppercase tracking-[0.25em] text-amber-300/70 mt-0.5">Закрытый клуб</div>
         </div>
         <div className="text-right">
-          <div className="text-2xl">👑</div>
+          <div className="text-2xl"><Icon name="crown" className="az-ii" /></div>
           <div className="font-mono text-sm text-amber-200 mt-1">{formatMemberNo(membership?.pro_number)}</div>
         </div>
       </div>

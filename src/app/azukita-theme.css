@@ -24,6 +24,7 @@ html.light {
 
 /* ---------- Готовые детали ---------- */
 .az-i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.az-i.az-ii { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; }
 .az-logo { font: 400 21px/1 'Tenor Sans', serif; letter-spacing: 0.08em; color: #fef3c6; white-space: nowrap; }
 .az-logo > span { color: #ffb900; }
 .az-h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.015em; color: var(--az-head); }
@@ -114,6 +115,11 @@ html.light .az-toast { background: #18181b; }
   .az-tile-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: var(--az-mut); }
 }
 
+/* Баннеры внизу телефона стоят над нижним меню */
+@media (max-width: 1023px) {
+  .az:not(:has([data-plain])) .az-above-nav { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
 /* Главная кнопка, закреплённая внизу на телефоне */
 @media (max-width: 1023px) {
   .az-stick { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 10; width: 100%; min-height: 50px; box-shadow: 0 6px 20px #0007; }
@@ -140,6 +146,7 @@ html.light .az-toast { background: #18181b; }
 
   .bg-\[\#0a0a0a\] { background-color: var(--az-bg); }
   .bg-\[\#050505\] { background-color: transparent; }
+  main.bg-slate-950 { background-color: transparent; }
   main.min-h-screen { min-height: 0; flex: 1; }
 
   /* Карточки: заливка и тень вместо рамок */
@@ -150,6 +157,8 @@ html.light .az-toast { background: #18181b; }
 
   /* Кнопки */
   :is(a, button).rounded-full:is([class*=' px-'], [class^='px-']) { border-radius: 12px; min-height: 44px; font-size: 16px; font-weight: 650; line-height: 1.2; }
+  a.rounded-full:has(.az-i), button.rounded-full:has(.az-i) { gap: 8px; }
+  nav > span.rounded-full[aria-current] { display: inline-flex; align-items: center; min-height: 44px; border-radius: 12px; font-size: 16px; padding-inline: 12px; }
   a.rounded-full.inline-block { display: inline-flex; align-items: center; justify-content: center; }
   a.rounded-full.block { display: flex; align-items: center; justify-content: center; }
   a.rounded-full:not(.flex, .inline-flex, .block, .inline-block):is([class*=' px-'], [class^='px-']) { display: inline-flex; align-items: center; justify-content: center; }
@@ -170,6 +179,7 @@ html.light .az-toast { background: #18181b; }
     main:is([class*=' p-'], [class^='p-'], [class*=' px-'], [class^='px-']) { padding-inline: 10px; }
     main > .p-6, main > .px-6, main > .px-5, main > .px-4 { padding-inline: 10px; }
     main:is([class*=' p-'], [class^='p-'], [class*=' px-'], [class^='px-']) > :is(.p-6, .px-6, .px-5, .px-4):not(.rounded-3xl, .rounded-2xl) { padding-inline: 0; }
+    .overflow-x-auto.-mx-4.px-4 { margin-inline: -10px; padding-inline: 10px; }
     .az-back-row { padding-inline: 12px; }
   }
 }
@@ -185,10 +195,23 @@ html.light .az:not(:has([data-plain])) {
   :is([class*=' text-amber-50'], [class^='text-amber-50'], [class*=' text-amber-1'], [class^='text-amber-1']) { color: var(--az-ink); }
   :is([class*=' text-amber-2'], [class^='text-amber-2'], [class*=' text-amber-3'], [class^='text-amber-3'], [class*=' text-amber-4'], [class^='text-amber-4'], [class*=' text-amber-500'], [class*=' text-yellow-'], [class*=' text-orange-']) { color: var(--az-gt); }
   :is([class*=' text-emerald-'], [class^='text-emerald-'], [class*=' text-green-']) { color: var(--az-green); }
-  :is([class*=' text-red-'], [class^='text-red-'], [class*=' text-rose-']) { color: #b80c09; }
+  :is([class*=' text-red-'], [class^='text-red-'], [class*=' text-rose-']):not(.bg-slate-900 *) { color: #b80c09; }
   :is([class*=' text-blue-'], [class*=' text-sky-'], [class*=' text-cyan-'], [class*=' text-indigo-']) { color: #193cb8; }
   :is([class*=' text-fuchsia-'], [class*=' text-purple-'], [class*=' text-violet-'], [class*=' text-pink-']) { color: #8a0194; }
   .text-white:not([class*='bg-']) { color: var(--az-ink); }
+  :is(.text-slate-300, .text-slate-400, .text-slate-500):not(.bg-slate-900 *) { color: var(--az-mut); }
+
+  /* На серой странице кнопки и поля белые, внутри белых карточек серые */
+  --az-fill: #fff;
+  :is(.rounded-3xl, .rounded-2xl[class*='bg-'], [class*='rounded-[2rem]'], .az-card, .az-tile, .az-menu-card, .fixed) > * { --az-fill: #e4e4e7; }
+  [class*='bg-amber-9'] { background-color: #fef3c6; }
+  [class*='bg-emerald-9'] { background-color: #d0fae5; }
+  [class*='bg-[#0a0a0a]/'] { background-color: var(--az-bg); }
+
+  /* Тёмные золотистые блоки становятся белыми с лёгким золотом */
+  :is(.rounded-3xl, .rounded-2xl, [class*='rounded-[2rem]']):is([class*='3b2f12'], [class*='32280e'], [class*='border-amber-'][class*='bg-gradient'], [class*='border-amber-'][class*='bg-amber-']):not(a.rounded-2xl, button, label) {
+    background: radial-gradient(circle at 20% 0%, #fef3c6, #fff 60%); box-shadow: var(--az-shadow);
+  }
   .\[color-scheme\:dark\] { color-scheme: light; }
 }
 

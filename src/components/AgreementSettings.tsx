@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
 import { DEFAULT_AGREEMENT, type AgreementTemplate } from '@/lib/agreements'
+import Icon from '@/components/ui/Icon'
 
 export default function AgreementSettings({ specialistId }: { specialistId: string }) {
   const [ready, setReady] = useState(false)
@@ -42,7 +43,7 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
   if (missing) {
     return (
       <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-2">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">📝 Соглашение с клиентом</h2>
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium"><Icon name="pen" className="az-ii" /> Соглашение с клиентом</h2>
         <p className="text-sm text-zinc-400">
           Видно только администратору: соглашения не подключены в базе. Запустите sql/3-agreements.sql в Supabase, и
           здесь появится настройка.
@@ -72,7 +73,7 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
   return (
     <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-5">
       <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">📝 Соглашение с клиентом</h2>
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium"><Icon name="pen" className="az-ii" /> Соглашение с клиентом</h2>
         <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -118,7 +119,7 @@ export default function AgreementSettings({ specialistId }: { specialistId: stri
             >
               Вернуть образец
             </button>
-            {saved && <span className="text-xs text-emerald-400">Сохранено ✓</span>}
+            {saved && <span className="text-xs text-emerald-400">Сохранено <Icon name="check" className="az-ii" /></span>}
           </div>
           <p className="text-[11px] text-zinc-500">
             Это простая электронная подпись: сайт хранит, кто и когда подписал. Для крупных заказов текст лучше

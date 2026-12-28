@@ -28,6 +28,7 @@ import {
   type LoyaltyEntry,
   type LoyaltyProgram,
 } from '@/lib/loyalty'
+import Icon, { IconText } from '@/components/ui/Icon'
 
 interface RequestItem {
   id: string
@@ -1069,7 +1070,7 @@ function Dashboard() {
             className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-amber-500/40 transition"
           >
             {summary.length === 0 ? (
-              <span className="text-sm text-zinc-400">✓ Новых заявок нет, всё отвечено</span>
+              <span className="text-sm text-zinc-400"><Icon name="check" className="az-ii" /> Новых заявок нет, всё отвечено</span>
             ) : (
               summary.map((x, i) => (
                 <span
@@ -1276,7 +1277,7 @@ function Dashboard() {
                         className="absolute top-2 right-2 bg-red-600/80 hover:bg-red-600 text-white w-9 h-9 md:w-7 md:h-7 rounded-full flex items-center justify-center text-xs transition md:opacity-0 md:group-hover:opacity-100"
                         title="Удалить фото"
                       >
-                        ✕
+                        <Icon name="x" className="az-ii" />
                       </button>
                     </div>
                   ))}
@@ -1487,7 +1488,7 @@ function Dashboard() {
                       {openServiceId === srv.id && (
                         <div className="px-4 pb-4 space-y-3 border-t border-zinc-800/80 pt-3">
                           <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider text-zinc-500">
-                            {srv.city && <span>📍 {srv.city}</span>}
+                            {srv.city && <span><Icon name="pin" className="az-ii" /> {srv.city}</span>}
                             {(srv.moderation_status === 'pending' || srv.moderation_status === 'rejected') && (
                               <span>{srv.is_active ? 'Включён' : 'Скрыт'}</span>
                             )}
@@ -1541,7 +1542,7 @@ function Dashboard() {
             href="/dashboard/crm"
             className="flex items-center gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-transparent p-5 md:p-6 hover:border-amber-400/60 transition"
           >
-            <span className="text-3xl">📋</span>
+            <span className="text-3xl"><Icon name="list" className="az-ii" /></span>
             <span className="flex-1 min-w-0">
               <span className="block text-amber-100 font-medium">CRM: все клиенты и история заказов</span>
               <span className="block text-xs text-zinc-400 mt-0.5">
@@ -1640,12 +1641,12 @@ function Dashboard() {
                           )}
                           {iAmSpecialist && req.client_id && ownClients.has(req.client_id) && (
                             <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                              🤝 Ваш клиент · без комиссии
+                              <Icon name="friends" className="az-ii" /> Ваш клиент · без комиссии
                             </span>
                           )}
                           {req.kind === 'marketing' && (
                             <span className="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-500/20">
-                              📣 Продвижение
+                              <Icon name="megaphone" className="az-ii" /> Продвижение
                             </span>
                           )}
                           {req.message?.startsWith('[Под ключ]') && (
@@ -1682,7 +1683,7 @@ function Dashboard() {
                         onClick={() => setActiveChatRequest(req)}
                         className="shrink-0 flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition shadow-md shadow-amber-500/10"
                       >
-                        <span className="text-base leading-none">{req.client_id ? '💬' : '📞'}</span>
+                        <span className="text-base leading-none"><IconText text={req.client_id ? '💬' : '📞'} /></span>
                         <span>{req.client_id ? 'Чат' : 'Контакт'}</span>
                       </button>
                     </div>
@@ -1721,7 +1722,7 @@ function Dashboard() {
                             href={`/rooms/${roomByRequest[req.id]}`}
                             className="px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs uppercase tracking-wider rounded-xl transition"
                           >
-                            📋 Комната праздника
+                            <Icon name="list" className="az-ii" /> Комната праздника
                           </Link>
                         ) : (
                           iAmSpecialist &&
@@ -1731,7 +1732,7 @@ function Dashboard() {
                               href={`/rooms?request=${req.id}`}
                               className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 text-xs uppercase tracking-wider rounded-xl transition"
                             >
-                              📋 Открыть комнату праздника
+                              <Icon name="list" className="az-ii" /> Открыть комнату праздника
                             </Link>
                           )
                         )}
@@ -1748,11 +1749,12 @@ function Dashboard() {
                                   : 'bg-zinc-900 text-amber-300 border-amber-500/30 hover:bg-zinc-800'
                             }`}
                           >
+                            <Icon name="pen" className="az-ii" />{' '}
                             {agreements[req.id].clientSigned
-                              ? '📝 Соглашение подписано'
+                              ? 'Соглашение подписано'
                               : iAmSpecialist
-                                ? '📝 Ждёт подписи клиента'
-                                : '📝 Подписать соглашение'}
+                                ? 'Ждёт подписи клиента'
+                                : 'Подписать соглашение'}
                           </Link>
                         ) : (
                           iAmSpecialist &&
@@ -1763,7 +1765,7 @@ function Dashboard() {
                               href={`/dashboard/agreement/${req.id}`}
                               className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs uppercase tracking-wider rounded-xl transition"
                             >
-                              📝 Отправить соглашение
+                              <Icon name="pen" className="az-ii" /> Отправить соглашение
                             </Link>
                           )
                         )}
@@ -2068,7 +2070,7 @@ function Dashboard() {
           <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-8 space-y-4">
             <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">Пароль</h2>
             {passwordDone ? (
-              <p className="text-sm text-emerald-300">✓ Пароль изменён. В следующий раз входите с новым паролем.</p>
+              <p className="text-sm text-emerald-300"><Icon name="check" className="az-ii" /> Пароль изменён. В следующий раз входите с новым паролем.</p>
             ) : (
               <form onSubmit={handleChangePassword} className="flex flex-col sm:flex-row gap-3 sm:items-center">
                 <div className="flex-1">

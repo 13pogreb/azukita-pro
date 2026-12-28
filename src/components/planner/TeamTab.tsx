@@ -17,6 +17,7 @@ import {
 } from '@/lib/planner/core'
 import type { PlannerCtx } from './types'
 import { btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from './ui'
+import Icon from '@/components/ui/Icon'
 
 const STATUS_LABELS: Record<TeamStatus, string> = {
   searching: 'Ищем',
@@ -186,7 +187,7 @@ function RoleCard({ ctx, member }: { ctx: PlannerCtx; member: PlannerTeamMember 
                 })}
                 className={btnAmber}
               >
-                ⚡ Быстрый тендер
+                <Icon name="bolt" className="az-ii" /> Быстрый тендер
               </Link>
             </div>
           ) : (

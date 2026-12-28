@@ -13,6 +13,7 @@ import {
   type AgreementRow,
   type AgreementTemplate,
 } from '@/lib/agreements'
+import Icon from '@/components/ui/Icon'
 
 type Req = {
   id: string
@@ -220,14 +221,14 @@ function AgreementContent({ params }: { params: Promise<{ id: string }> }) {
             <div className="space-y-1">
               <div className="text-[10px] uppercase tracking-widest text-zinc-500">Специалист</div>
               <div className="text-zinc-100 print:text-black">{specialistName || '—'}</div>
-              <div className="text-xs text-emerald-400">✓ Подписано {formatDateTime(agreement.specialist_signed_at)}</div>
+              <div className="text-xs text-emerald-400"><Icon name="check" className="az-ii" /> Подписано {formatDateTime(agreement.specialist_signed_at)}</div>
             </div>
             <div className="space-y-1">
               <div className="text-[10px] uppercase tracking-widest text-zinc-500">Клиент</div>
               {signed ? (
                 <>
                   <div className="text-zinc-100 print:text-black">{agreement.client_sign_name}</div>
-                  <div className="text-xs text-emerald-400">✓ Подписано {formatDateTime(agreement.client_signed_at)}</div>
+                  <div className="text-xs text-emerald-400"><Icon name="check" className="az-ii" /> Подписано {formatDateTime(agreement.client_signed_at)}</div>
                 </>
               ) : (
                 <div className="text-xs text-amber-300">Ждёт подписи</div>

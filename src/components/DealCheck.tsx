@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { parseAmount } from '@/lib/loyalty'
 import { isClosedRequestStatus } from '@/lib/requestStatus'
+import Icon from '@/components/ui/Icon'
 
 export type DealCheckRequest = {
   id: string
@@ -50,7 +51,7 @@ export default function DealCheck({
   return (
     <section className="bg-zinc-900/60 border border-amber-400/40 rounded-3xl p-5 md:p-8 space-y-5">
       <div className="border-b border-zinc-800 pb-4 space-y-1">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">🎉 Как прошло мероприятие?</h2>
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium"><Icon name="spark" className="az-ii" /> Как прошло мероприятие?</h2>
         <p className="text-xs text-zinc-400">
           Ответ видит только администратор AZUKITA. Он помогает нам держать в каталоге честных специалистов.
         </p>

@@ -24,6 +24,7 @@ import {
   type Tender,
   type TenderBid,
 } from '@/lib/tenders'
+import Icon from '@/components/ui/Icon'
 
 type Tab = 'feed' | 'bids' | 'mine'
 
@@ -61,7 +62,7 @@ function TenderCard({ tender, extra }: { tender: Tender; extra?: React.ReactNode
         <span className="text-amber-200 text-sm tracking-wide">
           {tender.pro_only && (
             <span className="mr-2 px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold">
-              🔒 Только PRO
+              <Icon name="lock" className="az-ii" /> Только PRO
             </span>
           )}
           {categoryLabel(tender.category)}
@@ -352,7 +353,7 @@ export default function TendersPage() {
       <div className="px-4 py-6 md:p-16 space-y-10 max-w-5xl mx-auto w-full">
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
-            <h1 className="text-4xl font-light tracking-wide text-amber-100">⚡ Быстрый тендер</h1>
+            <h1 className="text-4xl font-light tracking-wide text-amber-100"><Icon name="bolt" className="az-ii" /> Быстрый тендер</h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               Ваш бюджет — предложения от свободных специалистов
             </p>
@@ -497,7 +498,7 @@ export default function TendersPage() {
               <section className="space-y-6">
                 {justCreated > 1 && (
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-5 py-4 text-sm text-emerald-200">
-                    ✅ Опубликовано тендеров: {justCreated}. Специалисты каждого направления уже получили уведомление. Предложения
+                    <Icon name="check" className="az-ii" /> Опубликовано тендеров: {justCreated}. Специалисты каждого направления уже получили уведомление. Предложения
                     появятся в карточках ниже.
                   </div>
                 )}
@@ -516,7 +517,7 @@ export default function TendersPage() {
                   >
                     {prefilled && (
                       <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">
-                        🎉 Поля заполнены из вашего планера праздника. Проверьте и допишите детали.
+                        <Icon name="spark" className="az-ii" /> Поля заполнены из вашего планера праздника. Проверьте и допишите детали.
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-4">
@@ -640,7 +641,7 @@ export default function TendersPage() {
                       <label className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 cursor-pointer">
                         <input type="checkbox" checked={proOnly} onChange={(e) => setProOnly(e.target.checked)} className="mt-1 accent-amber-500" />
                         <span className="text-sm text-amber-100">
-                          🔒 Закрытый проект (только AZUKITA PRO)
+                          <Icon name="lock" className="az-ii" /> Закрытый проект (только AZUKITA PRO)
                           <span className="block text-xs text-zinc-400 mt-0.5">
                             Тендер увидят только участники клуба любой категории. Эту галочку видите только вы как администратор.
                           </span>

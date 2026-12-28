@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
+import Icon, { IconText } from '@/components/ui/Icon'
 
 // Текущий пользователь; гостя отправляем на вход
 export function useRequireUser() {
@@ -27,7 +28,7 @@ export function ClubPage({
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-4 md:p-10">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="border-b border-zinc-800 pb-5">
-          <h1 className="text-2xl font-light tracking-wide text-amber-100">{title}</h1>
+          <h1 className="text-2xl font-light tracking-wide text-amber-100"><IconText text={title} /></h1>
           <p className="text-xs text-zinc-400 uppercase tracking-widest mt-1">{subtitle}</p>
         </div>
         {children}
@@ -63,9 +64,9 @@ export function Loading({ text = 'Загрузка...' }: { text?: string }) {
 export function Benefit({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
     <li className="flex gap-3">
-      <span className="text-xl leading-none pt-0.5 shrink-0">{icon}</span>
+      <span className="text-xl leading-none pt-0.5 shrink-0"><IconText text={icon} /></span>
       <div>
-        <div className="text-sm text-zinc-100 font-medium">{title}</div>
+        <div className="text-sm text-zinc-100 font-medium"><IconText text={title} /></div>
         <div className="text-xs text-zinc-400 leading-relaxed mt-0.5">{text}</div>
       </div>
     </li>
@@ -84,7 +85,7 @@ export function MissingSql() {
 export function ClubOnly() {
   return (
     <Card gold>
-      <CardTitle>👑 Только для участников AZUKITA PRO</CardTitle>
+      <CardTitle><Icon name="crown" className="az-ii" /> Только для участников AZUKITA PRO</CardTitle>
       <p className="text-sm text-zinc-300 leading-relaxed">
         Этот раздел открыт участникам клуба. В клуб попадают только по личному приглашению AZUKITA, купить членство нельзя.
       </p>

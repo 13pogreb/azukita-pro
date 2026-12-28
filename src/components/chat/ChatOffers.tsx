@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import type { ChatRequest } from './ChatWindow'
+import Icon from '@/components/ui/Icon'
 
 type Offer = {
   id: string; price: number; event_date: string; details: string;
@@ -96,9 +97,9 @@ export default function ChatOffers({ request, userId, onOfferStatus }: { request
             <div className="flex justify-between gap-3 pt-2 border-t border-zinc-700"><strong>Общая стоимость</strong><strong>{euro(Math.max(Number(o.price), Number(o.fee_amount)))}</strong></div>
           </div>
           <ol className="space-y-1 text-xs text-zinc-300" aria-label="Этапы предложения">
-            <li>✓ Специалист отправил предложение</li>
-            {(o.status === 'accepted' || o.status === 'paid') && <li>✓ Клиент подтвердил предложение</li>}
-            {o.status === 'paid' && <li className="text-emerald-300">✓ {Number(o.fee_amount) === 0 ? 'Бронирование без сбора' : 'Сервисный сбор оплачен'}</li>}
+            <li><Icon name="check" className="az-ii" /> Специалист отправил предложение</li>
+            {(o.status === 'accepted' || o.status === 'paid') && <li><Icon name="check" className="az-ii" /> Клиент подтвердил предложение</li>}
+            {o.status === 'paid' && <li className="text-emerald-300"><Icon name="check" className="az-ii" /> {Number(o.fee_amount) === 0 ? 'Бронирование без сбора' : 'Сервисный сбор оплачен'}</li>}
             {o.status === 'cancelled' && <li>Предложение отменено</li>}
           </ol>
           {client && !closed && (o.status === 'sent' || o.status === 'accepted') && <button type="button" className={button} disabled={busy} onClick={() => void accept(o.id)}>{busy ? 'Подтверждаем…' : Number(o.fee_amount) === 0 ? 'Подтвердить бронирование бесплатно' : o.status === 'sent' ? 'Подтвердить и оплатить сбор — ' + euro(o.fee_amount) : 'Оплатить сбор — ' + euro(o.fee_amount)}</button>}

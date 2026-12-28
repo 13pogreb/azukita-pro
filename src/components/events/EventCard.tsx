@@ -9,6 +9,7 @@ import {
   formatEventWhen,
   type PublicEvent,
 } from '@/lib/events'
+import Icon from '@/components/ui/Icon'
 
 // Карточка мероприятия в афише. Картинка грузится лениво и не скачивается сайтом заранее.
 export default function EventCard({ event }: { event: PublicEvent }) {
@@ -43,7 +44,7 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         </span>}
         {ours && (
           <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">
-            👑 Организует AZUKITA
+            <Icon name="crown" className="az-ii" /> Организует AZUKITA
           </span>
         )}
         {event.is_free && (
@@ -62,10 +63,10 @@ export default function EventCard({ event }: { event: PublicEvent }) {
         <h3 className={!branded ? `text-base font-medium text-zinc-100 leading-snug line-clamp-2 ${event.event_status === 'cancelled' ? 'line-through opacity-60' : ''}` : 'sr-only'}>
           {event.title}
         </h3>
-        <div className="text-xs text-amber-200/90">📅 {formatEventWhen(event)}</div>
-        {eventPlace(event) && <div className="text-xs text-zinc-400 line-clamp-1">📍 {eventPlace(event)}</div>}
+        <div className="text-xs text-amber-200/90"><Icon name="cal" className="az-ii" /> {formatEventWhen(event)}</div>
+        {eventPlace(event) && <div className="text-xs text-zinc-400 line-clamp-1"><Icon name="pin" className="az-ii" /> {eventPlace(event)}</div>}
         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-          <span className="text-xs text-zinc-300">🎟 {formatEventPrice(event)}</span>
+          <span className="text-xs text-zinc-300"><Icon name="ticket" className="az-ii" /> {formatEventPrice(event)}</span>
           {selling && (
             <span className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider">{event.is_free ? 'Записаться' : 'Купить билет'}</span>
           )}

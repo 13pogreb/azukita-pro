@@ -454,7 +454,7 @@ export default function SpecialistClient({
             <h2 className="text-lg text-amber-100">
               Отзывы клиентов ({reviews.length})
               {verifiedCount > 0 && (
-                <span className="ml-2 normal-case tracking-normal text-emerald-400">· ✓ {verifiedCount} проверенных заказов</span>
+                <span className="ml-2 normal-case tracking-normal text-emerald-400">· <Icon name="check" className="az-ii" /> {verifiedCount} проверенных заказов</span>
               )}
             </h2>
             {reviews.length === 0 ? (

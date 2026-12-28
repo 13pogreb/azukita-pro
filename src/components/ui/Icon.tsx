@@ -54,3 +54,22 @@ export default function Icon({ name, className = '' }: { name: string; className
     </svg>
   )
 }
+
+// Значок в начале подписи (например «⚡ Быстрый тендер») показываем линейной иконкой из общего набора.
+const SIGNS: Record<string, IconName> = {
+  '⌂': 'home', '⚡': 'bolt', '🤝': 'friends', '👥': 'friends', '👤': 'user', '🪪': 'user', '🎟': 'ticket', '🎉': 'spark', '✨': 'spark',
+  '💎': 'coin', '💶': 'coin', '💳': 'coin', '📝': 'pen', '🎓': 'cap', '🎲': 'dice', '🗓': 'cal', '📍': 'pin', '💬': 'chat', '📞': 'chat',
+  '👑': 'crown', '⭐': 'task', '🏆': 'task', '🔒': 'lock', '⚙': 'gear', '📦': 'box', '📥': 'down', '📊': 'list', '✈': 'send', '📣': 'megaphone',
+  '📸': 'photo', '🏠': 'home', '🗳': 'check', '🔎': 'search', '💻': 'video', '🔝': 'task',
+}
+
+export function IconText({ text }: { text: string }) {
+  const m = text.match(/^(\S)\uFE0F?(?:\s+|$)/u)
+  const name = m && SIGNS[m[1]]
+  if (!m || !name) return <>{text}</>
+  return (
+    <>
+      <Icon name={name} className="az-ii" /> {text.slice(m[0].length)}
+    </>
+  )
+}

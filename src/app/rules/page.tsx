@@ -4,6 +4,7 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import RulesTabs from './RulesTabs'
 import { SITE_URL } from '@/lib/site'
+import { IconText } from '@/components/ui/Icon'
 
 const RULES_TITLE = 'Правила и возможности сервиса'
 const RULES_DESC =
@@ -275,7 +276,7 @@ function MainCards({ items, footer }: { items: Card[]; footer?: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {items.map((c) => (
           <div key={c.title} className="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4">
-            <p className="text-amber-300 font-medium">{c.title}</p>
+            <p className="text-amber-300 font-medium"><IconText text={c.title} /></p>
             <p className="text-sm text-zinc-400 mt-1 leading-relaxed">{c.text}</p>
           </div>
         ))}
@@ -292,7 +293,7 @@ function Blocks({ title, items, three }: { title: string; items: Block[]; three?
       <div className={`grid gap-4 sm:grid-cols-2 ${three ? 'lg:grid-cols-3' : ''}`}>
         {items.map((f) => (
           <div key={f.title} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-            <h3 className="text-amber-200 font-medium">{f.title}</h3>
+            <h3 className="text-amber-200 font-medium"><IconText text={f.title} /></h3>
             {f.text && <p className="text-sm text-zinc-400 leading-relaxed mt-2">{f.text}</p>}
             {f.points && (
               <ul className="mt-3 space-y-2">

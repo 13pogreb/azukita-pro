@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/useCurrentUser'
 import { statusLabel } from '@/lib/requestStatus'
 import ChatOffers from './ChatOffers'
 import type { Contacts } from '@/lib/geography'
+import Icon from '@/components/ui/Icon'
 
 export interface ChatMessage {
   id: string
@@ -365,7 +366,7 @@ export default function ChatWindow({
             aria-label="Закрыть чат"
             className="hidden md:flex shrink-0 w-10 h-10 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 text-lg"
           >
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
 

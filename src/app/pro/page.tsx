@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import RealLife, { REAL_LIFE, type RealLifeItem } from '@/components/club/RealLife'
+import Icon, { IconText } from '@/components/ui/Icon'
 
 export const metadata: Metadata = {
   title: 'AZUKITA PRO — закрытый клуб',
@@ -105,12 +106,12 @@ export default function ProPage() {
         <section className="text-center space-y-6">
           <h2 className="text-sm uppercase tracking-[0.25em] text-zinc-400">Путь специалиста на AZUKITA</h2>
           <div className="flex flex-col md:flex-row items-center justify-center gap-3 text-sm">
-            <span className="px-5 py-2.5 rounded-full border border-blue-500/40 text-blue-300">✓ Проверен</span>
+            <span className="px-5 py-2.5 rounded-full border border-blue-500/40 text-blue-300"><Icon name="check" className="az-ii" /> Проверен</span>
             <span className="text-zinc-600">→</span>
-            <span className="px-5 py-2.5 rounded-full border border-amber-500/50 text-amber-300">⭐ Топ</span>
+            <span className="px-5 py-2.5 rounded-full border border-amber-500/50 text-amber-300"><Icon name="task" className="az-ii" /> Топ</span>
             <span className="text-zinc-600">→</span>
             <span className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-zinc-950 font-bold">
-              👑 AZUKITA PRO
+              <Icon name="crown" className="az-ii" /> AZUKITA PRO
             </span>
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -135,7 +136,7 @@ function Benefits({ title, items }: { title: string; items: { icon: string; titl
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((b) => (
           <div key={b.title} className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-            <div className="text-2xl">{b.icon}</div>
+            <div className="text-2xl"><IconText text={b.icon} /></div>
             <div className="text-sm text-zinc-100 font-medium">{b.title}</div>
             <div className="text-xs text-zinc-400 leading-relaxed">{b.text}</div>
           </div>

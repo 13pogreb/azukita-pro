@@ -21,6 +21,7 @@ import {
   type MarketerPackage,
   type MarketerProfile,
 } from '@/lib/marketers'
+import Icon from '@/components/ui/Icon'
 
 const FOLLOWER_STEPS = [
   { value: 0, label: 'Любое' },
@@ -313,10 +314,10 @@ function MarketerCard({ m, packages, onOrder }: { m: MarketerProfile; packages: 
             <span className="px-2.5 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-500/20">
               {info.icon} {info.label}
             </span>
-            {m.city && <span className="text-zinc-400">📍 {m.city}</span>}
+            {m.city && <span className="text-zinc-400"><Icon name="pin" className="az-ii" /> {m.city}</span>}
             {isBloggerKind(m.kind) && m.followers ? (
               <span className="text-zinc-300">
-                👥 <b className="font-medium">{formatFollowers(m.followers)}</b> подписчиков
+                <Icon name="friends" className="az-ii" /> <b className="font-medium">{formatFollowers(m.followers)}</b> подписчиков
               </span>
             ) : null}
           </div>

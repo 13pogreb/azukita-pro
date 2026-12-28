@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
+import Icon from '@/components/ui/Icon'
 
 // CRM специалиста: все клиенты (заявки с сайта + добавленные вручную)
 // в трёх видах: таблица, доска и календарь.
@@ -646,7 +647,7 @@ export default function SpecialistCrmPage() {
                       </td>
                       <td data-label="Сумма" className="px-3 py-3.5 text-amber-100 whitespace-nowrap">
                         {money(r.amount)}
-                        {r.discount > 0 && <div className="text-[11px] text-amber-300">💎 −{money(r.discount)} баллами</div>}
+                        {r.discount > 0 && <div className="text-[11px] text-amber-300"><Icon name="coin" className="az-ii" /> −{money(r.discount)} баллами</div>}
                       </td>
                       <td data-label="Предоплата" className="px-3 py-3.5">
                         {r.prepayment ? (
@@ -726,7 +727,7 @@ export default function SpecialistCrmPage() {
                           <div className="text-sm text-amber-100 whitespace-nowrap">{money(r.amount)}</div>
                         </div>
                         {r.discount > 0 && (
-                          <div className="text-[11px] text-amber-300">💎 Скидка баллами −{money(r.discount)}</div>
+                          <div className="text-[11px] text-amber-300"><Icon name="coin" className="az-ii" /> Скидка баллами −{money(r.discount)}</div>
                         )}
                         {r.event && <div className="text-sm text-zinc-300">{r.event}</div>}
                         <div className="text-xs text-zinc-400">{fmtDate(r.date)}</div>

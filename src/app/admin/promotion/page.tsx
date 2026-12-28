@@ -16,6 +16,7 @@ import {
   type MarketerPackage,
   type MarketerProfile,
 } from '@/lib/marketers'
+import Icon from '@/components/ui/Icon'
 
 const ADMIN_EMAIL = '13.pogrebnyak@gmail.com'
 
@@ -178,8 +179,8 @@ export default function AdminPromotionPage() {
                         <span className="text-fuchsia-300">
                           {info.icon} {info.label}
                         </span>
-                        {m.city && <span>📍 {m.city}</span>}
-                        {isBloggerKind(m.kind) && <span>👥 {formatFollowers(m.followers)} подписчиков</span>}
+                        {m.city && <span><Icon name="pin" className="az-ii" /> {m.city}</span>}
+                        {isBloggerKind(m.kind) && <span><Icon name="friends" className="az-ii" /> {formatFollowers(m.followers)} подписчиков</span>}
                         {emails[m.id] && <span className="break-all">✉ {emails[m.id]}</span>}
                         <span>{MARKETER_STATUS_LABEL[m.moderation_status]}</span>
                       </div>

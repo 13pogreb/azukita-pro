@@ -26,6 +26,7 @@ import {
   type RoomLog,
   type RoomPerson,
 } from '@/lib/eventRooms'
+import Icon from '@/components/ui/Icon'
 
 type Data = { room: EventRoom; items: RoomItem[]; people: RoomPerson[]; log: RoomLog[] }
 
@@ -180,7 +181,7 @@ function RoomContent({ params }: { params: Promise<{ id: string }> }) {
             <div>
               <div className="text-amber-100">Как прошёл праздник?</div>
               <p className="text-sm text-zinc-400 mt-1">
-                Подтвердите, что всё состоялось, и оставьте отзыв. Он появится в анкете специалиста с меткой «✓ Проверенный заказ».
+                Подтвердите, что всё состоялось, и оставьте отзыв. Он появится в анкете специалиста с меткой «<Icon name="check" className="az-ii" /> Проверенный заказ».
               </p>
             </div>
             <Link href="/dashboard" className={btnPrimary}>
@@ -241,7 +242,7 @@ function Tick({ on, mine, onClick, label }: { on: boolean; mine: boolean; onClic
         on ? 'bg-emerald-900/60 border-emerald-500 text-emerald-300' : 'border-zinc-700 text-transparent'
       } ${mine ? 'hover:border-amber-400 cursor-pointer' : 'cursor-default opacity-80'}`}
     >
-      ✓
+      <Icon name="check" className="az-ii" />
     </button>
   )
 }
@@ -444,7 +445,7 @@ function Timeline({ room, items }: { room: EventRoom; items: RoomItem[] }) {
         {room.event_date && (
           <li className="pl-4 relative">
             <span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <div className="text-sm text-emerald-200">{formatRoomDate(room.event_date)} · Праздник 🎉</div>
+            <div className="text-sm text-emerald-200">{formatRoomDate(room.event_date)} · Праздник <Icon name="spark" className="az-ii" /></div>
           </li>
         )}
       </ol>
@@ -542,7 +543,7 @@ function RoomSettings({ room, busy, act }: { room: EventRoom; busy: boolean; act
   }
   return (
     <details className={`${cardCls} p-5`}>
-      <summary className={`${sectionTitle} cursor-pointer list-none`}>⚙ Данные праздника и удаление комнаты</summary>
+      <summary className={`${sectionTitle} cursor-pointer list-none`}><Icon name="gear" className="az-ii" /> Данные праздника и удаление комнаты</summary>
       <div className="grid md:grid-cols-2 gap-3 mt-4">
         <label className="block md:col-span-2">
           <span className={labelCls}>Название</span>

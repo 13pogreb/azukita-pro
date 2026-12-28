@@ -20,7 +20,7 @@ export default function CookieBanner() {
 
   if (!open) return null
   return (
-    <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4 text-xs text-zinc-300 shadow-2xl backdrop-blur sm:inset-x-auto sm:right-4">
+    <div className="az-above-nav fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4 text-xs text-zinc-300 shadow-2xl backdrop-blur sm:inset-x-auto sm:right-4">
       <p className="leading-relaxed">
         Мы используем cookie, чтобы сайт работал, и, с вашего согласия, Google Analytics для статистики посещений.{' '}
         <Link href="/info/privacy" className="text-amber-300 underline underline-offset-4">

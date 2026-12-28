@@ -50,7 +50,7 @@ export function LoyaltySettings({
     <section className={sectionCls}>
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div className="space-y-2">
-          <h2 className={titleCls}>💎 Программа лояльности</h2>
+          <h2 className={titleCls}><Icon name="coin" className="az-ii" /> Программа лояльности</h2>
           <p className="text-sm text-zinc-400 max-w-xl">
             Клиенты получают баллы за каждый выполненный заказ у вас и тратят их только у вас.
             1 балл = 1 € скидки. Скидку оплачиваете вы, комиссия сайта считается от суммы после скидки.
@@ -152,7 +152,7 @@ export function MyPoints({
   return (
     <section className={sectionCls}>
       <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-        <h2 className={titleCls}>💎 Мои баллы</h2>
+        <h2 className={titleCls}><Icon name="coin" className="az-ii" /> Мои баллы</h2>
         <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-300 rounded-full border border-amber-500/20 whitespace-nowrap">
           Всего: {formatPoints(total)} €
         </span>
@@ -160,7 +160,7 @@ export function MyPoints({
 
       {balances.length === 0 ? (
         <p className="text-sm text-zinc-400">
-          Баллы начисляются за выполненные заказы у специалистов со значком «💎 Баллы». 1 балл = 1 € скидки
+          Баллы начисляются за выполненные заказы у специалистов со значком «<Icon name="coin" className="az-ii" /> Баллы». 1 балл = 1 € скидки
           на следующий заказ у того же специалиста.
         </p>
       ) : (
@@ -238,7 +238,7 @@ export function RequestPoints({
     <div className="border-t border-zinc-800/80 pt-3 space-y-2">
       {discount > 0 && (
         <div className="text-xs text-amber-200">
-          💎 {iAmSpecialist ? 'Клиент списал' : 'Списано'} {pointsText(discount)}: скидка −{formatPoints(discount)} €
+          <Icon name="coin" className="az-ii" /> {iAmSpecialist ? 'Клиент списал' : 'Списано'} {pointsText(discount)}: скидка −{formatPoints(discount)} €
           {toPay != null && (
             <span className="text-zinc-400"> · к оплате {formatPoints(toPay)} €</span>
           )}
