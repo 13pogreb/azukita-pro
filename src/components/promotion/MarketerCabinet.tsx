@@ -2,6 +2,7 @@
 
 // Кабинет рекламщика (блогер, таргетолог, SMM, агентство): анкета и пакеты услуг.
 // Заявки и чат показывает общая страница кабинета ниже этого блока.
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { uploadImage, toJpeg } from '@/lib/uploadImage'
@@ -122,7 +123,7 @@ export default function MarketerCabinet({ userId }: { userId: string }) {
         set(field, await uploadImage(supabase, 'avatars', files[0], userId))
       }
     } catch (e) {
-      alert('Не получилось загрузить картинку: ' + (e instanceof Error ? e.message : ''))
+      toast('Не получилось загрузить картинку: ' + (e instanceof Error ? e.message : ''), true)
     } finally {
       setUploading(null)
     }
@@ -130,12 +131,12 @@ export default function MarketerCabinet({ userId }: { userId: string }) {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.display_name.trim()) return alert('Укажите имя или название')
-    if (!form.city.trim()) return alert('Укажите город')
+    if (!form.display_name.trim()) return toast('Укажите имя или название', true)
+    if (!form.city.trim()) return toast('Укажите город', true)
     if (isBlogger && !form.instagram_url.trim() && !form.tiktok_url.trim())
-      return alert('Укажите Instagram или TikTok, чтобы специалисты могли посмотреть ваш аккаунт')
+      return toast('Укажите Instagram или TikTok, чтобы специалисты могли посмотреть ваш аккаунт', true)
     if (isBlogger && !form.stats_image_url)
-      return alert('Загрузите скриншот статистики аккаунта: без него анкету не одобрят')
+      return toast('Загрузите скриншот статистики аккаунта: без него анкету не одобрят', true)
     setSaving(true)
     const followers = parseInt(form.followers.replace(/\D/g, ''), 10)
     const row = {
@@ -160,18 +161,18 @@ export default function MarketerCabinet({ userId }: { userId: string }) {
       .update({ full_name: row.display_name, avatar_url: row.avatar_url, location: row.city })
       .eq('id', userId)
     setSaving(false)
-    if (error) return alert('Ошибка при сохранении: ' + error.message)
+    if (error) return toast('Ошибка при сохранении: ' + error.message, true)
     setStatus({ status: data?.moderation_status || 'pending', note: data?.moderation_note || null })
-    alert('Анкета сохранена и отправлена на проверку администратору. После одобрения её увидят специалисты в разделе «Продвижение».')
+    toast('Анкета сохранена и отправлена на проверку администратору. После одобрения её увидят специалисты в разделе «Продвижение».')
   }
 
   const addPackage = async (e: React.FormEvent) => {
     e.preventDefault()
     const price = Number(newPackage.price.replace(',', '.').replace(/[^\d.]/g, ''))
     if (!newPackage.title.trim() || !Number.isFinite(price) || newPackage.price.trim() === '') {
-      return alert('Укажите название и цену пакета')
+      return toast('Укажите название и цену пакета', true)
     }
-    if (status.status === 'draft') return alert('Сначала сохраните анкету, потом добавляйте пакеты')
+    if (status.status === 'draft') return toast('Сначала сохраните анкету, потом добавляйте пакеты', true)
     setBusyPackage(true)
     const { data, error } = await supabase
       .from('marketer_packages')
@@ -179,33 +180,33 @@ export default function MarketerCabinet({ userId }: { userId: string }) {
       .select('*')
       .single()
     setBusyPackage(false)
-    if (error) return alert('Ошибка: ' + error.message)
+    if (error) return toast('Ошибка: ' + error.message, true)
     setPackages((prev) => [...prev, data as MarketerPackage])
     setNewPackage(EMPTY_PACKAGE)
   }
 
   const saveEdit = async (id: string) => {
     const price = Number(editPackage.price.replace(',', '.').replace(/[^\d.]/g, ''))
-    if (!editPackage.title.trim() || !Number.isFinite(price)) return alert('Укажите название и цену пакета')
+    if (!editPackage.title.trim() || !Number.isFinite(price)) return toast('Укажите название и цену пакета', true)
     setBusyPackage(true)
     const patch = { title: editPackage.title.trim(), price, description: editPackage.description.trim() || null }
     const { error } = await supabase.from('marketer_packages').update(patch).eq('id', id)
     setBusyPackage(false)
-    if (error) return alert('Ошибка: ' + error.message)
+    if (error) return toast('Ошибка: ' + error.message, true)
     setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)))
     setEditingId(null)
   }
 
   const toggleActive = async (p: MarketerPackage) => {
     const { error } = await supabase.from('marketer_packages').update({ is_active: !p.is_active }).eq('id', p.id)
-    if (error) return alert('Ошибка: ' + error.message)
+    if (error) return toast('Ошибка: ' + error.message, true)
     setPackages((prev) => prev.map((x) => (x.id === p.id ? { ...x, is_active: !p.is_active } : x)))
   }
 
   const removePackage = async (p: MarketerPackage) => {
     if (!window.confirm(`Удалить пакет «${p.title}»?`)) return
     const { error } = await supabase.from('marketer_packages').delete().eq('id', p.id)
-    if (error) return alert('Ошибка: ' + error.message)
+    if (error) return toast('Ошибка: ' + error.message, true)
     setPackages((prev) => prev.filter((x) => x.id !== p.id))
   }
 

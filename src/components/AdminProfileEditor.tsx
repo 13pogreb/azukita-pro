@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useMemo, useState } from 'react'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { SPECIALIST_CATEGORIES, joinCategories, parseCategories } from '@/lib/categories'
@@ -132,7 +133,7 @@ export default function AdminProfileEditor({ profileId, onClose, onSaved }: Prop
   const handleSave = async () => {
     if (!form) return
     if (!form.full_name?.trim()) {
-      alert('Укажите имя')
+      toast('Укажите имя', true)
       return
     }
     setSaving(true)
@@ -147,11 +148,11 @@ export default function AdminProfileEditor({ profileId, onClose, onSaved }: Prop
     const { data, error } = await supabase.from('profiles').update(changes).eq('id', form.id).select('id')
     setSaving(false)
     if (error) {
-      alert('Не получилось сохранить: ' + error.message)
+      toast('Не получилось сохранить: ' + error.message, true)
       return
     }
     if (!data || data.length === 0) {
-      alert('Анкета не сохранилась: в базе нет прав администратора на изменение анкет.')
+      toast('Анкета не сохранилась: в базе нет прав администратора на изменение анкет.', true)
       return
     }
     onSaved({ ...form, ...changes })

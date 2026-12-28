@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
 import CookieBanner from '@/components/CookieBanner'
@@ -9,19 +8,13 @@ import PageNav from '@/components/nav/PageNav'
 import { HeaderFallback } from '@/components/nav/HeaderFallback'
 import JsonLd from '@/components/JsonLd'
 import { Suspense } from 'react'
+import SideNav from '@/components/nav/SideNav'
+import BottomNav from '@/components/nav/BottomNav'
+import Toaster from '@/components/ui/Toaster'
+import { THEME_SCRIPT } from '@/components/ui/theme'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { AGENCY_PATH } from '@/lib/agency'
 import { SITE_REGION_CITIES_ES } from '@/lib/region'
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
 
 const DEFAULT_TITLE = 'AZUKITA PRO — ивент-агентство и проверенные специалисты на Коста-Бланке'
 const DEFAULT_DESCRIPTION =
@@ -132,19 +125,33 @@ export default function RootLayout({
   return (
     <html
       lang="ru"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
+      // Скрипт темы добавляет класс light до загрузки React
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[#0a0a0a] text-zinc-100">
+      <body className="az min-h-full flex flex-col bg-[#0a0a0a] text-zinc-100">
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <JsonLd data={GLOBAL_SCHEMA} />
         <GoogleAnalytics />
         <CookieBanner />
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader />
         </Suspense>
+        <div className="az-body">
+          <Suspense fallback={<div className="az-side" />}>
+            <SideNav />
+          </Suspense>
+          <div className="az-main">
+            <Suspense fallback={null}>
+              <PageNav />
+            </Suspense>
+            {children}
+          </div>
+        </div>
         <Suspense fallback={null}>
-          <PageNav />
+          <BottomNav />
         </Suspense>
-        {children}
+        <Toaster />
         <Suspense fallback={null}>
           <InstallApp />
         </Suspense>

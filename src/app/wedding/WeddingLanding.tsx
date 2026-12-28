@@ -553,7 +553,7 @@ function Footer({ t }: { t: WeddingDict }) {
 export default function WeddingLanding({ fontClass, lang = 'ru' }: { fontClass: string; lang?: WeddingLang }) {
   const t = DICT[lang]
   return (
-    <div className={`wd-root ${fontClass} pt-16 min-[961px]:pt-0`}>
+    <div data-plain className={`wd-root ${fontClass} pt-16 min-[961px]:pt-0`}>
       <Header t={t} lang={lang} />
       <Hero t={t} />
       <Services t={t} />

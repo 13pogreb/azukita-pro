@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import ProfileContacts from '@/components/ProfileContacts'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
@@ -414,7 +415,7 @@ function Dashboard() {
       setTelegramWaiting(true)
     } catch {
       win?.close()
-      alert('Не получилось создать ссылку для Telegram. Попробуйте ещё раз.')
+      toast('Не получилось создать ссылку для Telegram. Попробуйте ещё раз.', true)
     } finally {
       setTelegramBusy(false)
     }
@@ -467,7 +468,7 @@ function Dashboard() {
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Ошибка создания пакета'
-      alert(msg)
+      toast(msg, true)
     } finally {
       setCreatingService(false)
     }
@@ -529,7 +530,7 @@ function Dashboard() {
       setEditingServiceId(null)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Ошибка сохранения пакета'
-      alert('Не получилось сохранить пакет: ' + msg)
+      toast('Не получилось сохранить пакет: ' + msg, true)
     } finally {
       setSavingService(false)
     }
@@ -556,7 +557,7 @@ function Dashboard() {
       .select('specialist_id, enabled, percent')
       .single()
     if (error || !data) {
-      alert('Не получилось сохранить программу лояльности: ' + (error?.message || 'попробуйте ещё раз'))
+      toast('Не получилось сохранить программу лояльности: ' + (error?.message || 'попробуйте ещё раз'), true)
       return false
     }
     setMyLoyalty(data as LoyaltyProgram)
@@ -573,7 +574,7 @@ function Dashboard() {
       p_points: points,
     })
     if (error) {
-      alert(error.message)
+      toast(error.message, true)
       return false
     }
     const discount = Number(data || 0)
@@ -623,7 +624,7 @@ function Dashboard() {
       target?.client_id &&
       orderAmount({ offered_price: extra.offered_price ?? customPrice, budget: target.budget }) == null
     ) {
-      alert('Укажите итоговую цену заказа цифрами (например, 500), чтобы клиенту начислились баллы.')
+      toast('Укажите итоговую цену заказа цифрами (например, 500), чтобы клиенту начислились баллы.', true)
       return false
     }
 
@@ -638,10 +639,10 @@ function Dashboard() {
       .eq('id', requestId)
 
     if (error) {
-      alert(
+      toast(
         'Ошибка обновления статуса: ' +
           error.message +
-          (error.message.includes('column') ? ' (нужно выполнить SQL-скрипт в Supabase)' : '')
+          (error.message.includes('column') ? ' (нужно выполнить SQL-скрипт в Supabase)' : ''), true
       )
       return false
     }
@@ -697,7 +698,7 @@ function Dashboard() {
       const dateChanged = actionDate && actionDate !== req.event_date
       const price = actionPrice.trim()
       if (!dateChanged && !price) {
-        alert('Укажите другую дату или цену')
+        toast('Укажите другую дату или цену', true)
         setActionBusy(false)
         return
       }
@@ -709,7 +710,7 @@ function Dashboard() {
     } else {
       const amount = Number(actionPrice.replace(',', '.').replace(/\s/g, ''))
       if (!(amount > 0)) {
-        alert('Укажите сумму сделки числом, например 1500')
+        toast('Укажите сумму сделки числом, например 1500', true)
         setActionBusy(false)
         return
       }
@@ -754,13 +755,13 @@ function Dashboard() {
 
       if (error) throw error
 
-      alert('Спасибо! Отзыв сохранён.')
+      toast('Спасибо! Отзыв сохранён.')
       setReviewForRequestId(null)
       setReviewRating(5)
       setReviewComment('')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Ошибка отправки отзыва'
-      alert(msg)
+      toast(msg, true)
     } finally {
       setSubmittingReview(false)
     }
@@ -793,7 +794,7 @@ function Dashboard() {
       setCropSrc(URL.createObjectURL(file))
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка открытия фото'
-      alert('Ошибка загрузки фото: ' + msg)
+      toast('Ошибка загрузки фото: ' + msg, true)
     } finally {
       setUploading(false)
       input.value = '' // чтобы можно было снова выбрать тот же файл
@@ -819,7 +820,7 @@ function Dashboard() {
       closeCropper()
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото'
-      alert('Ошибка загрузки фото: ' + msg)
+      toast('Ошибка загрузки фото: ' + msg, true)
     } finally {
       setUploading(false)
     }
@@ -831,7 +832,7 @@ function Dashboard() {
     const files = input.files ? Array.from(input.files) : []
     if (files.length === 0) return
     if (!userId) {
-      alert('Пользователь не авторизован')
+      toast('Пользователь не авторизован', true)
       return
     }
 
@@ -856,11 +857,11 @@ function Dashboard() {
         setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
       }
       if (failed.length > 0) {
-        alert('Не удалось загрузить фото:\n' + failed.join('\n'))
+        toast('Не удалось загрузить фото:\n' + failed.join('\n'), true)
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка загрузки фото в портфолио'
-      alert('Ошибка загрузки фото в портфолио: ' + msg)
+      toast('Ошибка загрузки фото в портфолио: ' + msg, true)
     } finally {
       setUploading(false)
       setPortfolioProgress(null)
@@ -876,21 +877,21 @@ function Dashboard() {
       setProfile((prev) => ({ ...prev, portfolio_images: nextImages }))
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка удаления фото'
-      alert('Ошибка удаления фото: ' + msg)
+      toast('Ошибка удаления фото: ' + msg, true)
     }
   }
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault()
     if (newPassword.length < 6) {
-      alert('Пароль должен быть не короче 6 символов')
+      toast('Пароль должен быть не короче 6 символов', true)
       return
     }
     setPasswordBusy(true)
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     setPasswordBusy(false)
     if (error) {
-      alert('Не получилось сменить пароль: ' + error.message)
+      toast('Не получилось сменить пароль: ' + error.message, true)
       return
     }
     setNewPassword('')
@@ -909,7 +910,7 @@ function Dashboard() {
       : joinCategories(stripHiddenCategories(profile.category))
 
     if (profile.role === 'specialist' && parseCategories(nextCategory).length === 0) {
-      alert('Выберите хотя бы одну категорию')
+      toast('Выберите хотя бы одну категорию', true)
       return
     }
     setSaving(true)
@@ -930,12 +931,12 @@ function Dashboard() {
     setSaving(false)
 
     if (!error && (!updated || updated.length === 0)) {
-      alert('Ошибка при сохранении: профиль не обновился в базе (нет прав на изменение профиля)')
+      toast('Ошибка при сохранении: профиль не обновился в базе (нет прав на изменение профиля)', true)
     } else if (error) {
-      alert('Ошибка при сохранении: ' + error.message)
+      toast('Ошибка при сохранении: ' + error.message, true)
     } else {
       await loadModeration(user.id)
-      alert('Анкета сохранена и отправлена на проверку администратору. После одобрения она появится на сайте.')
+      toast('Анкета сохранена и отправлена на проверку администратору. После одобрения она появится на сайте.')
     }
   }
 

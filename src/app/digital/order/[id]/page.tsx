@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -129,7 +130,7 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
       .select()
       .single()
     if (error) {
-      alert('Ошибка отправки: ' + pkError(error))
+      toast('Ошибка отправки: ' + pkError(error), true)
       setText(body)
       return
     }
@@ -143,7 +144,7 @@ function OrderPageContent({ params }: { params: Promise<{ id: string }> }) {
     const { error } = await supabase.rpc('pk_set_order_status', { p_order_id: id, p_action: action })
     setBusy(false)
     if (error) {
-      alert(pkError(error))
+      toast(pkError(error), true)
       return
     }
     notifyPk(id, action === 'cancel' ? 'cancelled' : action)

@@ -3,6 +3,7 @@
 // «Продвижение»: специалисты (и рестораны) находят блогеров, таргетологов, SMM и агентства
 // и заказывают пакет. Заказ — обычная заявка: дальше чат, «Выполнена», отзыв.
 // Клиенты и гости этот раздел не видят.
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
@@ -101,7 +102,7 @@ export default function PromotionPage() {
     e.preventDefault()
     if (!order || !user) return
     if (!orderForm.name.trim() || !orderForm.phone.trim() || !orderForm.date) {
-      alert('Заполните имя, телефон и желаемую дату')
+      toast('Заполните имя, телефон и желаемую дату', true)
       return
     }
     setSending(true)
@@ -122,7 +123,7 @@ export default function PromotionPage() {
     ])
     setSending(false)
     if (insertError) {
-      alert('Не получилось отправить заявку: ' + insertError.message)
+      toast('Не получилось отправить заявку: ' + insertError.message, true)
       return
     }
     fetch('/api/telegram/notify-request', {

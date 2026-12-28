@@ -3,6 +3,7 @@
 // Окно переписки по заявке: аватарки собеседников, смайлики, даты между сообщениями.
 // Новые сообщения прокручивают чат вниз, только если человек и так внизу:
 // если он листает старую переписку, чат стоит на месте и показывает кнопку «↓ Новые сообщения».
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { statusLabel } from '@/lib/requestStatus'
@@ -285,7 +286,7 @@ export default function ChatWindow({
       .single()
 
     if (error) {
-      alert('Ошибка отправки сообщения: ' + error.message)
+      toast('Ошибка отправки сообщения: ' + error.message, true)
       setMessages((prev) => prev.filter((m) => m.id !== temp.id))
       setText(body)
       return

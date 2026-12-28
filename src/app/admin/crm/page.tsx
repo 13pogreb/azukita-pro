@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import RestaurantLeads from '@/components/admin/RestaurantLeads'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
@@ -192,7 +193,7 @@ export default function CrmPage() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -285,7 +286,7 @@ export default function CrmPage() {
 
   const saveCrm = async (requestId: string, patch: Partial<CrmData>) => {
     if (crmMissing) {
-      alert('Сначала выполните SQL-скрипт crm.sql в Supabase (см. жёлтую плашку вверху).')
+      toast('Сначала выполните SQL-скрипт crm.sql в Supabase (см. жёлтую плашку вверху).', true)
       return false
     }
     const row = { request_id: requestId, ...patch, updated_at: new Date().toISOString() }
@@ -295,7 +296,7 @@ export default function CrmPage() {
       .select()
       .single()
     if (error) {
-      alert('Не удалось сохранить: ' + error.message)
+      toast('Не удалось сохранить: ' + error.message, true)
       return false
     }
     setCrm((prev) => ({ ...prev, [requestId]: data as CrmData }))
@@ -310,9 +311,9 @@ export default function CrmPage() {
       .eq('id', requestId)
       .select('id')
     if (error || !data?.length) {
-      alert(
+      toast(
         'Не удалось сменить статус' +
-          (error ? ': ' + error.message : '. Скорее всего, ещё не выполнен SQL-скрипт crm.sql в Supabase.')
+          (error ? ': ' + error.message : '. Скорее всего, ещё не выполнен SQL-скрипт crm.sql в Supabase.'), true
       )
       return false
     }

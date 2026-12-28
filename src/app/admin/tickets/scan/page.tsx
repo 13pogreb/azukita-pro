@@ -2,6 +2,7 @@
 
 // Сканер билетов на входе: камера телефона администратора + ручной ввод кода.
 // Зелёный — вход отмечен, красный — билет уже использован, чужой или не оплачен.
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -59,7 +60,7 @@ function Scanner() {
       setResult({ ...result, cash_due: 0 })
       navigator.vibrate?.(120)
     } catch {
-      alert('Не удалось отметить оплату. Проверьте интернет и нажмите ещё раз.')
+      toast('Не удалось отметить оплату. Проверьте интернет и нажмите ещё раз.', true)
     } finally {
       setPaying(false)
     }

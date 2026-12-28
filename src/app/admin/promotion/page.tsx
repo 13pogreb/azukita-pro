@@ -1,6 +1,7 @@
 'use client'
 
 // Админка: проверка анкет раздела «Продвижение» (блогеры, таргетологи, SMM, агентства).
+import { toast } from '@/components/ui/Toaster'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getSupabase } from '@/lib/useCurrentUser'
@@ -74,7 +75,7 @@ export default function AdminPromotionPage() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -89,7 +90,7 @@ export default function AdminPromotionPage() {
     setBusyId(m.id)
     const { error: rpcError } = await supabase.rpc('admin_moderate_marketer', { p_id: m.id, p_approve: approve, p_note: note || null })
     setBusyId(null)
-    if (rpcError) return alert('Ошибка: ' + rpcError.message)
+    if (rpcError) return toast('Ошибка: ' + rpcError.message, true)
     setItems((prev) =>
       prev.map((x) =>
         x.id === m.id ? { ...x, moderation_status: approve ? 'approved' : 'rejected', moderation_note: approve ? null : note || null } : x

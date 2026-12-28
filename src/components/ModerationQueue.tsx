@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useState } from 'react'
@@ -167,7 +168,7 @@ export default function ModerationQueue({
     const { error: rpcError } = await supabase.rpc('admin_moderate_profile', { p_id: id, p_approve: approve, p_note: note })
     setBusyId(null)
     if (rpcError) {
-      alert('Ошибка: ' + rpcError.message)
+      toast('Ошибка: ' + rpcError.message, true)
       return
     }
     onProfileModerated?.(id, approve || hadChanges ? 'approved' : 'rejected')
@@ -184,7 +185,7 @@ export default function ModerationQueue({
     const { error: rpcError } = await supabase.rpc('admin_moderate_service', { p_id: id, p_approve: approve, p_note: note })
     setBusyId(null)
     if (rpcError) {
-      alert('Ошибка: ' + rpcError.message)
+      toast('Ошибка: ' + rpcError.message, true)
       return
     }
     await load()

@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
@@ -120,7 +121,7 @@ export default function AdminPage() {
       const ADMIN_EMAIL = '13.pogrebnyak@gmail.com'
 
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -203,7 +204,7 @@ export default function AdminPage() {
       .select('id, request_id, sender_id, body, created_at')
       .eq('request_id', req.id)
       .order('created_at', { ascending: true })
-    if (error) alert('Не удалось загрузить переписку: ' + error.message)
+    if (error) toast('Не удалось загрузить переписку: ' + error.message, true)
     const list = (data || []) as AdminMessage[]
     setChatMessages(list)
     setMessageCounts((prev) => ({ ...prev, [req.id]: list.length }))
@@ -236,7 +237,7 @@ export default function AdminPage() {
       setSettingsMessage('Настройки успешно сохранены!')
       setTimeout(() => setSettingsMessage(''), 4000)
     } catch (error: unknown) {
-      alert('Ошибка при сохранении настроек: ' + getErrorMessage(error))
+      toast('Ошибка при сохранении настроек: ' + getErrorMessage(error), true)
     } finally {
       setSavingSettings(false)
     }
@@ -251,12 +252,12 @@ export default function AdminPage() {
     setPromoMessage('')
 
     if (!newPromo.title.trim()) {
-      alert('Укажите название акции.')
+      toast('Укажите название акции.', true)
       return
     }
 
     if (!promoFile && !newPromo.image_url.trim()) {
-      alert('Выберите картинку с компьютера или укажите ссылку на картинку.')
+      toast('Выберите картинку с компьютера или укажите ссылку на картинку.', true)
       return
     }
 
@@ -299,7 +300,7 @@ export default function AdminPage() {
       setPromoMessage('Акция добавлена на главную!')
       setTimeout(() => setPromoMessage(''), 4000)
     } catch (error: unknown) {
-      alert('Ошибка при добавлении акции: ' + getErrorMessage(error))
+      toast('Ошибка при добавлении акции: ' + getErrorMessage(error), true)
     } finally {
       setCreatingPromo(false)
     }
@@ -314,7 +315,7 @@ export default function AdminPage() {
       .eq('id', promo.id)
 
     if (error) {
-      alert('Ошибка при обновлении статуса акции: ' + error.message)
+      toast('Ошибка при обновлении статуса акции: ' + error.message, true)
       return
     }
 
@@ -327,7 +328,7 @@ export default function AdminPage() {
 
     const { error } = await supabase.from('promos').delete().eq('id', id)
     if (error) {
-      alert('Ошибка при удалении акции: ' + error.message)
+      toast('Ошибка при удалении акции: ' + error.message, true)
       return
     }
 
@@ -347,7 +348,7 @@ export default function AdminPage() {
     const changes = { role: 'specialist', moderation_status: 'draft', is_verified: false, is_active: true }
     const { error } = await supabase.from('profiles').update(changes).eq('id', id)
     if (error) {
-      alert('Не получилось: ' + error.message)
+      toast('Не получилось: ' + error.message, true)
       return
     }
     setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...changes } : p)))
@@ -363,13 +364,13 @@ export default function AdminPage() {
       const hint = /admin_delete_user/.test(error.message)
         ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-delete-user.sql)'
         : ''
-      alert('Ошибка при удалении: ' + getErrorMessage(error) + hint)
+      toast('Ошибка при удалении: ' + getErrorMessage(error) + hint, true)
       return
     }
 
     setProfiles((prev) => prev.filter((p) => p.id !== id))
     setRequests((prev) => prev.filter((r) => r.specialist_id !== id))
-    alert('Аккаунт и все связанные данные удалены')
+    toast('Аккаунт и все связанные данные удалены')
   }
 
   // Удаление одной заявки вместе с перепиской и отзывом по ней (функция admin_delete_request в базе)
@@ -381,7 +382,7 @@ export default function AdminPage() {
       const hint = /admin_delete_request/.test(error.message)
         ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql)'
         : ''
-      alert('Не получилось удалить заявку: ' + getErrorMessage(error) + hint)
+      toast('Не получилось удалить заявку: ' + getErrorMessage(error) + hint, true)
       return
     }
     setRequests((prev) => prev.filter((r) => r.id !== req.id))

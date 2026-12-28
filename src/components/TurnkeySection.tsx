@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import Icon from '@/components/ui/Icon'
 import OptimizedPhoto from '@/components/OptimizedPhoto'
 import StatusBadges from '@/components/StatusBadges'
 import { isPro, isTop as isTopMember, whatsappLink, type Membership } from '@/lib/membership'
@@ -108,10 +109,7 @@ export default function TurnkeySection({
       <section id="turnkey" aria-labelledby="turnkey-heading" className="scroll-mt-24 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.25em] text-amber-400">
-              Два формата подготовки праздника
-            </p>
-            <h2 id="turnkey-heading" className="text-xl md:text-2xl font-light text-amber-100 mt-1">
+            <h2 id="turnkey-heading" className="az-h1">
               Как вы хотите организовать событие?
             </h2>
           </div>
@@ -122,17 +120,17 @@ export default function TurnkeySection({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Путь 1: Организация под ключ от агентства AZUKITA */}
-          <article className="relative overflow-hidden rounded-3xl border border-amber-500/50 bg-gradient-to-br from-amber-500/12 via-zinc-900/80 to-zinc-950 p-6 md:p-8 flex flex-col justify-between gap-6 shadow-xl shadow-amber-500/5">
+          <article className="az-card flex flex-col justify-between gap-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-block text-[10px] uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-amber-500 text-zinc-950 font-bold">
+                <span className="text-xs text-amber-300">
                   Под ключ · Агентство AZUKITA
                 </span>
                 <span className="text-xs text-amber-200/80">Коста-Бланка</span>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-2xl font-light text-amber-100">Организуйте всё за меня</h3>
+                <h3 className="text-lg text-amber-100">Организуйте всё за меня</h3>
                 <p className="text-sm text-zinc-300 leading-relaxed">
                   Агентство AZUKITA берёт праздник под ключ: концепция, смета, площадка, команда и координация. Мы подключаем специалистов, которых отобрали сами и проверили в реальных проектах.
                 </p>
@@ -169,7 +167,7 @@ export default function TurnkeySection({
                         </span>
                         {isTop && (
                           <span className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">
-                            {pro ? '👑 AZUKITA PRO' : '⭐ ТОП'}
+                            {pro ? 'AZUKITA PRO' : 'Топ'}
                           </span>
                         )}
                       </div>
@@ -204,33 +202,35 @@ export default function TurnkeySection({
               <button
                 type="button"
                 onClick={openModal}
-                className="flex-1 px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition shadow-lg shadow-amber-500/20 text-center"
+                className="az-btn is-pri flex-1"
               >
+                <Icon name="send" />
                 Оставить заявку
               </button>
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 px-6 py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 font-semibold text-xs uppercase tracking-wider rounded-full transition text-center"
+                className="az-btn flex-1"
               >
+                <Icon name="chat" />
                 Написать в WhatsApp
               </a>
             </div>
           </article>
 
           {/* Путь 2: Самостоятельный подбор команды */}
-          <article className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6 md:p-8 flex flex-col justify-between gap-6">
+          <article className="az-card flex flex-col justify-between gap-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-block text-[10px] uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 font-medium">
+                <span className="text-xs text-zinc-400">
                   Самостоятельный подбор
                 </span>
                 <span className="text-xs text-zinc-500">Прямая связь · 0 € за поиск</span>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-2xl font-light text-zinc-100">Соберу команду сам</h3>
+                <h3 className="text-lg text-amber-100">Соберу команду сам</h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
                   Выбирайте ведущих, DJ, фотографов, видеографов, декораторов и артистов напрямую. В витрине — специалисты, которых мы отобрали сами, а каждую анкету проверяем вручную.
                 </p>
@@ -238,19 +238,19 @@ export default function TurnkeySection({
 
               <ul className="space-y-2 text-xs text-zinc-400 pt-1">
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-400">✓</span>
+                  <Icon name="check" className="text-amber-400" />
                   <span>Прямые заявки, реальные отзывы и прозрачные пакеты услуг</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-400">✓</span>
+                  <Icon name="check" className="text-amber-400" />
                   <span>Быстрый тендер: свободные специалисты сами предложат цены под ваш бюджет</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-400">✓</span>
+                  <Icon name="check" className="text-amber-400" />
                   <span>Кэшбэк баллами за заказ: 1 балл = 1 € скидки у того же специалиста</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-400">✓</span>
+                  <Icon name="check" className="text-amber-400" />
                   <span>
                     Бесплатный{' '}
                     <Link href="/planner" className="text-amber-300 hover:underline">
@@ -266,15 +266,16 @@ export default function TurnkeySection({
               <button
                 type="button"
                 onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="flex-1 px-6 py-3.5 bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-full transition text-center"
+                className="az-btn flex-1"
               >
+                <Icon name="friends" />
                 Выбрать специалистов
               </button>
               <Link
                 href="/tenders"
-                className="flex-1 px-6 py-3.5 bg-zinc-950 hover:bg-zinc-900 border border-amber-500/40 hover:border-amber-400 text-amber-200 font-semibold text-xs uppercase tracking-wider rounded-full transition text-center"
+                className="az-btn flex-1"
               >
-                ⚡ Быстрый тендер
+                <Icon name="bolt" /> Быстрый тендер
               </Link>
             </div>
           </article>
@@ -307,15 +308,15 @@ export default function TurnkeySection({
                 type="button"
                 aria-label="Закрыть окно"
                 onClick={() => setModalOpen(false)}
-                className="w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center shrink-0"
+                className="az-btn !w-11 !p-0 !rounded-full shrink-0"
               >
-                ✕
+                <Icon name="x" />
               </button>
             </div>
 
             {sent ? (
               <div className="space-y-4 py-3 text-center">
-                <div className="text-3xl">🎉</div>
+                <span className="az-round mx-auto"><Icon name="check" /></span>
                 <div className="text-lg font-light text-amber-100">Заявка отправлена!</div>
                 <p className="text-sm text-zinc-400 leading-relaxed">
                   Мы сохранили ваше обращение и свяжемся с вами в ближайшее время, чтобы обсудить концепцию, бюджет и команду.

@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -105,7 +106,7 @@ export default function AdminTenders() {
     if (!window.confirm('Отменить этот тендер? Специалисты больше не смогут откликаться.')) return
     const { error } = await supabase.rpc('quick_tender_cancel', { p_tender_id: id })
     if (error) {
-      window.alert(tenderError(error))
+      toast(tenderError(error), true)
       return
     }
     load()
@@ -118,9 +119,9 @@ export default function AdminTenders() {
     const { error } = await supabase.rpc('admin_delete_tender', { p_id: r.tender.id })
     if (error) {
       const notInstalled = /admin_delete_tender/.test(error.message)
-      window.alert(
+      toast(
         'Не получилось удалить тендер: ' +
-          (notInstalled ? 'в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql.' : tenderError(error))
+          (notInstalled ? 'в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql.' : tenderError(error)), true
       )
       return
     }

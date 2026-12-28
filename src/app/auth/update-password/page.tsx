@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useState } from 'react'
 import PasswordInput from '@/components/PasswordInput'
@@ -20,9 +21,9 @@ export default function UpdatePasswordPage() {
     const { error } = await supabase.auth.updateUser({ password })
 
     if (error) {
-      alert('Ошибка при обновлении пароля: ' + error.message)
+      toast('Ошибка при обновлении пароля: ' + error.message, true)
     } else {
-      alert('Пароль успешно изменен!')
+      toast('Пароль успешно изменен!')
       window.location.href = '/dashboard'
     }
     setLoading(false)

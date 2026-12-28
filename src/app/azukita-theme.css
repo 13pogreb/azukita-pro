@@ -1,0 +1,194 @@
+/* Оформление AZUKITA: шрифты, кнопки, карточки, поля, меню, тёмная и светлая темы.
+   Правила действуют на весь сайт, кроме страниц с собственным дизайном: у их корневого блока стоит
+   data-plain (свадебный лендинг, страницы ресторанов).
+   Готовые классы для новых экранов: az-card, az-btn, az-btn is-pri, az-tag, az-i. */
+
+@font-face { font-family: Onest; src: url('/fonts/onest-cyrillic-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Onest; src: url('/fonts/onest-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Tenor Sans'; src: url('/fonts/tenor-sans-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --az-bg: #0a0a0a; --az-card: #18181b; --az-fill: #27272a; --az-fill2: #3f3f46; --az-line: #27272a;
+  --az-ink: #f4f4f5; --az-mut: #a1a1aa; --az-head: #fef3c6;
+  --az-gold: #fe9a00; --az-gold2: #ffb900; --az-gt: #ffb900; --az-soft: #2b2010;
+  --az-green: #00d492; --az-red: #dc2626; --az-okb: #172238; --az-okt: #8ec5ff;
+  --az-shadow: 0 1px 3px #0008; --az-nav-shadow: 0 -1px 3px #000a;
+}
+html.light {
+  color-scheme: light;
+  --az-bg: #e4e4e7; --az-card: #fff; --az-fill: #e4e4e7; --az-fill2: #d4d4d8; --az-line: #d4d4d8;
+  --az-ink: #18181b; --az-mut: #52525c; --az-head: #18181b; --az-gt: #973c00; --az-soft: #fef3c6;
+  --az-green: #007a55; --az-okb: #dbeafe; --az-okt: #193cb8;
+  --az-shadow: 0 1px 2px #18181b26, 0 8px 22px #18181b24; --az-nav-shadow: 0 -2px 14px #18181b2e;
+}
+
+/* ---------- Готовые детали ---------- */
+.az-i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.az-logo { font: 400 21px/1 'Tenor Sans', serif; letter-spacing: 0.08em; color: #fef3c6; white-space: nowrap; }
+.az-logo > span { color: #ffb900; }
+.az-h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.015em; color: var(--az-head); }
+.az-card { background: var(--az-card); border-radius: 16px; box-shadow: var(--az-shadow); padding: 22px; min-width: 0; }
+.az-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 12px; font-size: 16px; font-weight: 650; line-height: 1.2; text-align: center; background: var(--az-fill); color: var(--az-ink); cursor: pointer; transition: background 0.2s; }
+.az-btn:hover { background: var(--az-fill2); }
+.az-btn .az-i { color: var(--az-gt); }
+.az-btn.is-pri { background: var(--az-gold); color: #09090b; }
+.az-btn.is-pri:hover { background: var(--az-gold2); }
+.az-btn.is-pri .az-i { color: inherit; }
+.az-btn:disabled { opacity: 0.55; }
+.az-tag { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 10px; border-radius: 14px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--az-fill); color: var(--az-ink); }
+.az-tag .az-i { width: 16px; height: 16px; }
+.az-tag.is-pro { background: var(--az-gold2); color: #09090b; }
+.az-tag.is-top { background: var(--az-soft); color: var(--az-gt); }
+.az-tag.is-ok { background: var(--az-okb); color: var(--az-okt); }
+.az-price { color: var(--az-green); font-weight: 700; }
+.az-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--az-soft); color: var(--az-gt); }
+.az-letter { display: grid; place-items: center; background: #ffb900; color: #09090b; font-weight: 700; }
+.az-empty { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 44px 24px; color: var(--az-mut); }
+.az-empty > .az-i { width: 36px; height: 36px; color: var(--az-gt); }
+.az-ib { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fef3c6; cursor: pointer; transition: background 0.2s; }
+.az-ib:hover { background: #27272a; }
+.az-badge { position: absolute; top: 1px; right: -1px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #dc2626; color: #fff; font: 700 12px/20px Onest, sans-serif; text-align: center; }
+.az-ava { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #ffb900; color: #09090b; font-size: 15px; font-weight: 700; }
+.az-when-light { display: none; }
+html.light .az-when-light { display: grid; }
+html.light .az-when-dark { display: none; }
+
+/* ---------- Каркас: шапка, меню слева, меню внизу ---------- */
+.az-top { position: sticky; top: 0; z-index: 40; background: #18181b; color: #f4f4f5; padding-top: env(safe-area-inset-top); box-shadow: 0 1px 3px #000a; }
+.az-top > div { max-width: 1320px; margin: auto; height: 58px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.az-body { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; }
+.az-main { min-width: 0; display: flex; flex-direction: column; }
+.az-side { display: none; }
+.az-side-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-weight: 550; transition: background 0.2s; }
+.az-side-link:hover { background: var(--az-card); }
+.az-side-link.is-on, .az-on { background: var(--az-soft); color: var(--az-gt); font-weight: 700; }
+.az-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; color: var(--az-gt); }
+.az-bottom { display: none; }
+.az-menu { display: none; }
+@media (min-width: 1024px) {
+  .az-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 36px; padding: 0 16px; }
+  .az-side { display: block; }
+  .az-side nav { position: sticky; top: 86px; margin-top: 28px; display: grid; gap: 6px; }
+  .az-body:has([data-cabinet]) { grid-template-columns: minmax(0, 1fr); }
+  .az-body:has([data-cabinet]) .az-side { display: none; }
+}
+@media (max-width: 1023px) {
+  .az-body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .az-bottom { position: fixed; inset: auto 0 0; z-index: 45; display: flex; background: var(--az-card); box-shadow: var(--az-nav-shadow); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  .az-bottom > * { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 7px 0 5px; font-size: 12px; line-height: 1.45; font-weight: 600; color: var(--az-mut); border-radius: 12px; cursor: pointer; transition: color 0.2s; }
+  .az-bottom > .is-on { color: var(--az-gt); }
+  .az-menu { position: fixed; inset: calc(58px + env(safe-area-inset-top)) 0 0; z-index: 44; display: grid; align-content: start; gap: 20px; overflow-y: auto; background: var(--az-bg); padding: 20px 10px calc(90px + env(safe-area-inset-bottom)); animation: az-in 0.2s ease-out; }
+  .az-menu .az-h1 { padding: 0 2px; }
+}
+.az-menu-card { background: var(--az-card); border-radius: 16px; box-shadow: var(--az-shadow); padding: 8px; }
+.az-menu-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 0 12px; border-radius: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+.az-menu-row > .az-i:first-child { color: var(--az-gt); }
+.az-menu-row > .az-menu-next { width: 18px; color: var(--az-mut); }
+@keyframes az-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Страницы с собственным дизайном занимают всю ширину и не показывают меню сайта */
+.az-body:has([data-plain]) { display: block; max-width: none; padding: 0; }
+.az-body:has([data-plain]) .az-side, .az-body:has([data-plain]) .az-back-row { display: none; }
+.az:has([data-plain]) .az-bottom { display: none; }
+
+/* Сообщения внизу экрана */
+.az-toast-area { position: fixed; z-index: 90; inset: auto 16px calc(28px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+@media (max-width: 1023px) { .az-toast-area { bottom: calc(140px + env(safe-area-inset-bottom)); } }
+.az-toast { pointer-events: auto; max-width: 560px; background: #3f3f46; color: #fff; border-radius: 12px; padding: 12px 18px; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px #0008; animation: az-in 0.2s ease-out; }
+html.light .az-toast { background: #18181b; }
+.az-toast.is-bad, html.light .az-toast.is-bad { background: #dc2626; }
+
+/* Карточки специалистов квадратной плиткой */
+.az-tiles { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.az-tile { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--az-card); box-shadow: var(--az-shadow); min-width: 0; }
+.az-pic { position: relative; display: block; aspect-ratio: 1; }
+.az-pic > img, .az-pic > .az-letter { width: 100%; height: 100%; object-fit: cover; font-size: 72px; }
+.az-pic > .az-tag { position: absolute; top: 10px; left: 10px; background: #0a0a0a; color: #ffb900; }
+.az-tile-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; }
+.az-tile-body > .az-btn { width: 100%; margin-top: auto; padding-inline: 8px; }
+.az-tile-text { display: none; }
+@media (min-width: 640px) {
+  .az-tiles { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); }
+  .az-tile-body { padding: 16px; }
+  .az-tile-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: var(--az-mut); }
+}
+
+/* Главная кнопка, закреплённая внизу на телефоне */
+@media (max-width: 1023px) {
+  .az-stick { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 10; width: 100%; min-height: 50px; box-shadow: 0 6px 20px #0007; }
+}
+
+/* ---------- Общие правила для страниц ---------- */
+.az:not(:has([data-plain])) {
+  background: var(--az-bg);
+  color: var(--az-ink);
+  line-height: 1.45;
+  --radius-lg: 12px; --radius-xl: 12px; --radius-2xl: 16px; --radius-3xl: 16px;
+  --text-xs: 14px; --text-xs--line-height: 1.45; --text-sm: 16px; --text-sm--line-height: 1.45;
+  --text-lg: 17px; --text-3xl: 24px; --text-4xl: 26px; --text-5xl: 28px;
+
+  .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\], .text-\[12px\] { font-size: 13px; }
+  .uppercase { text-transform: none; }
+  [class*='tracking-'] { letter-spacing: normal; }
+  .font-light { font-weight: 400; }
+  .font-mono:not(textarea) { font-family: inherit; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.015em; }
+  h2, h3 { font-weight: 700; line-height: 1.3; }
+
+  .bg-\[\#0a0a0a\] { background-color: var(--az-bg); }
+  .bg-\[\#050505\] { background-color: transparent; }
+  main.min-h-screen { min-height: 0; flex: 1; }
+
+  /* Карточки: заливка и тень вместо рамок */
+  .border[class*=' border-zinc-'], .border[class^='border-zinc-'] { border-color: transparent; }
+  .rounded-3xl[class*='bg-zinc-9'] { background-color: var(--az-card); box-shadow: var(--az-shadow); }
+  :is(.rounded-xl, .rounded-2xl):is([class*=' bg-zinc-900'], [class^='bg-zinc-900']) { background-color: var(--az-card); }
+  .rounded-3xl :is(div, li, article, section, a, button, label, details).border:is([class*=' bg-zinc-9'], [class^='bg-zinc-9']) { background-color: var(--az-fill); box-shadow: none; }
+
+  /* Кнопки */
+  :is(a, button).rounded-full:is([class*=' px-'], [class^='px-']) { border-radius: 12px; min-height: 44px; font-size: 16px; font-weight: 650; line-height: 1.2; }
+  a.rounded-full.inline-block { display: inline-flex; align-items: center; justify-content: center; }
+  a.rounded-full.block { display: flex; align-items: center; justify-content: center; }
+  a.rounded-full:not(.flex, .inline-flex, .block, .inline-block):is([class*=' px-'], [class^='px-']) { display: inline-flex; align-items: center; justify-content: center; }
+  :is(a, button).border[class*='border-amber-']:not([class*=' bg-amber-']) { border-color: transparent; background-color: var(--az-fill); }
+  :is(a, button).bg-amber-500 { box-shadow: none; }
+
+  /* Поля */
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'], [type='color'], .sr-only), select, textarea) {
+    background-color: var(--az-fill); border-color: transparent; border-radius: 12px; font-size: 16px; min-height: 46px; color: var(--az-ink); color-scheme: inherit;
+  }
+  ::placeholder { color: var(--az-mut); opacity: 1; }
+  :is(input, select, textarea):focus-visible { outline: 2px solid var(--az-gold2); outline-offset: 0; }
+  :is(a, button):focus-visible { outline: 3px solid var(--az-gold2); outline-offset: 2px; }
+
+  :is([class*=' text-zinc-5'], [class^='text-zinc-5'], [class*=' text-zinc-6'], [class^='text-zinc-6']) { color: var(--az-mut); }
+
+  @media (max-width: 767px) {
+    main:is([class*=' p-'], [class^='p-'], [class*=' px-'], [class^='px-']) { padding-inline: 10px; }
+    main > .p-6, main > .px-6, main > .px-5, main > .px-4 { padding-inline: 10px; }
+    main:is([class*=' p-'], [class^='p-'], [class*=' px-'], [class^='px-']) > :is(.p-6, .px-6, .px-5, .px-4):not(.rounded-3xl, .rounded-2xl) { padding-inline: 0; }
+    .az-back-row { padding-inline: 12px; }
+  }
+}
+
+/* ---------- Светлая тема: шкала серого переворачивается, акценты AZUKITA остаются ---------- */
+html.light .az:not(:has([data-plain])) {
+  --color-zinc-950: #e4e4e7; --color-zinc-900: #fff; --color-zinc-800: #e4e4e7; --color-zinc-700: #d4d4d8;
+  --color-zinc-600: #71717b; --color-zinc-500: #52525c; --color-zinc-400: #52525c; --color-zinc-300: #3f3f46;
+  --color-zinc-200: #27272a; --color-zinc-100: #18181b; --color-zinc-50: #18181b;
+
+  .text-zinc-950, .text-black { color: #09090b; }
+  .bg-zinc-100, .bg-zinc-200 { background-color: var(--az-fill); }
+  :is([class*=' text-amber-50'], [class^='text-amber-50'], [class*=' text-amber-1'], [class^='text-amber-1']) { color: var(--az-ink); }
+  :is([class*=' text-amber-2'], [class^='text-amber-2'], [class*=' text-amber-3'], [class^='text-amber-3'], [class*=' text-amber-4'], [class^='text-amber-4'], [class*=' text-amber-500'], [class*=' text-yellow-'], [class*=' text-orange-']) { color: var(--az-gt); }
+  :is([class*=' text-emerald-'], [class^='text-emerald-'], [class*=' text-green-']) { color: var(--az-green); }
+  :is([class*=' text-red-'], [class^='text-red-'], [class*=' text-rose-']) { color: #b80c09; }
+  :is([class*=' text-blue-'], [class*=' text-sky-'], [class*=' text-cyan-'], [class*=' text-indigo-']) { color: #193cb8; }
+  :is([class*=' text-fuchsia-'], [class*=' text-purple-'], [class*=' text-violet-'], [class*=' text-pink-']) { color: #8a0194; }
+  .text-white:not([class*='bg-']) { color: var(--az-ink); }
+  .\[color-scheme\:dark\] { color-scheme: light; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-menu, .az-toast { animation: none; }
+}

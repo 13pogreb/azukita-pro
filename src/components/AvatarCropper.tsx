@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { useCallback, useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
 
@@ -58,7 +59,7 @@ export default function AvatarCropper({ imageSrc, onCancel, onConfirm }: AvatarC
       await onConfirm(file)
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ошибка обработки фото'
-      alert(msg)
+      toast(msg, true)
     } finally {
       setBusy(false)
     }
