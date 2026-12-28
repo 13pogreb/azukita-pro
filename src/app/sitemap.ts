@@ -1,24 +1,47 @@
 import type { MetadataRoute } from 'next'
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
 import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/events'
-import { AGENCY_PATH, AGENCY_PATH_EN } from '@/lib/agency'
+import { AGENCY_PATHS, HOME_PATH, INTL_LANGS, WEDDING_PATHS, categoryPaths, hreflang, profilePaths, type LangPaths } from '@/lib/intl/core'
+import { getFilledCategories, getIntlCards } from '@/lib/server/intlData'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
 import { getPublicPkProducts, getSitemapSpecialists } from '@/lib/server/publicData'
 import { restaurantSitemap } from '@/lib/server/restaurants'
 import { SITE_URL } from '@/lib/site'
 
+// Адрес с перечнем всех языковых версий: так Google показывает каждому посетителю страницу на его языке
+const languages = (p: LangPaths) => ({
+  languages: Object.fromEntries(Object.entries(hreflang(p)).map(([lang, path]) => [lang, `${SITE_URL}${path}`])),
+})
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [specialists, products, events, restaurants] = await Promise.all([
+  const [specialists, products, events, restaurants, filled, ...intlCards] = await Promise.all([
     getSitemapSpecialists(),
     getPublicPkProducts(),
     getSitemapEvents(),
     restaurantSitemap(),
+    getFilledCategories(),
+    ...INTL_LANGS.map(getIntlCards),
   ])
 
   return [
-    { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE_URL}${AGENCY_PATH}`, changeFrequency: 'monthly', priority: 0.95 },
-    { url: `${SITE_URL}${AGENCY_PATH_EN}`, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1, alternates: languages(HOME_PATH) },
+    { url: `${SITE_URL}${AGENCY_PATHS.ru}`, changeFrequency: 'monthly', priority: 0.95, alternates: languages(AGENCY_PATHS) },
+    ...INTL_LANGS.flatMap((lang, i) => [
+      { url: `${SITE_URL}${HOME_PATH[lang]}`, changeFrequency: 'daily' as const, priority: 0.95, alternates: languages(HOME_PATH) },
+      { url: `${SITE_URL}${AGENCY_PATHS[lang]}`, changeFrequency: 'monthly' as const, priority: 0.9, alternates: languages(AGENCY_PATHS) },
+      { url: `${SITE_URL}${WEDDING_PATHS[lang]}`, changeFrequency: 'monthly' as const, priority: 0.9 },
+      ...filled.flatMap((value) => {
+        const paths = categoryPaths(value)
+        return paths ? [{ url: `${SITE_URL}${paths[lang]}`, changeFrequency: 'weekly' as const, priority: 0.8, alternates: languages(paths) }] : []
+      }),
+      // Анкеты без перевода описания в карту не попадают
+      ...intlCards[i].filter((s) => s.description).map((s) => ({
+        url: `${SITE_URL}${profilePaths(s.id)[lang]}`,
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+        alternates: languages(profilePaths(s.id)),
+      })),
+    ]),
     { url: `${SITE_URL}/events`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/tickets`, changeFrequency: 'daily', priority: 0.6 },
     { url: `${SITE_URL}/tenders`, changeFrequency: 'weekly', priority: 0.7 },
@@ -26,7 +49,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/digital`, changeFrequency: 'weekly', priority: 0.65 },
     { url: `${SITE_URL}/wedding`, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${SITE_URL}/wedding/en`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/wedding/ua`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/pro`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/rules`, changeFrequency: 'monthly', priority: 0.5 },

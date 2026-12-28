@@ -4,7 +4,9 @@
 import Icon from './Icon'
 import { THEME_KEY } from './theme'
 
-export default function ThemeToggle() {
+const LABEL = { ru: 'Переключить светлую и тёмную тему', es: 'Cambiar entre tema claro y oscuro', en: 'Switch between light and dark theme' }
+
+export default function ThemeToggle({ lang = 'ru' }: { lang?: keyof typeof LABEL }) {
   const toggle = () => {
     const light = document.documentElement.classList.toggle('light')
     try {
@@ -12,7 +14,7 @@ export default function ThemeToggle() {
     } catch {}
   }
   return (
-    <button type="button" onClick={toggle} className="az-ib" aria-label="Переключить светлую и тёмную тему">
+    <button type="button" onClick={toggle} className="az-ib" aria-label={LABEL[lang]}>
       <span className="az-when-dark"><Icon name="sun" /></span>
       <span className="az-when-light"><Icon name="moon" /></span>
     </button>

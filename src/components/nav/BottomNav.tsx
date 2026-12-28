@@ -6,7 +6,9 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Icon from '@/components/ui/Icon'
 import { logout, useCurrentUser } from '@/lib/useCurrentUser'
-import { PLANNER_LINK, accountLinks, isActive, mainLinks, type NavLink } from './links'
+import { langOfPath } from '@/lib/intl/core'
+import { UI } from '@/lib/intl/ui'
+import { PLANNER_LINK, accountLinks, intlLinks, isActive, mainLinks, type NavLink } from './links'
 
 const TABS: NavLink[] = [
   { href: '/#catalog', label: 'Каталог', icon: 'friends' },
@@ -37,6 +39,25 @@ export default function BottomNav() {
       document.removeEventListener('keydown', onKey)
     }
   }, [open])
+
+  const lang = langOfPath(pathname)
+  if (lang !== 'ru') {
+    // Все переведённые разделы помещаются в нижнюю строку, кнопка «Меню» не нужна
+    if (pathname.startsWith('/wedding/')) return null
+    return (
+      <nav aria-label={UI[lang].nav.main} className="az-bottom">
+        {intlLinks(lang).map((l) => {
+          const on = isActive(pathname, l)
+          return (
+            <Link key={l.href} href={l.href} aria-current={on ? 'page' : undefined} className={on ? 'is-on' : ''}>
+              <Icon name={l.icon!} />
+              {l.short}
+            </Link>
+          )
+        })}
+      </nav>
+    )
+  }
 
   const rest = mainLinks(user).filter((l) => !TABS.some((t) => t.href === l.href))
   const account = user ? accountLinks(user) : [{ href: '/rules', label: 'Правила', icon: 'book' }]

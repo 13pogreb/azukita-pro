@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FAN_HTML, LOCATIONS_HTML } from './blocks'
 import { initFan, initLocations } from './effects'
+import { HOME_PATH } from '@/lib/intl/core'
 import { DICT, WEDDING_LANGS, localizeHtml, type WeddingDict, type WeddingLang } from './i18n'
 
 const A = '/wedding-assets'
@@ -93,7 +94,7 @@ function Header({ t, lang }: { t: WeddingDict; lang: WeddingLang }) {
   )
   const back = (
     <Link
-      href="/"
+      href={lang === 'es' || lang === 'en' ? HOME_PATH[lang] : '/'}
       className="inline-flex items-center gap-1.5 rounded-full border border-white/40 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-white hover:bg-white hover:text-black transition"
     >
       <span aria-hidden="true">←</span> {t.nav.back}

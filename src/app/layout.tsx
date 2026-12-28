@@ -12,6 +12,7 @@ import SideNav from '@/components/nav/SideNav'
 import BottomNav from '@/components/nav/BottomNav'
 import Toaster from '@/components/ui/Toaster'
 import { THEME_SCRIPT } from '@/components/ui/theme'
+import { HTML_LANG_SCRIPT } from '@/lib/intl/core'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { AGENCY_PATH } from '@/lib/agency'
 import { SITE_REGION_CITIES_ES } from '@/lib/region'
@@ -131,9 +132,12 @@ export default function RootLayout({
     >
       <body className="az min-h-full flex flex-col bg-[#0a0a0a] text-zinc-100">
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: HTML_LANG_SCRIPT }} />
         <JsonLd data={GLOBAL_SCHEMA} />
         <GoogleAnalytics />
-        <CookieBanner />
+        <Suspense fallback={null}>
+          <CookieBanner />
+        </Suspense>
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader />
         </Suspense>

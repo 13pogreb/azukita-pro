@@ -19,7 +19,7 @@ const DISMISS_KEY = 'azukita-install-dismissed'
 const DISMISS_DAYS = 30
 const SHOW_DELAY_MS = 4000
 // На этих страницах человек занят делом, плашка помешает
-const HIDDEN_ON = ['/auth', '/pay', '/admin']
+const HIDDEN_ON = ['/auth', '/pay', '/admin', '/es', '/en', '/wedding/es', '/wedding/en']
 
 function isStandalone() {
   return (

@@ -1,9 +1,10 @@
-// Тексты лендинга AZUKITA Wedding на трёх языках. EN и UA взяты с языковых версий сайта на Tilda.
+// Тексты лендинга AZUKITA Wedding на четырёх языках. EN и UA взяты с языковых версий сайта на Tilda.
 
-export type WeddingLang = 'ru' | 'en' | 'ua'
+export type WeddingLang = 'ru' | 'es' | 'en' | 'ua'
 
 export const WEDDING_LANGS: { lang: WeddingLang; label: string; href: string; title: string }[] = [
   { lang: 'ru', label: 'RU', href: '/wedding', title: 'Русский' },
+  { lang: 'es', label: 'ES', href: '/wedding/es', title: 'Español' },
   { lang: 'en', label: 'EN', href: '/wedding/en', title: 'English' },
   { lang: 'ua', label: 'UA', href: '/wedding/ua', title: 'Українська' },
 ]
@@ -177,11 +178,189 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
     html: [],
   },
 
+  es: {
+    meta: {
+      title: 'Wedding planner en Alicante y la Costa Blanca | AZUKITA Wedding',
+      description:
+        'Organizamos tu boda junto al mar, en una finca o en un restaurante de la Costa Blanca: espacio, decoración, música, foto y coordinación. Pide presupuesto.',
+    },
+    nav: {
+      about: 'Nosotros',
+      venues: 'Espacios para bodas',
+      tips: 'Consejos',
+      menu: 'Menú',
+      menuAria: 'Menú de navegación',
+      back: 'AZUKITA PRO',
+    },
+    hero: {
+      lines: ['Organización de bodas en la Costa Blanca', 'Espacio, proveedores, decoración y programa. Nos encargamos de todo.'],
+      footnote: '7 años en el sector de los eventos y atención a cada pareja',
+      cta: 'Pedir presupuesto de boda',
+    },
+    services: {
+      title: 'Servicios de la agencia de bodas',
+      descr: [
+        'Hacemos realidad vuestra boda en España, desde el primer «empezamos» hasta el último baile: buscamos el lugar, formamos el equipo y cuidamos cada detalle.',
+      ],
+      items: [
+        {
+          title: 'Búsqueda del espacio',
+          text: ['Encontraremos ese lugar en el que sentiréis al instante: «Es el nuestro». Escuchamos vuestros sueños y los encajamos con cuidado en el presupuesto.'],
+        },
+        {
+          title: 'Coordinación del día de la boda',
+          text: ['El día de la boda vosotros solo tenéis que ser felices; del resto nos ocupamos nosotros. Cuidamos de que cada proveedor y cada minuto estén en su sitio.'],
+        },
+        {
+          title: 'Música y maestro de ceremonias',
+          text: ['Elegimos la música y el programa que emocionarán a vuestros invitados y darán a la fiesta un ritmo propio. Con alma, nunca con plantillas.'],
+        },
+        {
+          title: 'Decoración',
+          text: ['Convertimos vuestra historia en ambiente: flores, luz y detalles que hablan de vosotros sin palabras y se quedan en la memoria de los invitados.'],
+        },
+        {
+          title: 'Foto y vídeo',
+          text: ['Reunimos un equipo que capta lo auténtico: lágrimas de felicidad, risas, miradas. Para que podáis volver a ese día una y otra vez.'],
+        },
+        {
+          title: 'Organización completa',
+          text: [
+            'Pensamos y conectamos todos los detalles de la celebración para que no os preocupéis de nada y viváis cada momento con el corazón abierto.',
+            'Nuestros honorarios de organización son el 10% del presupuesto.',
+          ],
+        },
+      ],
+    },
+    founder: {
+      name: 'Anna Verbytskaia',
+      role: ['Organizadora, directora del equipo', 'y fundadora de Azukita Wedding'],
+      text: 'Un wedding planner se ocupa de toda la organización, controla los tiempos y hace todas las llamadas necesarias. Nuestro profesional estará disponible las 24 horas para responder a cualquier pregunta.',
+      imgAlt: 'Anna Verbytskaia, fundadora de Azukita Wedding',
+    },
+    why: {
+      title: 'POR QUÉ ELEGIRNOS',
+      items: [
+        {
+          title: 'Conocemos las bodas en España desde dentro',
+          text: [
+            'Os explicamos con antelación cómo funciona el banquete, qué normas hay sobre bebida y comida en espacios al aire libre y qué podéis traer vosotros. Sin sorpresas el día de la boda.',
+          ],
+        },
+        {
+          title: 'Espacios a vuestra medida',
+          text: [
+            'Villas en la montaña, fincas, restaurantes junto al mar y otros lugares. Elegimos según el número de invitados y el presupuesto, y en algunos espacios podéis traer vuestro propio catering.',
+          ],
+        },
+        {
+          title: 'Acompañamiento profesional',
+          text: ['Estaremos a vuestro lado en cada etapa, desde la elección de proveedores hasta la coordinación del día de la boda.'],
+        },
+      ],
+    },
+    gallery: {
+      aria: 'Fotos de nuestras bodas',
+      prev: 'Diapositiva anterior',
+      next: 'Diapositiva siguiente',
+      slide: 'Diapositiva',
+      photo: (i, total) => `Foto ${i} de ${total}`,
+    },
+    form: {
+      title: 'Pide una consulta',
+      name: 'Tu nombre',
+      phone: 'Tu teléfono',
+      submit: 'Pedir consulta gratis',
+      sending: 'Enviando…',
+      success: '¡Gracias! Hemos recibido tu solicitud. Anna se pondrá en contacto contigo muy pronto.',
+      invalid: 'Indica tu nombre y tu teléfono.',
+      failed: 'No se ha podido enviar la solicitud. Inténtalo de nuevo o escríbenos por WhatsApp.',
+      whatsapp: 'Escribir por WhatsApp',
+      whatsappText: '¡Hola! Quiero información sobre la organización de una boda en España (AZUKITA Wedding).',
+      consent: 'Al pulsar el botón, das tu consentimiento para el tratamiento de tus datos personales y aceptas la política de privacidad.',
+      eventType: 'Свадьба (AZUKITA Wedding, ES)',
+      city: 'Испания, Коста Бланка',
+    },
+    faq: {
+      title: 'Preguntas frecuentes',
+      q: 'Pregunta:',
+      a: 'Respuesta:',
+      items: [
+        {
+          q: '¿Se puede organizar una boda en España a distancia?',
+          a: ['Sí. Muchas parejas eligen el espacio y los proveedores online, mientras nuestra organizadora lo comprueba todo en persona y dirige los preparativos.'],
+        },
+        {
+          q: '¿Con cuánta antelación hay que empezar?',
+          a: [
+            'Normalmente entre 6 y 12 meses antes, sobre todo en temporada alta. Para una boda íntima a veces bastan 3 o 4 meses.',
+            'También hemos llegado a organizarlo todo en un mes, con urgencia.',
+          ],
+        },
+        {
+          q: '¿Podemos traer nuestro propio catering?',
+          a: [
+            'En algunos espacios sí, por ejemplo en nuestra finca. Pero no en todos: muchos trabajan solo con su propio catering y no admiten empresas externas. Las condiciones dependen de cada lugar.',
+          ],
+        },
+      ],
+    },
+    footer: { rights: 'Todas las fotos, textos y vídeos pertenecen a sus propietarios y se usan con fines de demostración.' },
+    html: [
+      ['aria-label="Слайды"', 'aria-label="Diapositivas"'],
+      ['aria-label="Предыдущий слайд"', 'aria-label="Diapositiva anterior"'],
+      ['aria-label="Следующий слайд"', 'aria-label="Diapositiva siguiente"'],
+      ['aria-label="Слайд ', 'aria-label="Diapositiva '],
+      ['>Наши локации<', '>Nuestros espacios<'],
+      ['Места, где рождаются <em>лучшие моменты</em>', 'Lugares donde nacen <em>los mejores momentos</em>'],
+      [
+        'Это только три примера. <br>Мы работаем со многими площадками в Испании и подберём ту, которая подойдёт именно вам, по числу гостей, бюджету и формату свадьбы.',
+        'Estos son solo tres ejemplos. <br>Trabajamos con muchos espacios en España y encontraremos el vuestro según los invitados, el presupuesto y el tipo de boda.',
+      ],
+      ['</span> Restaurant<', '</span> Restaurante<'],
+      ['Тишина гор и ваши самые близкие', 'El silencio de la montaña y los vuestros'],
+      [
+        'Вилла на 35 спальных мест с двумя бассейнами. Ужин под открытым небом с видом на горы и второй день свадьбы, когда никто никуда не торопится.',
+        'Una villa para 35 personas con dos piscinas. Cena al aire libre con vistas a la montaña y un segundo día de boda sin ninguna prisa.',
+      ],
+      ['>до 50 гостей<', '>hasta 50 invitados<'],
+      ['>до 100 гостей<', '>hasta 100 invitados<'],
+      ['>до 80 гостей<', '>hasta 80 invitados<'],
+      ['>круглый год<', '>todo el año<'],
+      ['>бассейн<', '>piscina<'],
+      ['>кейтеринг<', '>catering<'],
+      ['>банкет<', '>banquete<'],
+      ['Финка, где всё можно собрать под себя', 'Una finca para montarlo todo a vuestro gusto'],
+      [
+        'Финка с двумя зонами для выездной церемонии: выберете ту, где вам хочется сказать «да». Уютная велком-зона встретит гостей, а банкетный зал на 100 человек с профессиональным светом превратит вечер в настоящее шоу. Можно приехать со своим кейтерингом и собрать меню так, как мечтали.',
+        'Una finca con dos zonas para la ceremonia: elegid dónde queréis decir «sí, quiero». Una acogedora zona de bienvenida recibe a los invitados y un salón para 100 personas con iluminación profesional convierte la noche en un espectáculo. Podéis traer vuestro catering y crear el menú que soñabais.',
+      ],
+      ['Свадебный ужин у самого моря', 'Una cena de boda a la orilla del mar'],
+      [
+        'Свадьба со вкусом Испании. Средиземноморская кухня, свечи,бокалы вина, живая атмосфера иужин, который плавно переходит в ночь.',
+        'Una boda con sabor a España: cocina mediterránea, velas, copas de vino, un ambiente alegre y una cena que se alarga hasta la noche.',
+      ],
+      [' Подробнее ', ' Más información '],
+      ['Свадьба вашей мечты в&nbsp;Испании', 'La boda de vuestros sueños en&nbsp;España'],
+      [
+        'Профессиональная организация торжеств: от концепции и подбора площадки до полной координации свадебного дня.',
+        'Organización profesional: desde la idea y la búsqueda del espacio hasta la coordinación completa del día de la boda.',
+      ],
+      ['Альпийский пейзаж', 'Paisaje alpino'],
+      ['Горное озеро с хижиной', 'Lago de montaña con una cabaña'],
+      ['Заснеженные вершины', 'Cumbres nevadas'],
+      ['Исторический европейский город', 'Ciudad histórica europea'],
+      ['Улочки старого города', 'Calles del casco antiguo'],
+      ['"Локации"', '"Espacios"'],
+      ['>Обсудить свадьбу<', '>Hablemos de vuestra boda<'],
+    ],
+  },
+
   en: {
     meta: {
-      title: 'Wedding Agency on the Costa Blanca | AZUKITA Wedding — Wedding Planning in Spain',
+      title: 'Wedding Planner on the Costa Blanca, Spain | AZUKITA Wedding',
       description:
-        'Turnkey wedding planning on the Costa Blanca (Alicante, Benidorm, Torrevieja, Altea). AZUKITA Wedding Agency: seaside venues, decor, photography, and the organization of your dream wedding in Spain.',
+        'Seaside, villa and restaurant weddings on the Costa Blanca, planned for couples from the UK and abroad: venue, decor, music, photo and coordination.',
     },
     nav: {
       about: 'About Us',
@@ -343,6 +522,12 @@ export const DICT: Record<WeddingLang, WeddingDict> = {
         'Профессиональная организация торжеств: от концепции и подбора площадки до полной координации свадебного дня.',
         'Professional event planning: from concept and venue selection to full day-of coordination.',
       ],
+      ['Альпийский пейзаж', 'Alpine landscape'],
+      ['Горное озеро с хижиной', 'Mountain lake with a cabin'],
+      ['Заснеженные вершины', 'Snow-capped peaks'],
+      ['Исторический европейский город', 'Historic European town'],
+      ['Улочки старого города', 'Old town streets'],
+      ['"Локации"', '"Venues"'],
       ['>Обсудить свадьбу<', '>Discuss your wedding<'],
     ],
   },

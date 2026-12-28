@@ -11,6 +11,7 @@ export default function SpecialistTile({
   isPro,
   cashback,
   location,
+  intl,
 }: {
   spec: { id: string; full_name: string | null; avatar_url: string | null; description: string | null; price: string | null }
   category: string
@@ -18,9 +19,11 @@ export default function SpecialistTile({
   isPro: boolean
   cashback?: number
   location?: string | null
+  // Испанская и английская версии: свой адрес анкеты и подписи
+  intl?: { href: string; top: string; verified: string; verifiedTitle: string; more: string; noText: string; onRequest: string }
 }) {
   const name = spec.full_name || 'Специалист'
-  const href = `/specialist/${spec.id}`
+  const href = intl?.href ?? `/specialist/${spec.id}`
   return (
     <article className="az-tile">
       <Link href={href} className="az-pic" tabIndex={-1} aria-hidden="true">
@@ -32,7 +35,7 @@ export default function SpecialistTile({
         {isTop && (
           <span className="az-tag">
             <Icon name={isPro ? 'crown' : 'task'} />
-            {isPro ? 'PRO' : 'Топ'}
+            {isPro ? 'PRO' : (intl?.top ?? 'Топ')}
           </span>
         )}
       </Link>
@@ -40,17 +43,17 @@ export default function SpecialistTile({
         <h3 className="text-base md:text-lg text-amber-100 break-words w-full">{name}</h3>
         <p className="text-xs text-zinc-400">{category}</p>
         {location && <p className="text-xs text-zinc-400">{location}</p>}
-        <p className="az-tile-text">{spec.description || 'Описание программы и услуг пока не добавлено.'}</p>
+        <p className="az-tile-text">{spec.description || (intl?.noText ?? 'Описание программы и услуг пока не добавлено.')}</p>
         <div className="flex flex-wrap gap-1.5">
-          <span className="az-tag is-ok" title="Анкета прошла проверку AZUKITA">
+          <span className="az-tag is-ok" title={intl?.verifiedTitle ?? 'Анкета прошла проверку AZUKITA'}>
             <Icon name="check" />
-            Проверен
+            {intl?.verified ?? 'Проверен'}
           </span>
           {cashback != null && <CashbackBadge percent={cashback} />}
         </div>
-        <span className="az-price">{spec.price || 'Цена по запросу'}</span>
-        <Link href={href} className="az-btn" aria-label={`Подробнее: ${name}`}>
-          Подробнее
+        <span className="az-price">{spec.price || (intl?.onRequest ?? 'Цена по запросу')}</span>
+        <Link href={href} className="az-btn" aria-label={`${intl?.more ?? 'Подробнее'}: ${name}`}>
+          {intl?.more ?? 'Подробнее'}
         </Link>
       </div>
     </article>

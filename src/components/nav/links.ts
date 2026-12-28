@@ -1,6 +1,8 @@
 // Единый список разделов сайта: из него строятся шапка, меню кабинета и хлебные крошки.
 import type { CurrentUser } from '@/lib/useCurrentUser'
 import { isPro } from '@/lib/membership'
+import { AGENCY_PATHS, HOME_PATH, WEDDING_PATHS, type IntlLang } from '@/lib/intl/core'
+import { UI } from '@/lib/intl/ui'
 
 export type NavLink = { href: string; label: string; icon?: string; exact?: boolean }
 
@@ -25,6 +27,16 @@ export function mainLinks(u: CurrentUser | null): NavLink[] {
     { href: '/events', label: 'Афиша', icon: 'ticket' },
     { href: '/digital', label: DIGITAL_LABEL, icon: 'dice' },
     { href: '/courses', label: COURSES_LABEL, icon: 'cap' },
+  ]
+}
+// Меню испанской и английской версий: только переведённые разделы
+export function intlLinks(lang: IntlLang): (NavLink & { short: string })[] {
+  const t = UI[lang].nav
+  return [
+    { href: AGENCY_PATHS[lang], label: t.planning, short: t.planningShort, icon: 'spark' },
+    { href: WEDDING_PATHS[lang], label: t.weddings, short: t.weddings, icon: 'heart' },
+    { href: `${HOME_PATH[lang]}#catalog`, label: t.pros, short: t.prosShort, icon: 'friends' },
+    { href: `${HOME_PATH[lang]}#enquiry`, label: t.quote, short: t.quoteShort, icon: 'send' },
   ]
 }
 export const PLANNER_LINK: NavLink = { href: '/planner', label: 'Планер', icon: 'cal' }
@@ -200,6 +212,7 @@ export function accountLinks(u: CurrentUser | null): NavLink[] {
 export function isActive(pathname: string, link: NavLink) {
   if (link.href === '/tenders?view=feed') return pathname === '/tenders' || pathname.startsWith('/tenders/')
   if (link.href === '/#catalog') return pathname === '/' || pathname.startsWith('/specialist')
+  if (/^\/(es|en)#/.test(link.href)) return link.href.endsWith('#catalog') && /^\/(es\/profesional|en\/professional)/.test(pathname)
   if (link.exact) return pathname === link.href
   // «Мои курсы» и «Мои товары» не подсвечивают общий раздел, и наоборот
   if (link.href === '/digital' || link.href === '/courses') {

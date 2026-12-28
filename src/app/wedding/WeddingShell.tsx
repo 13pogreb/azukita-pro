@@ -23,11 +23,11 @@ export function weddingMetadata(lang: WeddingLang): Metadata {
     description,
     alternates: {
       canonical: url,
-      languages: { ru: '/wedding', en: '/wedding/en', uk: '/wedding/ua' },
+      languages: { ru: '/wedding', es: '/wedding/es', en: '/wedding/en', uk: '/wedding/ua', 'x-default': '/wedding/en' },
     },
     openGraph: {
       type: 'website',
-      locale: lang === 'en' ? 'en_US' : lang === 'ua' ? 'uk_UA' : 'ru_RU',
+      locale: lang === 'en' ? 'en_US' : lang === 'es' ? 'es_ES' : lang === 'ua' ? 'uk_UA' : 'ru_RU',
       title,
       description,
       url,
@@ -36,7 +36,7 @@ export function weddingMetadata(lang: WeddingLang): Metadata {
   }
 }
 
-const IN_LANGUAGE: Record<WeddingLang, string> = { ru: 'ru', en: 'en', ua: 'uk' }
+const IN_LANGUAGE: Record<WeddingLang, string> = { ru: 'ru', es: 'es', en: 'en', ua: 'uk' }
 
 // Разметка Schema.org для свадебного лендинга: услуга агентства с городами Коста-Бланки и FAQ
 function weddingSchema(lang: WeddingLang) {
