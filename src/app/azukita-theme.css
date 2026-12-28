@@ -82,7 +82,7 @@ html.light .az-when-dark { display: none; }
   .az-menu { position: fixed; inset: calc(58px + env(safe-area-inset-top)) 0 0; z-index: 44; display: grid; align-content: start; gap: 20px; overflow-y: auto; background: var(--az-bg); padding: 20px 10px calc(90px + env(safe-area-inset-bottom)); animation: az-in 0.2s ease-out; }
   .az-menu .az-h1 { padding: 0 2px; }
 }
-.az-menu-card { background: var(--az-card); border-radius: 16px; box-shadow: var(--az-shadow); padding: 8px; }
+.az-menu-card { color: var(--az-ink); background: var(--az-card); border-radius: 16px; box-shadow: var(--az-shadow); padding: 8px; }
 .az-menu-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 0 12px; border-radius: 12px; font-weight: 600; text-align: left; cursor: pointer; }
 .az-menu-row > .az-i:first-child { color: var(--az-gt); }
 .az-menu-row > .az-menu-next { width: 18px; color: var(--az-mut); }
