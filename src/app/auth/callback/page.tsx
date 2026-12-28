@@ -50,18 +50,18 @@ export default function AuthCallbackPage() {
   }, [])
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-4 text-center">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full az-card space-y-4 text-center">
         {error ? (
           <>
             <h1 className="text-xl font-bold">Вход не получился</h1>
             <p className="text-sm text-red-200 bg-red-900/50 rounded-lg p-3">{error}</p>
-            <a href="/auth" className="inline-block py-3 px-6 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition">
+            <a href="/auth" className="az-btn is-pri">
               Вернуться ко входу
             </a>
           </>
         ) : (
-          <p className="text-sm text-slate-300">Входим в AZUKITA...</p>
+          <p className="text-sm text-zinc-300">Входим в AZUKITA...</p>
         )}
       </div>
     </main>

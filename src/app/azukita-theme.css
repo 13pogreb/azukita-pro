@@ -146,7 +146,6 @@ html.light .az-toast { background: #18181b; }
 
   .bg-\[\#0a0a0a\] { background-color: var(--az-bg); }
   .bg-\[\#050505\] { background-color: transparent; }
-  main.bg-slate-950 { background-color: transparent; }
   main.min-h-screen { min-height: 0; flex: 1; }
 
   /* Карточки: заливка и тень вместо рамок */
@@ -195,15 +194,18 @@ html.light .az:not(:has([data-plain])) {
   :is([class*=' text-amber-50'], [class^='text-amber-50'], [class*=' text-amber-1'], [class^='text-amber-1']) { color: var(--az-ink); }
   :is([class*=' text-amber-2'], [class^='text-amber-2'], [class*=' text-amber-3'], [class^='text-amber-3'], [class*=' text-amber-4'], [class^='text-amber-4'], [class*=' text-amber-500'], [class*=' text-yellow-'], [class*=' text-orange-']) { color: var(--az-gt); }
   :is([class*=' text-emerald-'], [class^='text-emerald-'], [class*=' text-green-']) { color: var(--az-green); }
-  :is([class*=' text-red-'], [class^='text-red-'], [class*=' text-rose-']):not(.bg-slate-900 *) { color: #b80c09; }
+  :is([class*=' text-red-'], [class^='text-red-'], [class*=' text-rose-']) { color: #b80c09; }
   :is([class*=' text-blue-'], [class*=' text-sky-'], [class*=' text-cyan-'], [class*=' text-indigo-']) { color: #193cb8; }
   :is([class*=' text-fuchsia-'], [class*=' text-purple-'], [class*=' text-violet-'], [class*=' text-pink-']) { color: #8a0194; }
   .text-white:not([class*='bg-']) { color: var(--az-ink); }
-  :is(.text-slate-300, .text-slate-400, .text-slate-500):not(.bg-slate-900 *) { color: var(--az-mut); }
+  :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: var(--az-mut); }
 
   /* На серой странице кнопки и поля белые, внутри белых карточек серые */
   --az-fill: #fff;
   :is(.rounded-3xl, .rounded-2xl[class*='bg-'], [class*='rounded-[2rem]'], .az-card, .az-tile, .az-menu-card, .fixed) > * { --az-fill: #e4e4e7; }
+  [class*='bg-red-9'] { background-color: #ffe2e2; }
+  [class*='bg-green-9'] { background-color: #d0fae5; }
+  .az-card > * button.bg-white { background-color: var(--az-fill); }
   [class*='bg-amber-9'] { background-color: #fef3c6; }
   [class*='bg-emerald-9'] { background-color: #d0fae5; }
   [class*='bg-[#0a0a0a]/'] { background-color: var(--az-bg); }

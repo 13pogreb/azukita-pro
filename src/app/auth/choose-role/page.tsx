@@ -83,18 +83,18 @@ export default function ChooseRolePage() {
 
   if (!ready) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <p className="text-sm text-slate-300">Загрузка...</p>
+      <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex items-center justify-center p-6">
+        <p className="text-sm text-zinc-300">Загрузка...</p>
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-6">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full az-card space-y-6">
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-bold">Последний шаг</h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-zinc-400">
             Вы вошли через Google{email ? ` как ${email}` : ''}. Расскажите, кто вы.
           </p>
         </div>
@@ -116,17 +116,17 @@ export default function ChooseRolePage() {
             <CategoryPicker categories={categories} setCategories={setCategories} />
           )}
 
-          <label className="flex items-start gap-3 text-sm text-slate-300 cursor-pointer select-none">
+          <label className="flex items-start gap-3 text-sm text-zinc-300 cursor-pointer select-none">
             <input
               type="checkbox"
               required
               checked={rulesAccepted}
               onChange={(e) => setRulesAccepted(e.target.checked)}
-              className="mt-0.5 w-5 h-5 shrink-0 accent-rose-600"
+              className="mt-0.5 w-5 h-5 shrink-0 accent-amber-500"
             />
             <span>
               Я ознакомился(-ась) с{' '}
-              <a href={role === 'client' || !role ? '/rules' : '/rules?tab=specialists'} target="_blank" rel="noopener noreferrer" className="text-rose-400 underline hover:text-rose-300">
+              <a href={role === 'client' || !role ? '/rules' : '/rules?tab=specialists'} target="_blank" rel="noopener noreferrer" className="text-amber-400 underline hover:text-amber-300">
                 правилами сервиса
               </a>{' '}
               и подтверждаю согласие на их выполнение
@@ -136,7 +136,7 @@ export default function ChooseRolePage() {
           <button
             type="submit"
             disabled={loading || !rulesAccepted}
-            className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition disabled:opacity-50"
+            className="az-btn is-pri w-full"
           >
             {loading ? 'Сохраняем...' : 'Готово'}
           </button>

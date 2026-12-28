@@ -128,8 +128,8 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-6">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full az-card space-y-6">
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-bold">
             {isForgotPassword
@@ -138,7 +138,7 @@ export default function AuthPage() {
               ? 'Вход в AZUKITA'
               : 'Регистрация в AZUKITA'}
           </h1>
-          <p className="text-sm text-slate-400">Маркетплейс event-индустрии</p>
+          <p className="text-sm text-zinc-400">Маркетплейс event-индустрии</p>
         </div>
 
         {message && (
@@ -160,14 +160,14 @@ export default function AuthPage() {
               onError={setMessage}
             />
             {!isLogin && (
-              <p className="text-xs text-slate-500 text-center -mt-2">
+              <p className="text-xs text-zinc-500 text-center -mt-2">
                 Без пароля и письма. Роль выберете на следующем шаге.
               </p>
             )}
-            <div className="flex items-center gap-3 text-xs text-slate-500">
-              <span className="h-px flex-1 bg-slate-800" />
+            <div className="flex items-center gap-3 text-xs text-zinc-500">
+              <span className="h-px flex-1 bg-zinc-800" />
               или по email
-              <span className="h-px flex-1 bg-slate-800" />
+              <span className="h-px flex-1 bg-zinc-800" />
             </div>
           </div>
         )}
@@ -192,7 +192,7 @@ export default function AuthPage() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+            className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
           />
 
           {!isForgotPassword && (
@@ -203,7 +203,7 @@ export default function AuthPage() {
                 placeholder="Пароль"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+                className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
               />
 
               <div className="text-right">
@@ -213,7 +213,7 @@ export default function AuthPage() {
                     setIsForgotPassword(true)
                     setMessage('')
                   }}
-                  className="py-2 -my-2 text-xs text-rose-400 hover:text-rose-300 transition"
+                  className="py-2 -my-2 text-xs text-amber-400 hover:text-amber-300 transition"
                 >
                   Забыли пароль?
                 </button>
@@ -222,17 +222,17 @@ export default function AuthPage() {
           )}
 
           {!isLogin && !isForgotPassword && (
-            <label className="flex items-start gap-3 text-sm text-slate-300 cursor-pointer select-none">
+            <label className="flex items-start gap-3 text-sm text-zinc-300 cursor-pointer select-none">
               <input
                 type="checkbox"
                 required
                 checked={rulesAccepted}
                 onChange={(e) => setRulesAccepted(e.target.checked)}
-                className="mt-0.5 w-5 h-5 shrink-0 accent-rose-600"
+                className="mt-0.5 w-5 h-5 shrink-0 accent-amber-500"
               />
               <span>
                 Я ознакомился(-ась) с{' '}
-                <a href={role === 'client' || !role ? '/rules' : '/rules?tab=specialists'} target="_blank" rel="noopener noreferrer" className="text-rose-400 underline hover:text-rose-300">
+                <a href={role === 'client' || !role ? '/rules' : '/rules?tab=specialists'} target="_blank" rel="noopener noreferrer" className="text-amber-400 underline hover:text-amber-300">
                   правилами сервиса
                 </a>{' '}
                 и подтверждаю согласие на их выполнение
@@ -243,7 +243,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={loading || (!isLogin && !isForgotPassword && !rulesAccepted)}
-            className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-medium transition disabled:opacity-50"
+            className="az-btn is-pri w-full"
           >
             {loading
               ? 'Загрузка...'
@@ -263,7 +263,7 @@ export default function AuthPage() {
                 setIsForgotPassword(false)
                 setMessage('')
               }}
-              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-zinc-400 hover:text-zinc-200 transition"
             >
               ← Вернуться к входу
             </button>
@@ -274,7 +274,7 @@ export default function AuthPage() {
                 setIsLogin(!isLogin)
                 setMessage('')
               }}
-              className="py-3 -my-1 text-sm text-slate-400 hover:text-slate-200 transition"
+              className="py-3 -my-1 text-sm text-zinc-400 hover:text-zinc-200 transition"
             >
               {isLogin ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
             </button>
