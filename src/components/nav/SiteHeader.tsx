@@ -9,6 +9,9 @@ import { useCurrentUser, logout } from '@/lib/useCurrentUser'
 import { useNewRequests } from '@/lib/useNewRequests'
 import Icon from '@/components/ui/Icon'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import { HOME_PATH, langOfPath } from '@/lib/intl/core'
+import { UI } from '@/lib/intl/ui'
+import LangSwitch from './LangSwitch'
 import { PLANNER_LINK, accountLinks, mainLinks } from './links'
 
 function Avatar({ url, name }: { url: string | null; name: string | null }) {
@@ -58,6 +61,12 @@ export default function SiteHeader() {
     }
   }, [accountOpen, menuOpen])
 
+  // Язык документа меняется вместе со страницей при переходах внутри сайта
+  const lang = langOfPath(pathname)
+  useEffect(() => {
+    document.documentElement.lang = pathname === '/wedding/ua' ? 'uk' : lang
+  }, [lang, pathname])
+
   const newRequests = useNewRequests(user)
 
   // У лендинга AZUKITA Wedding своя шапка в его собственном стиле
@@ -71,7 +80,7 @@ export default function SiteHeader() {
     <>
       <header className="az-top">
         <div>
-          <Link href="/" className="az-logo">
+          <Link href={HOME_PATH[lang]} className="az-logo">
             AZUKITA <span>PRO</span>
           </Link>
 
@@ -86,7 +95,8 @@ export default function SiteHeader() {
           )}
 
           <div className="flex items-center gap-1.5">
-            <ThemeToggle />
+            <LangSwitch pathname={pathname} />
+            <ThemeToggle lang={lang} />
             {user && (
               <Link
                 href={user.role === 'specialist' ? '/dashboard?tab=requests' : '/dashboard'}
@@ -151,6 +161,16 @@ export default function SiteHeader() {
                   </div>
                 )}
               </div>
+            ) : lang !== 'ru' ? (
+              // Кабинет только на русском, поэтому иностранному клиенту сразу предлагаем форму заявки
+              <span className="hidden sm:block">
+                <Link
+                  href={`${HOME_PATH[lang]}#enquiry`}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider whitespace-nowrap transition"
+                >
+                  {UI[lang].nav.quote}
+                </Link>
+              </span>
             ) : (
               <Link
                 href="/auth"

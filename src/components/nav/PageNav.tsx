@@ -7,6 +7,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import Icon from '@/components/ui/Icon'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import { HOME_PATH, langOfPath } from '@/lib/intl/core'
+import { UI } from '@/lib/intl/ui'
 import { getCrumbs } from './links'
 
 // Сколько страниц человек открыл внутри сайта в этой вкладке.
@@ -21,6 +23,19 @@ export default function PageNav() {
   useEffect(() => {
     visited += 1
   }, [pathname])
+
+  const lang = langOfPath(pathname)
+  if (lang !== 'ru') {
+    if (!/^\/(es\/profesional|en\/professional)/.test(pathname)) return null
+    return (
+      <div className="az-back-row max-w-7xl mx-auto w-full px-4 md:px-8 pt-4 md:pt-5 flex items-center gap-3 min-w-0">
+        <button type="button" onClick={() => (visited > 1 ? router.back() : router.push(HOME_PATH[lang]))} className="az-back">
+          <Icon name="back" />
+          {UI[lang].back}
+        </button>
+      </div>
+    )
+  }
 
   const crumbs = getCrumbs(pathname, user)
   if (crumbs.length < 2) return null

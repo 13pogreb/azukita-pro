@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import SpecialistClient from './SpecialistClient'
 import JsonLd from '@/components/JsonLd'
 import { getPublicSpecialist } from '@/lib/server/publicData'
+import { hreflang, profilePaths } from '@/lib/intl/core'
 import { SITE_NAME, SITE_URL, truncate } from '@/lib/site'
 import { categoryBySlug, categorySlug, parseCategories } from '@/lib/categories'
 
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `/specialist/${id}` },
+    alternates: { canonical: `/specialist/${id}`, languages: hreflang(profilePaths(id)) },
     openGraph: {
       type: 'profile',
       title: ogTitle,

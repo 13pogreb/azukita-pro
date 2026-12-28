@@ -3,10 +3,11 @@ import HomeClient from './HomeClient'
 import JsonLd from '@/components/JsonLd'
 import { getPublicAzukitaProfile, getPublicCashback, getPublicMemberships, getPublicSpecialists } from '@/lib/server/publicData'
 import { SITE_URL, truncate } from '@/lib/site'
+import { HOME_PATH, hreflang } from '@/lib/intl/core'
 import { parseCategories } from '@/lib/categories'
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/' },
+  alternates: { canonical: '/', languages: hreflang(HOME_PATH) },
 }
 
 export default async function Home() {

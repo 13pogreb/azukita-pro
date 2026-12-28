@@ -9,6 +9,7 @@ import JsonLd from '@/components/JsonLd'
 import Icon from '@/components/ui/Icon'
 import SpecialistTile from '@/components/catalog/SpecialistTile'
 import { ALL_CATEGORY_SEO, CATEGORY_GROUPS, categoryBySlug, parseCategories } from '@/lib/categories'
+import { categoryPaths, hreflang } from '@/lib/intl/core'
 import { geographyLabel } from '@/lib/geography'
 import { getPublicCategorySpecialists } from '@/lib/server/publicData'
 import { SITE_NAME, SITE_URL, truncate } from '@/lib/site'
@@ -26,11 +27,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Категория не найдена', robots: { index: false, follow: false } }
   }
   const canonical = `/specialists/${cat.slug}`
+  // Испанская и английская версии есть в поиске, только когда в категории есть анкеты
+  const paths = categoryPaths(cat.value)
+  const filled = (await getPublicCategorySpecialists(cat.value)).specialists.length > 0
   const ogTitle = `${cat.plural} в Испании | ${SITE_NAME}`
   return {
     title: cat.title,
     description: cat.description,
-    alternates: { canonical },
+    alternates: { canonical, ...(paths && filled ? { languages: hreflang(paths) } : {}) },
     openGraph: {
       type: 'website',
       title: ogTitle,
