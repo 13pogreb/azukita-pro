@@ -28,6 +28,7 @@ html.light {
 .az-logo > span { color: #ffb900; }
 .az-h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.015em; color: var(--az-head); }
 .az-card { background: var(--az-card); border-radius: 16px; box-shadow: var(--az-shadow); padding: 22px; min-width: 0; }
+.az-card > * { min-width: 0; }
 .az-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 12px; font-size: 16px; font-weight: 650; line-height: 1.2; text-align: center; background: var(--az-fill); color: var(--az-ink); cursor: pointer; transition: background 0.2s; }
 .az-btn:hover { background: var(--az-fill2); }
 .az-btn .az-i { color: var(--az-gt); }
@@ -130,7 +131,9 @@ html.light .az-toast { background: #18181b; }
   .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\], .text-\[12px\] { font-size: 13px; }
   .uppercase { text-transform: none; }
   [class*='tracking-'] { letter-spacing: normal; }
-  .font-light { font-weight: 400; }
+  .font-light:not(h1, h2, h3) { font-weight: 400; }
+  :is(h1, h2, h3):is(.font-light, .font-medium) { font-weight: 700; }
+  input[type='file'] { max-width: 100%; }
   .font-mono:not(textarea) { font-family: inherit; font-variant-numeric: tabular-nums; }
   h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.015em; }
   h2, h3 { font-weight: 700; line-height: 1.3; }
