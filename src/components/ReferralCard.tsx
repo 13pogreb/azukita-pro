@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { referralLink } from '@/lib/referrals'
+import Icon from '@/components/ui/Icon'
 
 type Invited = { client_id: string; full_name: string | null; created_at: string }
 
@@ -37,7 +38,7 @@ export default function ReferralCard({ specialistId }: { specialistId: string })
   return (
     <section className="bg-zinc-900/60 border border-emerald-500/30 rounded-3xl p-5 md:p-8 space-y-5">
       <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-emerald-300 font-medium">🤝 Приводите своих клиентов</h2>
+        <h2 className="text-sm uppercase tracking-[0.2em] text-emerald-300 font-medium"><Icon name="friends" className="az-ii" /> Приводите своих клиентов</h2>
         {invited && (
           <span className="text-xs px-3 py-1 bg-emerald-500/10 text-emerald-300 rounded-full border border-emerald-500/20 whitespace-nowrap">
             Пришли по ссылке: {invited.length}
@@ -79,7 +80,7 @@ export default function ReferralCard({ specialistId }: { specialistId: string })
 
       <div className="rounded-2xl border border-emerald-500/20 bg-zinc-950/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
         <div className="text-sm text-zinc-300">
-          <span className="text-zinc-100">📋 Комната праздника</span> — причина для клиента зарегистрироваться: общие
+          <span className="text-zinc-100"><Icon name="list" className="az-ii" /> Комната праздника</span> — причина для клиента зарегистрироваться: общие
           договорённости с галочками, сроки и напоминания в Telegram. Ссылка на комнату работает так же, как ваша личная.
         </div>
         <Link

@@ -19,6 +19,7 @@ import {
 } from '@/lib/planner/core'
 import type { PlannerCtx } from './types'
 import { Bar, btnAmber, btnGhost, btnPrimary, cardCls, inputCls, labelCls, sectionTitle } from './ui'
+import Icon from '@/components/ui/Icon'
 
 const PAID_STATUSES = ['paid', 'completed']
 
@@ -349,7 +350,7 @@ function BudgetRow({ ctx, item, spent }: { ctx: PlannerCtx; item: PlannerBudgetI
             <span className="text-zinc-500 text-sm">€</span>
           </label>
           <button type="button" onClick={remove} aria-label="Удалить статью" className="w-8 h-8 text-zinc-600 hover:text-red-300">
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
       </div>
@@ -377,7 +378,7 @@ function BudgetRow({ ctx, item, spent }: { ctx: PlannerCtx; item: PlannerBudgetI
             })}
             className={btnAmber}
           >
-            ⚡ Тендер{item.planned ? ` на ${euro(item.planned)}` : ''}
+            <Icon name="bolt" className="az-ii" /> Тендер{item.planned ? ` на ${euro(item.planned)}` : ''}
           </Link>
         </div>
       )}
@@ -481,7 +482,7 @@ function ExpenseRow({ ctx, expense }: { ctx: PlannerCtx; expense: PlannerExpense
       </span>
       <span className="text-zinc-100 whitespace-nowrap">{euro(expense.amount)}</span>
       <button type="button" onClick={remove} aria-label="Удалить расход" className="w-8 h-8 text-zinc-600 hover:text-red-300">
-        ✕
+        <Icon name="x" className="az-ii" />
       </button>
     </li>
   )

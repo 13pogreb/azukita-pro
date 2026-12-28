@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -40,7 +41,7 @@ export default function AdminProKonkurs() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -92,20 +93,20 @@ export default function AdminProKonkurs() {
     const value = !o.commission_paid
     const patch = { commission_paid: value, commission_paid_at: value ? new Date().toISOString() : null }
     const { error } = await supabase.from('pk_orders').update(patch).eq('id', o.id)
-    if (error) return alert(pkError(error))
+    if (error) return toast(pkError(error), true)
     setOrders((prev) => prev.map((x) => (x.id === o.id ? { ...x, ...patch } : x)))
   }
 
   const toggleProduct = async (p: PkProduct) => {
     const { error } = await supabase.from('pk_products').update({ is_active: !p.is_active }).eq('id', p.id)
-    if (error) return alert(pkError(error))
+    if (error) return toast(pkError(error), true)
     setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, is_active: !p.is_active } : x)))
   }
 
   const saveNote = async (o: PkOrder, note: string) => {
     if ((o.admin_note || '') === note) return
     const { error } = await supabase.from('pk_orders').update({ admin_note: note || null }).eq('id', o.id)
-    if (error) return alert(pkError(error))
+    if (error) return toast(pkError(error), true)
     setOrders((prev) => prev.map((x) => (x.id === o.id ? { ...x, admin_note: note || null } : x)))
   }
 

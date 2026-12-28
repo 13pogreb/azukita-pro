@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import RestaurantLeads from '@/components/admin/RestaurantLeads'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
@@ -13,6 +14,7 @@ import {
   isPossibleCommissionBypass,
   statusLabel,
 } from '@/lib/requestStatus'
+import Icon from '@/components/ui/Icon'
 
 interface CrmRequest {
   id: string
@@ -192,7 +194,7 @@ export default function CrmPage() {
         data: { user },
       } = await supabase.auth.getUser()
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -285,7 +287,7 @@ export default function CrmPage() {
 
   const saveCrm = async (requestId: string, patch: Partial<CrmData>) => {
     if (crmMissing) {
-      alert('Сначала выполните SQL-скрипт crm.sql в Supabase (см. жёлтую плашку вверху).')
+      toast('Сначала выполните SQL-скрипт crm.sql в Supabase (см. жёлтую плашку вверху).', true)
       return false
     }
     const row = { request_id: requestId, ...patch, updated_at: new Date().toISOString() }
@@ -295,7 +297,7 @@ export default function CrmPage() {
       .select()
       .single()
     if (error) {
-      alert('Не удалось сохранить: ' + error.message)
+      toast('Не удалось сохранить: ' + error.message, true)
       return false
     }
     setCrm((prev) => ({ ...prev, [requestId]: data as CrmData }))
@@ -310,9 +312,9 @@ export default function CrmPage() {
       .eq('id', requestId)
       .select('id')
     if (error || !data?.length) {
-      alert(
+      toast(
         'Не удалось сменить статус' +
-          (error ? ': ' + error.message : '. Скорее всего, ещё не выполнен SQL-скрипт crm.sql в Supabase.')
+          (error ? ': ' + error.message : '. Скорее всего, ещё не выполнен SQL-скрипт crm.sql в Supabase.'), true
       )
       return false
     }
@@ -599,7 +601,7 @@ export default function CrmPage() {
                                   🔑 Под ключ
                                 </span>
                               )}
-                              {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
+                              {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300"><Icon name="friends" className="az-ii" /> свой · 0%</span>}
                             </div>
                             <div className="text-xs text-zinc-400 truncate">→ {specialistName(r.specialist_id)}</div>
                             <div className="flex flex-wrap gap-x-3 text-[11px] text-zinc-500">
@@ -619,7 +621,7 @@ export default function CrmPage() {
                               </div>
                             ))}
                             {c?.admin_note && (
-                              <div className="text-[11px] text-zinc-500 italic truncate">📝 {c.admin_note}</div>
+                              <div className="text-[11px] text-zinc-500 italic truncate"><Icon name="pen" className="az-ii" /> {c.admin_note}</div>
                             )}
                           </div>
                         )
@@ -668,7 +670,7 @@ export default function CrmPage() {
                                     🔑 Под ключ
                                   </span>
                                 )}
-                                {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300">🤝 свой · 0%</span>}
+                                {r.own_client && <span className="ml-1.5 text-[10px] text-emerald-300"><Icon name="friends" className="az-ii" /> свой · 0%</span>}
                               </div>
                               <div className="text-xs font-mono text-emerald-400">{r.client_phone}</div>
                             </td>
@@ -956,7 +958,7 @@ function RequestPanel({
             <div className="text-sm font-mono text-emerald-400">{r.client_phone}</div>
           </div>
           <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-xl px-2">
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
 
@@ -1024,7 +1026,7 @@ function RequestPanel({
           )}
           {r.own_client && (
             <p className="text-xs text-emerald-300">
-              🤝 Свой клиент специалиста: зарегистрировался по его ссылке, комиссия 0%.
+              <Icon name="friends" className="az-ii" /> Свой клиент специалиста: зарегистрировался по его ссылке, комиссия 0%.
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -1053,7 +1055,7 @@ function RequestPanel({
           </div>
           {discount > 0 && (
             <div className="text-[11px] text-amber-300">
-              💎 Клиент списал {money(discount)} баллов (скидку оплачивает специалист). Комиссия считается от{' '}
+              <Icon name="coin" className="az-ii" /> Клиент списал {money(discount)} баллов (скидку оплачивает специалист). Комиссия считается от{' '}
               {amountNum > 0 ? `${money(Math.max(amountNum - discount, 0))} €` : 'суммы после скидки'}.
             </div>
           )}
@@ -1087,7 +1089,7 @@ function RequestPanel({
             >
               {saving ? 'Сохранение…' : 'Сохранить'}
             </button>
-            {saved && <span className="text-xs text-emerald-400">✓ Сохранено</span>}
+            {saved && <span className="text-xs text-emerald-400"><Icon name="check" className="az-ii" /> Сохранено</span>}
           </div>
         </div>
 

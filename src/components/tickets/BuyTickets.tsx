@@ -3,6 +3,7 @@
 // Покупка билетов AZUKITA на странице мероприятия: типы, количество, фактура на компанию, оплата Stripe.
 import { useEffect, useMemo, useState } from 'react'
 import { MAX_FREE_PER_ORDER, MAX_TICKETS_PER_ORDER, cashDeposit, euros, priceText, type PayMode, type TicketType } from '@/lib/tickets'
+import Icon, { IconText } from '@/components/ui/Icon'
 
 type SalesState = 'open' | 'soon' | 'closed' | 'cancelled' | 'failed' | 'off'
 
@@ -114,8 +115,8 @@ export default function BuyTickets(p: Props) {
   return (
     <section id="tickets" className="rounded-3xl border border-amber-400/40 bg-gradient-to-b from-amber-400/10 to-zinc-900/60 p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300">{allFree ? '📝 Регистрация' : '🎟 Билеты'}</h2>
-        {status === 'confirmed' && p.minGuests ? <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300">✓ Состоится точно</span> : null}
+        <h2 className="text-sm uppercase tracking-[0.2em] text-amber-300"><IconText text={allFree ? '📝 Регистрация' : '🎟 Билеты'} /></h2>
+        {status === 'confirmed' && p.minGuests ? <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300"><Icon name="check" className="az-ii" /> Состоится точно</span> : null}
       </div>
 
       {p.minGuests && status === 'on_sale' ? (
@@ -175,7 +176,7 @@ export default function BuyTickets(p: Props) {
               onClick={() => setMode(m)}
               className={`text-left rounded-2xl border px-3 py-2.5 ${mode === m ? 'border-amber-400 bg-amber-400/10' : 'border-zinc-800 bg-zinc-950/50'}`}
             >
-              <span className="block text-sm text-zinc-100">{m === 'card' ? '💳 Картой сейчас' : '💶 Наличными на кассе'}</span>
+              <span className="block text-sm text-zinc-100"><IconText text={m === 'card' ? '💳 Картой сейчас' : '💶 Наличными на кассе'} /></span>
               <span className="block text-[11px] text-zinc-500">
                 {m === 'card' ? 'Билет сразу' : p.cashDepositCents ? `Депозит ${euros(p.cashDepositCents)} за гостя` : 'Бронь без оплаты'}
               </span>
@@ -226,7 +227,7 @@ export default function BuyTickets(p: Props) {
       )}
 
       {open && (
-        <div className="sticky bottom-3 z-10">
+        <div className="az-above-nav sticky bottom-3 z-10">
           <button
             type="button"
             onClick={pay}

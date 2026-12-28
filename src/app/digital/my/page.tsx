@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -21,6 +22,7 @@ import {
   type PkProduct,
 } from '@/lib/prokonkurs'
 import { DEFAULT_GOOGLE_CATEGORY, GOOGLE_CATEGORIES, VAT_RATE, digitalPrice } from '@/lib/digitalShop'
+import Icon from '@/components/ui/Icon'
 
 type Tab = 'purchases' | 'sales' | 'products'
 
@@ -182,7 +184,7 @@ export default function MyProKonkurs() {
       const url = await uploadImage(supabase, 'portfolio', await toJpeg(file), userId)
       setForm((f) => (f ? { ...f, preview_image_url: url } : f))
     } catch (e) {
-      alert('Не удалось загрузить обложку: ' + (e as Error).message)
+      toast('Не удалось загрузить обложку: ' + (e as Error).message, true)
     }
     setUploading(false)
   }
@@ -197,7 +199,7 @@ export default function MyProKonkurs() {
         setForm((f) => (f ? { ...f, gallery_urls: [...f.gallery_urls, url].slice(0, 10) } : f))
       }
     } catch (e) {
-      alert('Не удалось загрузить скриншот: ' + (e as Error).message)
+      toast('Не удалось загрузить скриншот: ' + (e as Error).message, true)
     }
     setUploading(false)
   }
@@ -205,21 +207,21 @@ export default function MyProKonkurs() {
   const save = async () => {
     if (!form || !userId) return
     const price = Number(form.price.replace(',', '.'))
-    if (form.title.trim().length < 3) return alert('Введите название (минимум 3 символа)')
-    if (!Number.isFinite(price) || price < 0) return alert('Введите цену числом')
-    if (isCourse && (!form.price.trim() || price < 0.01)) return alert('Укажите стоимость курса не менее 0,01 €')
+    if (form.title.trim().length < 3) return toast('Введите название (минимум 3 символа)', true)
+    if (!Number.isFinite(price) || price < 0) return toast('Введите цену числом', true)
+    if (isCourse && (!form.price.trim() || price < 0.01)) return toast('Укажите стоимость курса не менее 0,01 €', true)
     const url = form.material_url.trim()
     const offline = isCourse && form.format === 'Офлайн'
-    if (isCourse && offline && !form.city.trim()) return alert('Укажите город, где проходит курс')
-    if (url && !/^https?:\/\//i.test(url)) return alert('Ссылка должна начинаться с https://')
+    if (isCourse && offline && !form.city.trim()) return toast('Укажите город, где проходит курс', true)
+    if (url && !/^https?:\/\//i.test(url)) return toast('Ссылка должна начинаться с https://', true)
     if (!url && !offline)
-      return alert(
+      return toast(
         isCourse
           ? 'Для онлайн-курса нужна ссылка доступа (Google Диск, YouTube, группа в Telegram и т.п.)'
-          : 'Ссылка на Google Диск обязательна и должна начинаться с https://'
+          : 'Ссылка на Google Диск обязательна и должна начинаться с https://', true
       )
-    if (!isCourse && price < 0.5) return alert('Цена должна быть не меньше 0,50 €')
-    if (!isCourse && !form.preview_image_url) return alert('Загрузите обложку: без картинки Google не покажет товар')
+    if (!isCourse && price < 0.5) return toast('Цена должна быть не меньше 0,50 €', true)
+    if (!isCourse && !form.preview_image_url) return toast('Загрузите обложку: без картинки Google не покажет товар', true)
     setSaving(true)
     const { data: savedId, error } = await supabase.rpc('pk_save_product', {
       // Тип и город передаём только для курсов, чтобы конкурсы сохранялись как раньше
@@ -247,19 +249,19 @@ export default function MyProKonkurs() {
         .eq('id', savedId as string)
       if (extraError) {
         setSaving(false)
-        return alert('Товар сохранён, но поля для Google не записались: ' + pkError(extraError) + '. Выполните supabase/digital-merchant.sql.')
+        return toast('Товар сохранён, но поля для Google не записались: ' + pkError(extraError) + '. Выполните supabase/digital-merchant.sql.', true)
       }
     }
     setSaving(false)
-    if (error) return alert(pkError(error))
+    if (error) return toast(pkError(error), true)
     setForm(null)
     await load(userId)
   }
 
   const toggleActive = async (p: PkProduct) => {
-    if (!p.is_active && p.kind === 'course' && Number(p.price) < 0.01) return alert('Сначала укажите стоимость курса больше нуля')
+    if (!p.is_active && p.kind === 'course' && Number(p.price) < 0.01) return toast('Сначала укажите стоимость курса больше нуля', true)
     const { error } = await supabase.from('pk_products').update({ is_active: !p.is_active }).eq('id', p.id)
-    if (error) return alert(pkError(error))
+    if (error) return toast(pkError(error), true)
     if (userId) await load(userId)
   }
 
@@ -465,7 +467,7 @@ export default function MyProKonkurs() {
                               className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-800 text-[10px] text-zinc-300"
                               aria-label="Убрать скриншот"
                             >
-                              ✕
+                              <Icon name="x" className="az-ii" />
                             </button>
                           </div>
                         ))}

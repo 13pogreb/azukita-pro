@@ -8,6 +8,7 @@ import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
 import { uploadImage } from '@/lib/uploadImage'
 import { EVENT_CATEGORIES, EVENT_CITIES, MODERATION_LABELS, eventPath, formatEventWhen, localDate, localTime, type ModerationStatus } from '@/lib/events'
 import { DEFAULT_REFUND_POLICY, TICKET_STATUS_TEXT, euros, invoiceLabel, type OrderItem, type TicketEventFields, type TicketType } from '@/lib/tickets'
+import Icon from '@/components/ui/Icon'
 
 type AdminTicketEvent = TicketEventFields & {
   id: string
@@ -194,7 +195,7 @@ export default function AdminTicketsPage() {
         <Link href="/admin" className="text-xs text-zinc-500">← Админ-панель</Link>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-2xl font-light text-amber-300">🎟 Билеты AZUKITA</h1>
+            <h1 className="text-2xl font-light text-amber-300"><Icon name="ticket" className="az-ii" /> Билеты AZUKITA</h1>
             <p className="text-xs text-zinc-500 mt-1">Свои мероприятия: продажа через Stripe, QR-билеты, фактуры, сканер на входе.</p>
           </div>
           <button type="button" onClick={() => setOpenId('new')} className={`${btn} bg-amber-500 border-amber-500 text-zinc-950 font-bold`}>+ Новое мероприятие</button>
@@ -390,9 +391,9 @@ function Editor({ id, onClose, onSaved }: { id: string | null; onClose: () => vo
 
       {ev && ev.tickets_enabled && (
         <div className="flex gap-2 flex-wrap">
-          <Link href={`/admin/tickets/scan?event=${ev.id}`} className={`${btn} border-amber-500 text-amber-200`}>📷 Сканер входа</Link>
-          <a href={`/api/admin/tickets?event=${ev.id}&csv=orders`} className={`${btn} border-zinc-700 text-zinc-300`}>⬇ Гости CSV</a>
-          <a href={`/api/admin/tickets?event=${ev.id}&csv=invoices`} className={`${btn} border-zinc-700 text-zinc-300`}>⬇ Фактуры для gestor</a>
+          <Link href={`/admin/tickets/scan?event=${ev.id}`} className={`${btn} border-amber-500 text-amber-200`}><Icon name="photo" className="az-ii" /> Сканер входа</Link>
+          <a href={`/api/admin/tickets?event=${ev.id}&csv=orders`} className={`${btn} border-zinc-700 text-zinc-300`}><Icon name="down" className="az-ii" /> Гости CSV</a>
+          <a href={`/api/admin/tickets?event=${ev.id}&csv=invoices`} className={`${btn} border-zinc-700 text-zinc-300`}><Icon name="down" className="az-ii" /> Фактуры для gestor</a>
           {ev.min_guests && ev.tickets_status === 'on_sale' && (
             <button
               type="button"

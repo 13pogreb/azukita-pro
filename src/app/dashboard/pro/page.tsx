@@ -9,6 +9,7 @@ import { daysLeft, formatDate, isPro, whatsappLink } from '@/lib/membership'
 import { Benefit, Card, CardTitle, ClubPage, Loading, MissingSql, StatsPanel, useRequireUser } from '@/components/club/ui'
 import MemberCard from '@/components/club/MemberCard'
 import RealLife from '@/components/club/RealLife'
+import Icon from '@/components/ui/Icon'
 
 interface Collab {
   id: string
@@ -96,20 +97,20 @@ function MemberView() {
       <div className="grid md:grid-cols-2 gap-4">
         <Link href="/dashboard/pro/projects" className="group">
           <Card className="h-full group-hover:border-amber-500/50 transition">
-            <CardTitle>🔒 Закрытые проекты</CardTitle>
+            <CardTitle><Icon name="lock" className="az-ii" /> Закрытые проекты</CardTitle>
             <p className="text-sm text-zinc-400">Крупные заказы, которые приходят в AZUKITA. Сначала их видят только участники PRO.</p>
           </Card>
         </Link>
         <Link href="/dashboard/pro/members" className="group">
           <Card className="h-full group-hover:border-amber-500/50 transition">
-            <CardTitle>🤝 Участники клуба</CardTitle>
+            <CardTitle><Icon name="friends" className="az-ii" /> Участники клуба</CardTitle>
             <p className="text-sm text-zinc-400">Контакты коллег и предложение о сотрудничестве в один клик, чтобы собрать команду под мероприятие.</p>
           </Card>
         </Link>
       </div>
 
       <Card gold>
-        <CardTitle>✈️ Закрытый Telegram клуба</CardTitle>
+        <CardTitle><Icon name="send" className="az-ii" /> Закрытый Telegram клуба</CardTitle>
         <p className="text-sm text-zinc-300">Закрытый чат участников клуба.</p>
         {telegram ? (
           <a

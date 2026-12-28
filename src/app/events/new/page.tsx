@@ -3,6 +3,8 @@
 // «Добавить мероприятие»: организатор предлагает событие в афишу. Оно уходит на модерацию
 // и появляется на сайте только после одобрения администратором.
 import Link from 'next/link'
+import Icon from '@/components/ui/Icon'
+import { toast } from '@/components/ui/Toaster'
 import { useCallback, useEffect, useState } from 'react'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
 import { uploadImage } from '@/lib/uploadImage'
@@ -21,7 +23,7 @@ import {
 
 const input =
   'w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50'
-const label = 'block text-[10px] uppercase tracking-widest text-zinc-500 mb-2'
+const label = 'block text-xs text-zinc-400 mb-1.5'
 
 interface Mine {
   id: string
@@ -68,7 +70,7 @@ export default function NewEventPage() {
   const [form, setForm] = useState(EMPTY)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setErrorText] = useState('')
   const [done, setDone] = useState(false)
   const [mine, setMine] = useState<Mine[]>([])
   const set = (k: keyof typeof EMPTY, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }))
@@ -104,7 +106,11 @@ export default function NewEventPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError('')
+    setErrorText('')
+    const setError = (text: string) => {
+      setErrorText(text)
+      toast(text, true)
+    }
     const title = form.title.trim()
     if (title.length < 3) return setError('Укажите название мероприятия')
     if (!form.date) return setError('Укажите дату')
@@ -142,6 +148,7 @@ export default function NewEventPage() {
       })
       if (err) throw err
       setDone(true)
+      toast('Отправлено на проверку')
       setForm(EMPTY)
       setFile(null)
       await loadMine(user.id)
@@ -154,10 +161,9 @@ export default function NewEventPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-4 py-8 md:py-12">
-      <div className="max-w-3xl mx-auto space-y-8">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-4 pt-2 pb-8">
+      <div className="max-w-[760px] mx-auto space-y-5">
         <div className="space-y-2">
-          <Link href="/events" className="text-xs text-zinc-500 hover:text-zinc-300">← {EVENTS_TITLE} — афиша</Link>
           <h1 className="text-2xl md:text-3xl font-light text-amber-100">Добавить мероприятие</h1>
           <p className="text-sm text-zinc-400">
             Бесплатно. После проверки администратором событие появится в афише и, возможно, в Telegram-канале «{EVENTS_TITLE}».
@@ -171,7 +177,7 @@ export default function NewEventPage() {
         )}
         {error && <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</div>}
 
-        <form onSubmit={submit} className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-5 md:p-7 grid md:grid-cols-2 gap-4">
+        <form onSubmit={submit} className="az-card grid md:grid-cols-2 gap-5">
           <div className="md:col-span-2">
             <label className={label}>Название *</label>
             <input className={input} value={form.title} maxLength={200} onChange={(e) => set('title', e.target.value)} required />
@@ -181,7 +187,7 @@ export default function NewEventPage() {
             <select className={input} value={form.category} onChange={(e) => set('category', e.target.value)}>
               {EVENT_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.emoji} {c.label}
+                  {c.label}
                 </option>
               ))}
             </select>
@@ -251,11 +257,10 @@ export default function NewEventPage() {
             <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-xs text-zinc-400" />
             <p className="text-[11px] text-zinc-600 mt-1">Загружайте только свои афиши или картинки, на которые у вас есть права. Мы уменьшим её автоматически.</p>
           </div>
-          <div className="md:col-span-2">
-            <button disabled={busy} className="w-full md:w-auto px-8 py-3.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider">
+          <button disabled={busy} className="az-btn is-pri az-stick md:col-span-2 md:justify-self-start">
+              <Icon name="send" />
               {busy ? 'Отправляем…' : 'Отправить на проверку'}
             </button>
-          </div>
         </form>
 
         {mine.length > 0 && (

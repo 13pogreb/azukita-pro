@@ -7,6 +7,7 @@ import { getSupabase } from '@/lib/useCurrentUser'
 import { formatMemberNo, isPro } from '@/lib/membership'
 import { parseCategories } from '@/lib/categories'
 import { Card, ClubOnly, ClubPage, Loading, MissingSql, useRequireUser } from '@/components/club/ui'
+import Icon from '@/components/ui/Icon'
 
 interface Member {
   id: string
@@ -113,7 +114,7 @@ export default function ClubMembersPage() {
                           <span className="font-mono text-xs text-amber-300 shrink-0">{formatMemberNo(m.pro_number)}</span>
                         </div>
                         <div className="text-[10px] uppercase tracking-widest text-amber-400/80 mt-0.5">{m.category || 'Специалист'}</div>
-                        {m.location && <div className="text-xs text-zinc-500 mt-0.5">📍 {m.location}</div>}
+                        {m.location && <div className="text-xs text-zinc-500 mt-0.5"><Icon name="pin" className="az-ii" /> {m.location}</div>}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs">
@@ -185,7 +186,7 @@ function CollabModal({ target, onClose }: { target: Member; onClose: () => void 
             <div className="text-lg text-zinc-100 mt-1">{target.full_name}</div>
           </div>
           <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-lg px-2" aria-label="Закрыть">
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
         {sent ? (

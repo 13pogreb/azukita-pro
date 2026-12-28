@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
+import Icon from '@/components/ui/Icon'
 
 type Row = {
   specialist_id: string
@@ -75,7 +76,7 @@ export default function AdminReferralsPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-zinc-800 pb-5">
           <div>
-            <h1 className="text-2xl font-light tracking-wide text-amber-100">🤝 Реферальные ссылки</h1>
+            <h1 className="text-2xl font-light tracking-wide text-amber-100"><Icon name="friends" className="az-ii" /> Реферальные ссылки</h1>
             <p className="text-xs text-zinc-400 uppercase tracking-widest mt-1">Кто сколько людей привёл на сайт</p>
           </div>
           <Link href="/admin" className="text-xs text-zinc-500 hover:text-amber-300 uppercase tracking-widest">

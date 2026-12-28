@@ -6,7 +6,8 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
-import OptimizedPhoto from '@/components/OptimizedPhoto'
+import Icon from '@/components/ui/Icon'
+import SpecialistTile from '@/components/catalog/SpecialistTile'
 import { ALL_CATEGORY_SEO, CATEGORY_GROUPS, categoryBySlug, parseCategories } from '@/lib/categories'
 import { geographyLabel } from '@/lib/geography'
 import { getPublicCategorySpecialists } from '@/lib/server/publicData'
@@ -130,7 +131,7 @@ async function CategoryContent({ params }: Props) {
         <span className="text-zinc-300">{cat.plural}</span>
       </nav>
 
-      <header className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/70 to-zinc-950 p-6 md:p-12 space-y-5">
+      <header className="az-card space-y-5">
         <div className="text-[10px] uppercase tracking-[0.35em] text-amber-300/80">
           AZUKITA PRO · Вся Испания
         </div>
@@ -145,7 +146,7 @@ async function CategoryContent({ params }: Props) {
             href={`/tenders?category=${encodeURIComponent(cat.value)}`}
             className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-wider transition"
           >
-            ⚡ Запустить тендер
+            <Icon name="bolt" /> Запустить тендер
           </Link>
           <Link
             href={`/?category=${encodeURIComponent(cat.value)}#catalog`}
@@ -157,7 +158,7 @@ async function CategoryContent({ params }: Props) {
             href="/planner"
             className="px-6 py-3 rounded-full border border-zinc-700 hover:border-zinc-500 text-zinc-300 text-xs uppercase tracking-wider transition"
           >
-            🎉 Планер праздника
+            <Icon name="cal" /> Планер праздника
           </Link>
         </div>
       </header>
@@ -196,114 +197,18 @@ async function CategoryContent({ params }: Props) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {specialists.map((spec) => {
-              const st = flags[spec.id] || { isPro: false, isTop: false }
-              const geo = geographyLabel(spec)
-              const cb = cashback[spec.id]
-
-              return (
-                <div
-                  key={spec.id}
-                  className={`bg-zinc-900/60 border rounded-3xl p-6 backdrop-blur-sm transition duration-300 flex flex-col justify-between space-y-6 relative overflow-hidden ${
-                    st.isTop
-                      ? 'border-amber-500/80 shadow-xl shadow-amber-500/10 bg-gradient-to-b from-amber-500/5 via-zinc-900/60 to-zinc-900/60'
-                      : 'border-zinc-800/80 hover:border-zinc-700'
-                  }`}
-                >
-                  {st.isTop && (
-                    <div
-                      className={`absolute top-0 right-0 font-bold text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-lg z-10 ${
-                        st.isPro
-                          ? 'bg-gradient-to-l from-amber-300 via-yellow-200 to-amber-400 text-zinc-950'
-                          : 'bg-gradient-to-l from-amber-500 to-amber-400 text-zinc-950'
-                      }`}
-                    >
-                      {st.isPro ? '👑 AZUKITA PRO' : '⭐ ТОП ПРОФИЛЬ'}
-                    </div>
-                  )}
-
-                  <div className={`space-y-4 ${st.isTop ? 'pt-4' : ''}`}>
-                    <div className="flex items-start gap-4">
-                      {spec.avatar_url ? (
-                        <OptimizedPhoto
-                          width={128}
-                          height={128}
-                          sizes="64px"
-                          src={spec.avatar_url}
-                          loading="lazy"
-                          decoding="async"
-                          alt={spec.full_name || cat.label}
-                          className={`w-16 h-16 rounded-full object-cover shadow-md shrink-0 ${
-                            st.isTop ? 'border-2 border-amber-400' : 'border border-zinc-700'
-                          }`}
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-500 border border-zinc-700 shrink-0">
-                          Нет фото
-                        </div>
-                      )}
-
-                      <div className="flex flex-col items-start min-w-0 flex-1">
-                        <span className="inline-block text-[9px] uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20 mb-1.5">
-                          {parseCategories(spec.category).join(', ') || cat.label}
-                        </span>
-
-                        <h3 className="text-lg font-medium text-zinc-100 leading-tight break-words w-full">
-                          {spec.full_name}
-                        </h3>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {st.isPro && (
-                            <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full whitespace-nowrap bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-zinc-950 border border-amber-200 shadow-md shadow-amber-500/30">
-                              👑 AZUKITA PRO
-                            </span>
-                          )}
-                          {st.isTop && (
-                            <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full whitespace-nowrap bg-amber-500/15 text-amber-300 border border-amber-500/40">
-                              ⭐ Топ
-                            </span>
-                          )}
-                          <span className="px-2.5 py-0.5 text-[10px] rounded-full whitespace-nowrap bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                            ✓ Проверен
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {geo && <p className="text-[11px] text-zinc-500">📍 {geo}</p>}
-
-                    <p className="text-xs text-zinc-400 line-clamp-3 font-light leading-relaxed">
-                      {spec.description || 'Описание программы и услуг пока не добавлено.'}
-                    </p>
-                  </div>
-
-                  <div className="border-t border-zinc-800/80 pt-4 flex items-center justify-between gap-2">
-                    <div className="flex flex-col items-start gap-1.5 min-w-0">
-                      <span className="text-sm font-bold text-emerald-400 font-mono truncate max-w-full">
-                        {spec.price || 'Цена по запросу'}
-                      </span>
-                      {cb != null && (
-                        <span className="bg-amber-500/15 text-amber-300 text-[10px] px-2.5 py-0.5 rounded-full border border-amber-500/40 inline-flex items-center gap-1 whitespace-nowrap shadow-sm font-medium">
-                          💰 {cb}% кэшбэк
-                        </span>
-                      )}
-                    </div>
-
-                    <Link
-                      href={`/specialist/${spec.id}`}
-                      className={`px-5 py-2.5 text-xs uppercase tracking-widest rounded-full transition font-medium shadow-md shrink-0 whitespace-nowrap ${
-                        st.isTop
-                          ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold'
-                          : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'
-                      }`}
-                    >
-                      Подробнее →
-                    </Link>
-                  </div>
-                </div>
-              )
-            })}
+          <div className="az-tiles">
+            {specialists.map((spec) => (
+              <SpecialistTile
+                key={spec.id}
+                spec={spec}
+                category={parseCategories(spec.category).join(', ') || cat.label}
+                isTop={Boolean(flags[spec.id]?.isTop)}
+                isPro={Boolean(flags[spec.id]?.isPro)}
+                cashback={cashback[spec.id]}
+                location={geographyLabel(spec)}
+              />
+            ))}
           </div>
         )}
       </section>

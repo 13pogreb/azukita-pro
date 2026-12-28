@@ -3,6 +3,7 @@
 // «Продвижение»: специалисты (и рестораны) находят блогеров, таргетологов, SMM и агентства
 // и заказывают пакет. Заказ — обычная заявка: дальше чат, «Выполнена», отзыв.
 // Клиенты и гости этот раздел не видят.
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
@@ -20,6 +21,7 @@ import {
   type MarketerPackage,
   type MarketerProfile,
 } from '@/lib/marketers'
+import Icon from '@/components/ui/Icon'
 
 const FOLLOWER_STEPS = [
   { value: 0, label: 'Любое' },
@@ -101,7 +103,7 @@ export default function PromotionPage() {
     e.preventDefault()
     if (!order || !user) return
     if (!orderForm.name.trim() || !orderForm.phone.trim() || !orderForm.date) {
-      alert('Заполните имя, телефон и желаемую дату')
+      toast('Заполните имя, телефон и желаемую дату', true)
       return
     }
     setSending(true)
@@ -122,7 +124,7 @@ export default function PromotionPage() {
     ])
     setSending(false)
     if (insertError) {
-      alert('Не получилось отправить заявку: ' + insertError.message)
+      toast('Не получилось отправить заявку: ' + insertError.message, true)
       return
     }
     fetch('/api/telegram/notify-request', {
@@ -312,10 +314,10 @@ function MarketerCard({ m, packages, onOrder }: { m: MarketerProfile; packages: 
             <span className="px-2.5 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-500/20">
               {info.icon} {info.label}
             </span>
-            {m.city && <span className="text-zinc-400">📍 {m.city}</span>}
+            {m.city && <span className="text-zinc-400"><Icon name="pin" className="az-ii" /> {m.city}</span>}
             {isBloggerKind(m.kind) && m.followers ? (
               <span className="text-zinc-300">
-                👥 <b className="font-medium">{formatFollowers(m.followers)}</b> подписчиков
+                <Icon name="friends" className="az-ii" /> <b className="font-medium">{formatFollowers(m.followers)}</b> подписчиков
               </span>
             ) : null}
           </div>

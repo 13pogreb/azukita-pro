@@ -1,9 +1,11 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useState } from 'react'
 import { findContactFlags, MODERATION_FIELD_LABELS } from '@/lib/moderation'
+import Icon from '@/components/ui/Icon'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
 
@@ -167,7 +169,7 @@ export default function ModerationQueue({
     const { error: rpcError } = await supabase.rpc('admin_moderate_profile', { p_id: id, p_approve: approve, p_note: note })
     setBusyId(null)
     if (rpcError) {
-      alert('Ошибка: ' + rpcError.message)
+      toast('Ошибка: ' + rpcError.message, true)
       return
     }
     onProfileModerated?.(id, approve || hadChanges ? 'approved' : 'rejected')
@@ -184,7 +186,7 @@ export default function ModerationQueue({
     const { error: rpcError } = await supabase.rpc('admin_moderate_service', { p_id: id, p_approve: approve, p_note: note })
     setBusyId(null)
     if (rpcError) {
-      alert('Ошибка: ' + rpcError.message)
+      toast('Ошибка: ' + rpcError.message, true)
       return
     }
     await load()
@@ -200,7 +202,7 @@ export default function ModerationQueue({
         onClick={onApprove}
         className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-xl transition disabled:opacity-50"
       >
-        ✓ Одобрить
+        <Icon name="check" className="az-ii" /> Одобрить
       </button>
       <button
         type="button"
@@ -208,7 +210,7 @@ export default function ModerationQueue({
         onClick={onReject}
         className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs uppercase tracking-wider rounded-xl transition disabled:opacity-50"
       >
-        ✕ Отклонить
+        <Icon name="x" className="az-ii" /> Отклонить
       </button>
     </div>
   )

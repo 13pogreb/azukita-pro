@@ -110,7 +110,7 @@ export default function InstallApp() {
     <div
       role="dialog"
       aria-label="Установить приложение AZUKITA"
-      className="fixed inset-x-3 bottom-3 z-50 md:hidden rounded-2xl border border-amber-500/30 bg-zinc-900/95 backdrop-blur p-4 shadow-2xl"
+      className="az-above-nav fixed inset-x-3 bottom-3 z-50 md:hidden rounded-2xl border border-amber-500/30 bg-zinc-900/95 backdrop-blur p-4 shadow-2xl"
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="flex items-start gap-3">

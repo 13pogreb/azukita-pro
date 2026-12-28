@@ -1,11 +1,13 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DIGITAL_CONSENT_TEXT, DIGITAL_DELIVERY_FULL, DIGITAL_PRICE_NOTE, VAT_RATE, digitalPrice } from '@/lib/digitalShop'
 import { formatPrice, notifyPk, orderHref, pkError, sectionBase, type PkKind, type PkProduct } from '@/lib/prokonkurs'
+import { IconText } from '@/components/ui/Icon'
 
 export default function PkProductClient({
   kind,
@@ -37,7 +39,7 @@ export default function PkProductClient({
 
   // Цифровые товары оплачиваются картой через Stripe Checkout, без регистрации
   const buyDigital = async () => {
-    if (!consent) return alert('Отметьте согласие на мгновенный доступ к цифровому товару')
+    if (!consent) return toast('Отметьте согласие на мгновенный доступ к цифровому товару', true)
     setBuying(true)
     try {
       const res = await fetch('/api/stripe/digital-checkout', {
@@ -50,9 +52,9 @@ export default function PkProductClient({
         window.location.href = data.url
         return
       }
-      alert(data.error || 'Не удалось открыть оплату. Попробуйте ещё раз.')
+      toast(data.error || 'Не удалось открыть оплату. Попробуйте ещё раз.', true)
     } catch {
-      alert('Нет связи. Попробуйте ещё раз.')
+      toast('Нет связи. Попробуйте ещё раз.', true)
     }
     setBuying(false)
   }
@@ -78,7 +80,7 @@ export default function PkProductClient({
   }, [supabase, id, initialProduct])
 
   const buy = async () => {
-    if (product?.kind === 'course' && Number(product.price) < 0.01) return alert('Автор ещё не указал стоимость курса')
+    if (product?.kind === 'course' && Number(product.price) < 0.01) return toast('Автор ещё не указал стоимость курса', true)
     if (!userId) {
       router.push('/auth')
       return
@@ -86,7 +88,7 @@ export default function PkProductClient({
     setBuying(true)
     const { data, error } = await supabase.rpc('pk_create_order', { p_product_id: id })
     if (error || !data) {
-      alert(pkError(error))
+      toast(pkError(error), true)
       setBuying(false)
       return
     }
@@ -133,7 +135,7 @@ export default function PkProductClient({
                 {product.category}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">
-                {isCourse ? (product.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн') : product.format}
+                <IconText text={isCourse ? (product.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн') : product.format ?? ''} />
               </span>
               {product.city && (
                 <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">

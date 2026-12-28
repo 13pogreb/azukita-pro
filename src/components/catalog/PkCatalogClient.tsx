@@ -15,6 +15,7 @@ import {
   type PkProduct,
 } from '@/lib/prokonkurs'
 import { digitalPrice } from '@/lib/digitalShop'
+import { IconText } from '@/components/ui/Icon'
 
 export default function PkCatalogClient({
   kind,
@@ -90,7 +91,7 @@ export default function PkCatalogClient({
         <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
           <div className="text-center md:text-left">
             <h1 className="text-4xl font-light tracking-wide text-amber-100">
-              {isCourse ? `🎓 ${COURSES_LABEL}` : `🎲 ${DIGITAL_LABEL}`}
+              <IconText text={isCourse ? `🎓 ${COURSES_LABEL}` : `🎲 ${DIGITAL_LABEL}`} />
             </h1>
             <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
               {isCourse ? COURSES_SUBTITLE : DIGITAL_SUBTITLE}
@@ -194,7 +195,7 @@ export default function PkCatalogClient({
                     <img src={p.preview_image_url} alt={p.title} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-4xl">
-                      {isCourse ? '🎓' : '🎲'}
+                      <IconText text={isCourse ? '🎓' : '🎲'} />
                     </div>
                   )}
                 </Link>
@@ -209,7 +210,7 @@ export default function PkCatalogClient({
                               : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
                           }`}
                         >
-                          {p.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн'}
+                          <IconText text={p.format === 'Онлайн' ? '💻 Онлайн' : '📍 Офлайн'} />
                         </span>
                         {p.city && (
                           <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-950 px-3 py-1 rounded-full border border-zinc-800">

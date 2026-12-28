@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -14,6 +15,7 @@ import {
   type Tender,
   type TenderBid,
 } from '@/lib/tenders'
+import Icon from '@/components/ui/Icon'
 
 interface Row {
   tender: Tender
@@ -105,7 +107,7 @@ export default function AdminTenders() {
     if (!window.confirm('Отменить этот тендер? Специалисты больше не смогут откликаться.')) return
     const { error } = await supabase.rpc('quick_tender_cancel', { p_tender_id: id })
     if (error) {
-      window.alert(tenderError(error))
+      toast(tenderError(error), true)
       return
     }
     load()
@@ -118,9 +120,9 @@ export default function AdminTenders() {
     const { error } = await supabase.rpc('admin_delete_tender', { p_id: r.tender.id })
     if (error) {
       const notInstalled = /admin_delete_tender/.test(error.message)
-      window.alert(
+      toast(
         'Не получилось удалить тендер: ' +
-          (notInstalled ? 'в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql.' : tenderError(error))
+          (notInstalled ? 'в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql.' : tenderError(error)), true
       )
       return
     }
@@ -139,7 +141,7 @@ export default function AdminTenders() {
     <section className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 md:p-8 backdrop-blur-sm space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium">⚡ Быстрые тендеры</h2>
+          <h2 className="text-sm uppercase tracking-[0.2em] text-amber-400 font-medium"><Icon name="bolt" className="az-ii" /> Быстрые тендеры</h2>
           <p className="text-xs text-zinc-500 mt-1">
             Выбранные тендеры автоматически попадают в CRM заявок с комиссией {TENDER_COMMISSION_PERCENT}% — там же
             отмечайте оплату комиссии.

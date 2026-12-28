@@ -1,10 +1,11 @@
 'use client'
 
-// Полоска под шапкой: «← Назад» и хлебные крошки «Главная › Кабинет › CRM».
+// Кнопка «Назад» под шапкой.
 // На главной и на странице входа не показывается.
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import Icon from '@/components/ui/Icon'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { getCrumbs } from './links'
 
@@ -34,39 +35,21 @@ export default function PageNav() {
     else if (parent?.href) router.push(parent.href)
   }
 
+  if (!showBack && !cabinetExternal) return null
+
   return (
-    <div className="max-w-7xl mx-auto w-full px-4 md:px-8 pt-4 md:pt-5 flex items-center gap-3 min-w-0">
-      {cabinetExternal && <Link href="/dashboard" className="shrink-0 rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-amber-200 hover:border-amber-500/60">← В кабинет</Link>}
+    <div className="az-back-row max-w-7xl mx-auto w-full px-4 md:px-8 pt-4 md:pt-5 flex items-center gap-3 min-w-0">
+      {cabinetExternal && <Link href="/dashboard" className="az-back"><Icon name="back" /> В кабинет</Link>}
       {showBack && (
         <button
           type="button"
           onClick={goBack}
-          className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full border border-zinc-800 bg-zinc-900/60 hover:border-amber-500/60 text-xs uppercase tracking-wider text-zinc-200 transition"
+          className="az-back"
         >
-          ← Назад
+          <Icon name="back" />
+          Назад
         </button>
       )}
-      <nav aria-label="Вы здесь" className="min-w-0">
-        <ol className="flex items-center gap-1.5 text-xs text-zinc-500 overflow-x-auto whitespace-nowrap no-scrollbar">
-          {crumbs.map((c, i) => {
-            const last = i === crumbs.length - 1
-            return (
-              <li key={i} className="flex items-center gap-1.5">
-                {i > 0 && <span className="text-zinc-700">›</span>}
-                {last || !c.href ? (
-                  <span className={last ? 'text-amber-200' : ''} aria-current={last ? 'page' : undefined}>
-                    {c.label}
-                  </span>
-                ) : (
-                  <Link href={c.href} className="hover:text-amber-300 transition py-1">
-                    {c.label}
-                  </Link>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      </nav>
     </div>
   )
 }

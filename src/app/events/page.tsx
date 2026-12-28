@@ -22,6 +22,7 @@ import {
   provinceRu,
   type EventFilters,
 } from '@/lib/events'
+import Icon from '@/components/ui/Icon'
 
 // «Давай сходим?» — публичная афиша. Открыта без регистрации.
 // Страница только читает одобренные события из базы (по 12, с фильтрами на сервере);
@@ -157,7 +158,7 @@ export default function EventsPage(props: Props) {
               rel="noopener noreferrer"
               className="px-5 py-3 rounded-full bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs uppercase tracking-wider"
             >
-              ✈️ Подписаться в Telegram
+              <Icon name="send" className="az-ii" /> Подписаться в Telegram
             </a>
             <Link
               href="/events/new"

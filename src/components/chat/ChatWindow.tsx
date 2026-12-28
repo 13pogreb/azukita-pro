@@ -3,11 +3,13 @@
 // Окно переписки по заявке: аватарки собеседников, смайлики, даты между сообщениями.
 // Новые сообщения прокручивают чат вниз, только если человек и так внизу:
 // если он листает старую переписку, чат стоит на месте и показывает кнопку «↓ Новые сообщения».
+import { toast } from '@/components/ui/Toaster'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getSupabase } from '@/lib/useCurrentUser'
 import { statusLabel } from '@/lib/requestStatus'
 import ChatOffers from './ChatOffers'
 import type { Contacts } from '@/lib/geography'
+import Icon from '@/components/ui/Icon'
 
 export interface ChatMessage {
   id: string
@@ -285,7 +287,7 @@ export default function ChatWindow({
       .single()
 
     if (error) {
-      alert('Ошибка отправки сообщения: ' + error.message)
+      toast('Ошибка отправки сообщения: ' + error.message, true)
       setMessages((prev) => prev.filter((m) => m.id !== temp.id))
       setText(body)
       return
@@ -364,7 +366,7 @@ export default function ChatWindow({
             aria-label="Закрыть чат"
             className="hidden md:flex shrink-0 w-10 h-10 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 text-lg"
           >
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
 

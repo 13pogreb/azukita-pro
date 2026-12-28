@@ -2,11 +2,13 @@
 
 // Сканер билетов на входе: камера телефона администратора + ручной ввод кода.
 // Зелёный — вход отмечен, красный — билет уже использован, чужой или не оплачен.
+import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import jsQR from 'jsqr'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import Icon from '@/components/ui/Icon'
 
 interface Result {
   ok: boolean
@@ -59,7 +61,7 @@ function Scanner() {
       setResult({ ...result, cash_due: 0 })
       navigator.vibrate?.(120)
     } catch {
-      alert('Не удалось отметить оплату. Проверьте интернет и нажмите ещё раз.')
+      toast('Не удалось отметить оплату. Проверьте интернет и нажмите ещё раз.', true)
     } finally {
       setPaying(false)
     }
@@ -155,7 +157,7 @@ function Scanner() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             {camera === 'error' && <p className="text-sm text-red-300">Нет доступа к камере. Разрешите камеру для сайта в настройках браузера или вводите код вручную.</p>}
             <button type="button" onClick={() => setCamera('on')} className="px-6 py-4 rounded-full bg-amber-500 text-zinc-950 font-bold text-sm uppercase tracking-wider">
-              📷 Включить камеру
+              <Icon name="photo" className="az-ii" /> Включить камеру
             </button>
           </div>
         )}

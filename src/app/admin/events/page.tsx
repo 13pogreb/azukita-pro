@@ -23,6 +23,7 @@ import {
   type ModerationStatus,
   type SourceKind,
 } from '@/lib/events'
+import Icon from '@/components/ui/Icon'
 
 type Tab = 'moderation' | 'approved' | 'hidden' | 'sources' | 'settings' | 'stats'
 
@@ -343,7 +344,7 @@ export default function AdminEventsPage() {
               </label>
               {tab !== 'approved' && (
                 <button disabled={!sel.length || !!busy} onClick={() => run('bulk', { action: 'approve', ids: sel }, (r) => `Одобрено: ${r.approved}${r.queued ? `, в очереди Telegram: ${r.queued}` : ''}`)} className={`${btn} bg-emerald-500 text-zinc-950 font-bold`}>
-                  ✓ Одобрить выбранные
+                  <Icon name="check" className="az-ii" /> Одобрить выбранные
                 </button>
               )}
               {tab === 'moderation' && (
@@ -354,7 +355,7 @@ export default function AdminEventsPage() {
               {tab === 'approved' && (
                 <>
                   <button disabled={!sel.length || !!busy} onClick={() => run('bulk', { action: 'publish', ids: sel }, (r) => `В очереди Telegram: ${r.queued}`)} className={`${btn} bg-sky-500 text-zinc-950 font-bold`}>
-                    ✈️ В Telegram
+                    <Icon name="send" className="az-ii" /> В Telegram
                   </button>
                   <button disabled={!sel.length || !!busy} onClick={() => run('bulk', { action: 'hide', ids: sel }, () => 'Скрыто')} className={`${btn} border border-zinc-700 text-zinc-300`}>
                     Скрыть
@@ -396,7 +397,7 @@ export default function AdminEventsPage() {
                       </div>
                     </div>}
                     <div className="text-xs text-zinc-400">
-                      📅 {formatEventWhen(e)} · 📍 {[cityRu(e.city), e.venue_name].filter(Boolean).join(', ') || 'город не указан'} · 🎟 {formatEventPrice(e)}
+                      <Icon name="cal" className="az-ii" /> {formatEventWhen(e)} · <Icon name="pin" className="az-ii" /> {[cityRu(e.city), e.venue_name].filter(Boolean).join(', ') || 'город не указан'} · <Icon name="ticket" className="az-ii" /> {formatEventPrice(e)}
                     </div>
                     <div className="text-[11px] text-zinc-500">
                       {e.origin === 'import' ? `Импорт: ${e.source_name || 'источник'}` : e.origin === 'organizer' ? 'От организатора' : 'Добавлено вручную'}
@@ -414,10 +415,10 @@ export default function AdminEventsPage() {
                     {e.summary_ru && <p className="text-xs text-zinc-400 line-clamp-2">{e.summary_ru}</p>}
                   </div>
                   <div className="flex flex-wrap md:flex-col gap-1.5">
-                    <button onClick={() => setEditing(e)} className={`${btn} border border-zinc-700 text-zinc-200`}>✏️ Изменить</button>
+                    <button onClick={() => setEditing(e)} className={`${btn} border border-zinc-700 text-zinc-200`}><Icon name="pen" className="az-ii" /> Изменить</button>
                     {e.moderation_status !== 'approved' && (
                       <button disabled={!!busy} onClick={() => run(e.id, { action: 'approve', ids: [e.id] }, (r) => `Опубликовано${r.queued ? ', пост в очереди Telegram' : ''}`)} className={`${btn} bg-emerald-500 text-zinc-950 font-bold`}>
-                        ✓ Одобрить
+                        <Icon name="check" className="az-ii" /> Одобрить
                       </button>
                     )}
                     {e.moderation_status === 'approved' && (

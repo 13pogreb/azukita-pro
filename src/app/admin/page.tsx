@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
@@ -10,6 +11,7 @@ import ModerationQueue from '@/components/ModerationQueue'
 import AdminTenders from '@/components/AdminTenders'
 import AdminProfileEditor from '@/components/AdminProfileEditor'
 import { fetchMemberships, isPro as isProMember, isTop as isTopMember, type MembershipMap } from '@/lib/membership'
+import Icon from '@/components/ui/Icon'
 
 interface AdminProfile {
   id: string
@@ -120,7 +122,7 @@ export default function AdminPage() {
       const ADMIN_EMAIL = '13.pogrebnyak@gmail.com'
 
       if (!user || user.email !== ADMIN_EMAIL) {
-        alert('Доступ запрещен. Только для администратора!')
+        toast('Доступ запрещен. Только для администратора!', true)
         window.location.href = '/'
         return
       }
@@ -203,7 +205,7 @@ export default function AdminPage() {
       .select('id, request_id, sender_id, body, created_at')
       .eq('request_id', req.id)
       .order('created_at', { ascending: true })
-    if (error) alert('Не удалось загрузить переписку: ' + error.message)
+    if (error) toast('Не удалось загрузить переписку: ' + error.message, true)
     const list = (data || []) as AdminMessage[]
     setChatMessages(list)
     setMessageCounts((prev) => ({ ...prev, [req.id]: list.length }))
@@ -236,7 +238,7 @@ export default function AdminPage() {
       setSettingsMessage('Настройки успешно сохранены!')
       setTimeout(() => setSettingsMessage(''), 4000)
     } catch (error: unknown) {
-      alert('Ошибка при сохранении настроек: ' + getErrorMessage(error))
+      toast('Ошибка при сохранении настроек: ' + getErrorMessage(error), true)
     } finally {
       setSavingSettings(false)
     }
@@ -251,12 +253,12 @@ export default function AdminPage() {
     setPromoMessage('')
 
     if (!newPromo.title.trim()) {
-      alert('Укажите название акции.')
+      toast('Укажите название акции.', true)
       return
     }
 
     if (!promoFile && !newPromo.image_url.trim()) {
-      alert('Выберите картинку с компьютера или укажите ссылку на картинку.')
+      toast('Выберите картинку с компьютера или укажите ссылку на картинку.', true)
       return
     }
 
@@ -299,7 +301,7 @@ export default function AdminPage() {
       setPromoMessage('Акция добавлена на главную!')
       setTimeout(() => setPromoMessage(''), 4000)
     } catch (error: unknown) {
-      alert('Ошибка при добавлении акции: ' + getErrorMessage(error))
+      toast('Ошибка при добавлении акции: ' + getErrorMessage(error), true)
     } finally {
       setCreatingPromo(false)
     }
@@ -314,7 +316,7 @@ export default function AdminPage() {
       .eq('id', promo.id)
 
     if (error) {
-      alert('Ошибка при обновлении статуса акции: ' + error.message)
+      toast('Ошибка при обновлении статуса акции: ' + error.message, true)
       return
     }
 
@@ -327,7 +329,7 @@ export default function AdminPage() {
 
     const { error } = await supabase.from('promos').delete().eq('id', id)
     if (error) {
-      alert('Ошибка при удалении акции: ' + error.message)
+      toast('Ошибка при удалении акции: ' + error.message, true)
       return
     }
 
@@ -347,7 +349,7 @@ export default function AdminPage() {
     const changes = { role: 'specialist', moderation_status: 'draft', is_verified: false, is_active: true }
     const { error } = await supabase.from('profiles').update(changes).eq('id', id)
     if (error) {
-      alert('Не получилось: ' + error.message)
+      toast('Не получилось: ' + error.message, true)
       return
     }
     setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...changes } : p)))
@@ -363,13 +365,13 @@ export default function AdminPage() {
       const hint = /admin_delete_user/.test(error.message)
         ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-delete-user.sql)'
         : ''
-      alert('Ошибка при удалении: ' + getErrorMessage(error) + hint)
+      toast('Ошибка при удалении: ' + getErrorMessage(error) + hint, true)
       return
     }
 
     setProfiles((prev) => prev.filter((p) => p.id !== id))
     setRequests((prev) => prev.filter((r) => r.specialist_id !== id))
-    alert('Аккаунт и все связанные данные удалены')
+    toast('Аккаунт и все связанные данные удалены')
   }
 
   // Удаление одной заявки вместе с перепиской и отзывом по ней (функция admin_delete_request в базе)
@@ -381,7 +383,7 @@ export default function AdminPage() {
       const hint = /admin_delete_request/.test(error.message)
         ? ' (похоже, в базе ещё не выполнен SQL-скрипт admin-edit-delete.sql)'
         : ''
-      alert('Не получилось удалить заявку: ' + getErrorMessage(error) + hint)
+      toast('Не получилось удалить заявку: ' + getErrorMessage(error) + hint, true)
       return
     }
     setRequests((prev) => prev.filter((r) => r.id !== req.id))
@@ -407,23 +409,23 @@ export default function AdminPage() {
           </div>
           <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4">
             <Link href="/admin/pay" className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
-              💳 AZUKITA PAY
+              <Icon name="coin" className="az-ii" /> AZUKITA PAY
             </Link>
             <Link href="/admin/tickets" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
-              👑 Билеты AZUKITA
+              <Icon name="crown" className="az-ii" /> Билеты AZUKITA
             </Link>
             <Link href="/admin/events" className="px-5 py-2.5 bg-zinc-900 border border-sky-500/40 hover:border-sky-500 rounded-full text-xs uppercase tracking-wider text-sky-200 transition">
-              🎟 Афиша / Импорт
+              <Icon name="ticket" className="az-ii" /> Афиша / Импорт
             </Link>
             <Link href="/admin/crm" className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
               CRM заявок
             </Link>
             <Link href="/admin/club" className="px-5 py-2.5 bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition">
-              👑 Топ и PRO
+              <Icon name="crown" className="az-ii" /> Топ и PRO
             </Link>
             <Link href="/admin/restaurants" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 rounded-full text-xs uppercase text-amber-200">🍽 Пригласить ресторан</Link>
             <Link href="/admin/referrals" className="px-5 py-2.5 bg-zinc-900 border border-emerald-500/40 hover:border-emerald-500 rounded-full text-xs uppercase tracking-wider text-emerald-200 transition">
-              🤝 Ссылки
+              <Icon name="friends" className="az-ii" /> Ссылки
             </Link>
             <Link href="/tenders" className="px-5 py-2.5 bg-zinc-900 border border-amber-500/40 hover:border-amber-500 rounded-full text-xs uppercase tracking-wider text-amber-200 transition">
               Тендеры
@@ -683,9 +685,9 @@ export default function AdminPage() {
                           <div className="font-medium text-amber-100 break-words">
                             {p.full_name || 'Без имени'}
                             {isProMember(memberships[p.id]) ? (
-                              <span className="text-xs" title="AZUKITA PRO">👑</span>
+                              <span className="text-xs" title="AZUKITA PRO"><Icon name="crown" className="az-ii" /></span>
                             ) : isTop ? (
-                              <span className="text-amber-400 text-xs" title="Топ специалист">⭐</span>
+                              <span className="text-amber-400 text-xs" title="Топ специалист"><Icon name="task" className="az-ii" /></span>
                             ) : null}
                           </div>
                           <div className="text-xs text-zinc-500">{p.price || 'Цена не указана'}</div>
@@ -833,7 +835,7 @@ export default function AdminPage() {
                             onClick={() => loadChat(req)}
                             className="px-4 py-2.5 md:px-3 md:py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs rounded-xl transition whitespace-nowrap"
                           >
-                            💬 Чат ({messageCounts[req.id] || 0})
+                            <Icon name="chat" className="az-ii" /> Чат ({messageCounts[req.id] || 0})
                           </button>
                         </td>
                         <td data-actions="" className="py-4 text-right">
@@ -910,7 +912,7 @@ export default function AdminPage() {
                     aria-label="Закрыть"
                     className="w-11 h-11 flex items-center justify-center rounded-full text-zinc-500 hover:text-zinc-300 text-lg"
                   >
-                    ✕
+                    <Icon name="x" className="az-ii" />
                   </button>
                 </div>
               </div>

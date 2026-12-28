@@ -10,6 +10,7 @@ import { fulfilBySessionId, loadTicketEvent, telegramTicketLink } from '@/lib/se
 import { eventPath, eventPlace, formatEventWhen } from '@/lib/events'
 import { SITE_URL } from '@/lib/site'
 import { TICKET_STATUS_TEXT, euros, priceText, googleCalendarUrl, invoiceLabel, DEFAULT_REFUND_POLICY } from '@/lib/tickets'
+import Icon from '@/components/ui/Icon'
 
 export const metadata: Metadata = { title: 'Ваш билет — AZUKITA Tickets', robots: { index: false, follow: false } }
 
@@ -53,8 +54,8 @@ async function Order({ params, searchParams }: Props) {
 
       <div className="space-y-1">
         <h1 className="text-2xl font-light text-amber-100">{e.title}</h1>
-        <p className="text-sm text-zinc-300">📅 {formatEventWhen(e)}</p>
-        {place && <p className="text-sm text-zinc-300">📍 {place}</p>}
+        <p className="text-sm text-zinc-300"><Icon name="cal" className="az-ii" /> {formatEventWhen(e)}</p>
+        {place && <p className="text-sm text-zinc-300"><Icon name="pin" className="az-ii" /> {place}</p>}
         <p className="text-sm text-zinc-400">Заказ: {o.quantity} бил. · {priceText(o.amount_cents)}{o.buyer_name ? ` · ${o.buyer_name}` : ''}</p>
       </div>
 
@@ -83,8 +84,8 @@ async function Order({ params, searchParams }: Props) {
 
       {valid && (
         <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-          {tg && <a href={tg} target="_blank" rel="noopener noreferrer" className={`${btn} border-sky-500/50 text-sky-300 hover:border-sky-400`}>✈️ Получить билет в Telegram</a>}
-          <a href={cal} target="_blank" rel="noopener noreferrer" className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>📅 В календарь</a>
+          {tg && <a href={tg} target="_blank" rel="noopener noreferrer" className={`${btn} border-sky-500/50 text-sky-300 hover:border-sky-400`}><Icon name="send" className="az-ii" /> Получить билет в Telegram</a>}
+          <a href={cal} target="_blank" rel="noopener noreferrer" className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}><Icon name="cal" className="az-ii" /> В календарь</a>
           {(invoice || o.cash_invoice_number) && <Link href={`/tickets/order/${token}/factura`} className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>🧾 Фактура {invoice || invoiceLabel(o.cash_invoice_series, o.cash_invoice_year, o.cash_invoice_number)}</Link>}
           <Link href={eventPath(e.slug)} className={`${btn} border-zinc-700 text-zinc-300 hover:border-amber-500`}>О мероприятии</Link>
         </div>

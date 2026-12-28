@@ -17,6 +17,7 @@ import {
 import type { PlannerCtx } from './types'
 import { Bar, Check, Ring, btnAmber, btnGhost, cardCls, sectionTitle } from './ui'
 import { spentByItem } from './BudgetTab'
+import Icon from '@/components/ui/Icon'
 
 export default function Overview({ ctx }: { ctx: PlannerCtx }) {
   const { project, tasks, items, expenses, team, requests, goTab, openSettings } = ctx
@@ -249,7 +250,7 @@ export default function Overview({ ctx }: { ctx: PlannerCtx }) {
                 const r = requests.find((x) => x.id === m.request_id)
                 return (
                   <span key={m.id} className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100">
-                    ✓ {m.label}
+                    <Icon name="check" className="az-ii" /> {m.label}
                     {r?.specialist_name ? `: ${r.specialist_name}` : m.contact_name ? `: ${m.contact_name}` : ''}
                   </span>
                 )
@@ -311,7 +312,7 @@ export default function Overview({ ctx }: { ctx: PlannerCtx }) {
 
 function UpcomingList({ ctx, list }: { ctx: PlannerCtx; list: PlannerTask[] }) {
   const today = isoToday()
-  if (!list.length) return <p className="text-sm text-zinc-500">Все задачи выполнены 🎉</p>
+  if (!list.length) return <p className="text-sm text-zinc-500">Все задачи выполнены <Icon name="spark" className="az-ii" /></p>
   return (
     <ul className="divide-y divide-zinc-800/80">
       {list.map((t) => {

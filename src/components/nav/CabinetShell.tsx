@@ -7,7 +7,8 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { cabinetLinks, isCabinetLinkActive, type CabinetLink } from './links'
+import Icon from '@/components/ui/Icon'
+import { PLANNER_LINK, mainLinks, cabinetLinks, isCabinetLinkActive, type CabinetLink } from './links'
 
 // Рамка кабинета: меню слева (телефон — сверху) и содержимое страницы справа.
 export default function CabinetShell({ children }: { children: React.ReactNode }) {
@@ -45,7 +46,7 @@ function CabinetNav() {
   const current = links.find(groupActive)
   const primary = [
     ...links.filter(l => ['/dashboard', '/dashboard?tab=requests', '/dashboard?tab=clients', '/tenders?view=feed', '/dashboard?tab=profile'].includes(l.href)),
-    { href: '/dashboard?tab=packages', label: 'Пакеты услуг', short: 'Пакеты', tab: 'packages', icon: '📦' },
+    { href: '/dashboard?tab=packages', label: 'Пакеты услуг', short: 'Пакеты', tab: 'packages', icon: 'box' },
     ...links.filter(l => ['/dashboard/top', '/dashboard/pro'].includes(l.href)),
   ]
   const secondary = links.filter(l => !primary.some(p => p.href === l.href))
@@ -63,8 +64,8 @@ function CabinetNav() {
   return (
     <>
       {/* Слева: компьютер */}
-      <aside className="hidden lg:block w-60 shrink-0 pl-8 pt-8">
-        <nav aria-label="Кабинет" className="sticky top-24 space-y-1">
+      <aside data-cabinet className="hidden lg:block w-60 shrink-0 pt-7">
+        <nav aria-label="Кабинет" className="sticky top-[86px] max-h-[calc(100dvh-100px)] overflow-y-auto no-scrollbar space-y-1">
           <div className="px-4 pb-3 text-[10px] uppercase tracking-[0.2em] text-zinc-500">Мой кабинет</div>
           {links.map((l) => {
             const active = groupActive(l)
@@ -77,11 +78,11 @@ function CabinetNav() {
                   aria-current={selfActive(l) ? 'page' : undefined}
                   className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition ${
                     active
-                      ? 'bg-amber-500 text-zinc-950 font-medium'
+                      ? 'az-on'
                       : 'text-zinc-300 hover:bg-zinc-900 hover:text-amber-100'
                   }`}
                 >
-                  <span className="w-5 text-center">{l.icon}</span>
+                  <Icon name={l.icon || 'task'} />
                   {l.label}
                 </Link>
                 {active && l.children && l.children.length > 1 && (
@@ -106,13 +107,23 @@ function CabinetNav() {
               </div>
             )
           })}
+          {/* На компьютере в кабинете нет общего меню слева, поэтому разделы сайта здесь */}
+          <div className="px-4 pt-6 pb-2 text-xs text-zinc-500">Разделы сайта</div>
+          {[...mainLinks(user), PLANNER_LINK]
+            .filter((m) => !links.some((l) => l.href === m.href))
+            .map((m) => (
+              <Link key={m.href} href={m.href} className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-zinc-300 hover:bg-zinc-900 transition">
+                <Icon name={m.icon || 'task'} />
+                {m.label}
+              </Link>
+            ))}
         </nav>
       </aside>
 
       {/* Сверху: телефон. Разделов больше, чем помещается: полоска прокручивается вбок */}
       <nav
         aria-label="Кабинет"
-        className="lg:hidden sticky top-14 md:top-16 z-30 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800"
+        className="lg:hidden sticky top-[calc(58px+env(safe-area-inset-top))] z-30 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-zinc-800"
       >
         {user?.role === 'specialist' ? (
           <div className="px-3 py-2 space-y-2">
@@ -150,7 +161,7 @@ function CabinetNav() {
                     : 'bg-zinc-900 border border-zinc-800 text-zinc-300'
                 } ${l.divider ? 'ml-3' : ''}`}
               >
-                <span>{l.icon}</span>
+                <Icon name={l.icon || 'task'} className="w-5 h-5" />
                 {l.short}
               </Link>
             )

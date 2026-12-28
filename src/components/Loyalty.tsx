@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Icon from '@/components/ui/Icon'
 import {
   LOYALTY_PERCENTS,
   LOYALTY_SPEND_STATUSES,
@@ -49,7 +50,7 @@ export function LoyaltySettings({
     <section className={sectionCls}>
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div className="space-y-2">
-          <h2 className={titleCls}>💎 Программа лояльности</h2>
+          <h2 className={titleCls}><Icon name="coin" className="az-ii" /> Программа лояльности</h2>
           <p className="text-sm text-zinc-400 max-w-xl">
             Клиенты получают баллы за каждый выполненный заказ у вас и тратят их только у вас.
             1 балл = 1 € скидки. Скидку оплачиваете вы, комиссия сайта считается от суммы после скидки.
@@ -151,7 +152,7 @@ export function MyPoints({
   return (
     <section className={sectionCls}>
       <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-        <h2 className={titleCls}>💎 Мои баллы</h2>
+        <h2 className={titleCls}><Icon name="coin" className="az-ii" /> Мои баллы</h2>
         <span className="text-xs px-3 py-1 bg-amber-500/10 text-amber-300 rounded-full border border-amber-500/20 whitespace-nowrap">
           Всего: {formatPoints(total)} €
         </span>
@@ -159,7 +160,7 @@ export function MyPoints({
 
       {balances.length === 0 ? (
         <p className="text-sm text-zinc-400">
-          Баллы начисляются за выполненные заказы у специалистов со значком «💎 Баллы». 1 балл = 1 € скидки
+          Баллы начисляются за выполненные заказы у специалистов со значком «<Icon name="coin" className="az-ii" /> Баллы». 1 балл = 1 € скидки
           на следующий заказ у того же специалиста.
         </p>
       ) : (
@@ -237,7 +238,7 @@ export function RequestPoints({
     <div className="border-t border-zinc-800/80 pt-3 space-y-2">
       {discount > 0 && (
         <div className="text-xs text-amber-200">
-          💎 {iAmSpecialist ? 'Клиент списал' : 'Списано'} {pointsText(discount)}: скидка −{formatPoints(discount)} €
+          <Icon name="coin" className="az-ii" /> {iAmSpecialist ? 'Клиент списал' : 'Списано'} {pointsText(discount)}: скидка −{formatPoints(discount)} €
           {toPay != null && (
             <span className="text-zinc-400"> · к оплате {formatPoints(toPay)} €</span>
           )}
@@ -293,9 +294,10 @@ export function LoyaltyBadge({ percent }: { percent: number }) {
   return (
     <span
       title={`Программа лояльности: ${percent}% от каждого заказа возвращается баллами. 1 балл = 1 € скидки у этого специалиста.`}
-      className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30"
+      className="az-tag"
     >
-      💰 {percent}% кэшбэк
+      <Icon name="coin" />
+      {percent}% кэшбэк
     </span>
   )
 }
@@ -309,9 +311,10 @@ export function CashbackBadge({ percent }: { percent: number }) {
   return (
     <span
       title={`Кэшбэк ${percent}%: вернётся баллами на следующий заказ у этого специалиста. 1 балл = 1 €.`}
-      className="bg-amber-500/15 text-amber-300 text-[10px] px-2.5 py-0.5 rounded-full border border-amber-500/40 inline-flex items-center gap-1 whitespace-nowrap shadow-sm font-medium"
+      className="az-tag"
     >
-      💰 {percent}% кэшбэк
+      <Icon name="coin" />
+      {percent}% кэшбэк
     </span>
   )
 }
@@ -320,20 +323,21 @@ export function CashbackBadge({ percent }: { percent: number }) {
 export function CashbackBanner({ maxPercent, onShowCashback }: { maxPercent: number; onShowCashback?: () => void }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-zinc-900/70 to-zinc-900/40 px-6 py-6 md:px-10">
-      <div className="flex flex-col md:flex-row items-center justify-between gap-5">
-        <div className="text-center md:text-left">
-          <div className="text-lg md:text-xl font-light text-amber-100">
-            💰 Кэшбэк до {maxPercent}% у специалистов AZUKITA
+    <section className="az-card">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="az-round"><Icon name="coin" /></span>
+          <div className="min-w-0">
+            <h2 className="text-lg text-amber-100">Кэшбэк до {maxPercent}% у специалистов AZUKITA</h2>
+            <p className="text-xs text-zinc-400 mt-0.5">Заказывайте снова и платите меньше.</p>
           </div>
-          <p className="text-sm text-zinc-400 mt-1">Заказывайте снова и платите меньше.</p>
         </div>
-        <div className="flex flex-wrap justify-center gap-2 shrink-0">
+        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
+            className="az-btn"
           >
             {open ? 'Скрыть' : 'Как это работает'}
           </button>
@@ -341,7 +345,7 @@ export function CashbackBanner({ maxPercent, onShowCashback }: { maxPercent: num
             <button
               type="button"
               onClick={onShowCashback}
-              className="px-6 py-3 bg-zinc-950/80 border border-amber-500/40 hover:border-amber-400 text-amber-100 rounded-full text-xs uppercase tracking-wider transition"
+              className="az-btn"
             >
               Кто даёт кэшбэк
             </button>
@@ -351,7 +355,7 @@ export function CashbackBanner({ maxPercent, onShowCashback }: { maxPercent: num
       {open && (
         <ol className="grid gap-3 md:grid-cols-3 mt-5 text-sm">
           {[
-            ['1', 'Выберите специалиста со значком «💰 кэшбэк»', 'Процент указан в карточке: от 1 до 20%.'],
+            ['1', 'Выберите специалиста со значком «кэшбэк»', 'Процент указан в карточке: от 1 до 20%.'],
             ['2', 'Закажите и проведите праздник', 'Когда специалист отметит заказ выполненным, кэшбэк придёт баллами. 1 балл = 1 €.'],
             ['3', 'Платите меньше в следующий раз', 'Потратьте баллы на новый заказ у того же специалиста. Баланс — в кабинете и в Telegram.'],
           ].map(([n, title, text]) => (
@@ -376,12 +380,12 @@ export function CashbackBlock({ percent, price }: { percent: number; price: stri
   const example = parseAmount(price) || 500
   const back = (example * percent) / 100
   return (
-    <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-zinc-950 to-zinc-950 p-4 md:p-5 space-y-3">
+    <div className="az-card space-y-4">
       <div className="flex items-start gap-3">
-        <span className="text-2xl leading-none">💰</span>
+        <span className="az-round"><Icon name="coin" /></span>
         <div>
-          <div className="text-amber-200 font-medium">Кэшбэк {percent}% у этого специалиста</div>
-          <div className="text-sm text-zinc-300 mt-0.5">
+          <h2 className="text-lg text-amber-100">Кэшбэк {percent}% у этого специалиста</h2>
+          <div className="text-xs text-zinc-400 mt-0.5">
             С каждого заказа на любую сумму {percent}% вернётся вам баллами на следующий заказ.
           </div>
           <div className="text-xs text-zinc-400 mt-1">
@@ -392,7 +396,7 @@ export function CashbackBlock({ percent, price }: { percent: number; price: stri
       </div>
       <div className="flex flex-wrap gap-2">
         {['Любая сумма заказа', '1 балл = 1 €', 'Начисляется после заказа', 'Видно в Telegram'].map((t) => (
-          <span key={t} className="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+          <span key={t} className="az-tag">
             {t}
           </span>
         ))}

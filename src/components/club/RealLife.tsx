@@ -1,3 +1,4 @@
+import { IconText } from '@/components/ui/Icon'
 // «Клуб в реальной жизни»: крупные карточки 2×2 с цветным свечением и большой иконкой.
 // Используется на публичной странице /pro и в кабинете (PRO-клуб).
 
@@ -60,12 +61,12 @@ export default function RealLife({
             {/* Свечение и большая иконка на фоне */}
             <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${GLOWS[i % GLOWS.length]} to-transparent opacity-70 group-hover:opacity-100 transition`} />
             <div className="pointer-events-none absolute -right-4 -bottom-6 text-[120px] leading-none opacity-[0.12] group-hover:opacity-20 group-hover:scale-110 transition duration-500 select-none">
-              {it.icon}
+              <IconText text={it.icon} />
             </div>
 
             <div className="relative flex items-start justify-between gap-3">
               <div className="w-14 h-14 rounded-2xl bg-zinc-950/80 border border-amber-400/40 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/10">
-                {it.icon}
+                <IconText text={it.icon} />
               </div>
             </div>
 

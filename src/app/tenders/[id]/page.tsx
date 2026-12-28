@@ -22,6 +22,7 @@ import {
 } from '@/lib/tenders'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { isTop } from '@/lib/membership'
+import Icon from '@/components/ui/Icon'
 
 interface Me {
   id: string
@@ -262,7 +263,7 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-8">
       {justCreated && open && (
         <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-5 text-sm text-emerald-200">
-          ✅ Тендер опубликован! Специалисты категории «{categoryLabel(tender.category)}» получили уведомление. Предложения
+          <Icon name="check" className="az-ii" /> Тендер опубликован! Специалисты категории «{categoryLabel(tender.category)}» получили уведомление. Предложения
           появятся ниже — мы также напишем вам в Telegram, если он подключён в кабинете.
         </div>
       )}
@@ -273,10 +274,10 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
           <span className="text-amber-200 tracking-wide">
             {tender.pro_only && (
               <span className="mr-2 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider bg-gradient-to-r from-amber-300 to-amber-400 text-zinc-950 font-bold">
-                🔒 Закрытый проект · только PRO
+                <Icon name="lock" className="az-ii" /> Закрытый проект · только PRO
               </span>
             )}
-            ⚡ {categoryLabel(tender.category)}
+            <Icon name="bolt" className="az-ii" /> {categoryLabel(tender.category)}
           </span>
           <span className={`inline-block px-3 py-1 rounded-full border text-[10px] uppercase tracking-widest ${TENDER_STATUS_STYLES[status]}`}>
             {TENDER_STATUS_LABELS[status]}
@@ -301,7 +302,7 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
 
       {showEarly && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">
-          ⭐ Ранний доступ Топ: вы видите этот тендер раньше остальных специалистов. Им он откроется примерно через {earlyLeft} ч.
+          <Icon name="task" className="az-ii" /> Ранний доступ Топ: вы видите этот тендер раньше остальных специалистов. Им он откроется примерно через {earlyLeft} ч.
         </div>
       )}
 
@@ -510,7 +511,7 @@ function TenderContent({ params }: { params: Promise<{ id: string }> }) {
               <p className="text-xs text-zinc-500">
                 Комиссия платформы — {TENDER_COMMISSION_PERCENT}% от суммы, если клиент выберет ваше предложение.
               </p>
-              {bidSaved && <div className="text-sm text-emerald-300">✅ Отклик сохранён. Клиент получит уведомление.</div>}
+              {bidSaved && <div className="text-sm text-emerald-300"><Icon name="check" className="az-ii" /> Отклик сохранён. Клиент получит уведомление.</div>}
               <button
                 type="submit"
                 disabled={busy}

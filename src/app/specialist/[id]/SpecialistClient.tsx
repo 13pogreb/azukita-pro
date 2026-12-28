@@ -1,9 +1,11 @@
 'use client'
 
+import { toast } from '@/components/ui/Toaster'
 import { PROFILE_PUBLIC_COLUMNS } from '@/lib/profileColumns'
 import { createBrowserClient } from '@/lib/supabaseBrowser'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Icon from '@/components/ui/Icon'
 import OptimizedPhoto from '@/components/OptimizedPhoto'
 import { geographyLabel, type Geography } from '@/lib/geography'
 import { LoyaltyBadge, CashbackBlock } from '@/components/Loyalty'
@@ -243,6 +245,7 @@ export default function SpecialistClient({
       }).catch(() => {})
 
       setSuccess(true)
+      toast('Заявка отправлена')
       setClientName('')
       setClientPhone('')
       setBudget('')
@@ -254,7 +257,7 @@ export default function SpecialistClient({
         err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
           ? err.message
           : 'Неизвестная ошибка'
-      alert('Ошибка отправки заявки: ' + msg)
+      toast('Ошибка отправки заявки: ' + msg, true)
     } finally {
       setSubmitting(false)
     }
@@ -292,8 +295,8 @@ export default function SpecialistClient({
     : []
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 p-6 md:p-16">
-      <div className="max-w-4xl mx-auto space-y-10">
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 px-6 pt-2 pb-10">
+      <div className="max-w-[760px] mx-auto space-y-5">
         {/* Приглашение по личной ссылке: гость видит, зачем регистрироваться; сам специалист — как это выглядит */}
         {authChecked && invited && (!currentUserId || currentUserId === id) && (
           <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-zinc-900/80 to-zinc-900/60 p-5 md:p-8 space-y-4">
@@ -303,7 +306,7 @@ export default function SpecialistClient({
               </p>
             )}
             <h2 className="text-xl md:text-2xl font-light text-emerald-50">
-              👋 {specialist.full_name || 'Специалист'} приглашает вас на AZUKITA PRO
+              {specialist.full_name || 'Специалист'} приглашает вас на AZUKITA PRO
             </h2>
             <ol className="text-sm text-zinc-300 space-y-1.5 list-decimal list-inside">
               <li>Зарегистрируйтесь, это займёт минуту.</li>
@@ -327,67 +330,54 @@ export default function SpecialistClient({
           </div>
         )}
 
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 md:p-12 backdrop-blur-sm shadow-2xl space-y-8">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-            {specialist.avatar_url ? (
-              <OptimizedPhoto width={320} height={320} sizes="160px" loading="eager"
-                src={specialist.avatar_url}
-                decoding="async"
-                alt={specialist.full_name || 'Специалист'}
-                className="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-2 border-amber-500/50 shadow-2xl shrink-0"
-              />
-            ) : (
-              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-zinc-800 flex items-center justify-center text-xs text-zinc-500 border border-zinc-700 shrink-0">
-                Нет фото
-              </div>
-            )}
-
-            <div className="space-y-3 text-center md:text-left flex-1 min-w-0">
-              <div className="flex flex-wrap justify-center md:justify-start items-center gap-2">
-                <span className="inline-block text-[10px] uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-500/20 font-medium">
-                  {specialist.category || 'Специалист'}
-                </span>
-                {averageRating && (
-                  <span className="inline-block text-[10px] uppercase tracking-wider text-amber-300 bg-zinc-950 px-3 py-1.5 rounded-full border border-zinc-800 font-mono">
-                    ★ {averageRating} ({reviews.length})
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-3xl md:text-4xl font-light tracking-wide text-zinc-100 break-words">
-                {specialist.full_name || 'Имя не указано'}
-              </h1>
-              {geographyLabel(specialist) && <p className="text-sm text-zinc-400">{geographyLabel(specialist)}</p>}
-
-              <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
-                <StatusBadges
-                  membership={membership}
-                  verified={!specialist.moderation_status || specialist.moderation_status === 'approved'}
-                  size="md"
-                  linkPro
-                />
-                {loyaltyPercent != null && <LoyaltyBadge percent={loyaltyPercent} />}
-              </div>
-
-              <p className="text-emerald-400 font-bold text-lg pt-1 font-mono">
-                {specialist.price || 'Цена по запросу'}
-              </p>
-            </div>
-          </div>
-
-          {loyaltyPercent != null && <CashbackBlock percent={loyaltyPercent} price={specialist.price} />}
-
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">О программе и услугах</h2>
-            <p className="text-zinc-300 font-light leading-relaxed whitespace-pre-wrap text-base">
-              {specialist.description || 'Специалист еще не добавил подробное описание своих услуг.'}
+        <section className="az-card flex flex-col md:flex-row items-center gap-5 text-center md:text-left">
+          {specialist.avatar_url ? (
+            <OptimizedPhoto width={224} height={224} sizes="112px" loading="eager"
+              src={specialist.avatar_url}
+              decoding="async"
+              alt={specialist.full_name || 'Специалист'}
+              className="w-28 h-28 rounded-full object-cover shrink-0"
+            />
+          ) : (
+            <span className="az-letter w-28 h-28 rounded-full text-[42px] shrink-0">
+              {(specialist.full_name || 'С').trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="space-y-2.5 flex-1 min-w-0">
+            <h1 className="text-amber-100 break-words">{specialist.full_name || 'Имя не указано'}</h1>
+            <p className="text-xs text-zinc-400">
+              {[specialist.category || 'Специалист', geographyLabel(specialist)].filter(Boolean).join(' · ')}
             </p>
+            <div className="flex flex-wrap justify-center md:justify-start gap-1.5">
+              <StatusBadges
+                membership={membership}
+                verified={!specialist.moderation_status || specialist.moderation_status === 'approved'}
+                linkPro
+              />
+              {loyaltyPercent != null && <LoyaltyBadge percent={loyaltyPercent} />}
+              {averageRating && (
+                <span className="az-tag">
+                  <Icon name="task" /> {averageRating} ({reviews.length})
+                </span>
+              )}
+            </div>
+            <p className="az-price text-xl">{specialist.price || 'Цена по запросу'}</p>
           </div>
+        </section>
+
+        {loyaltyPercent != null && <CashbackBlock percent={loyaltyPercent} price={specialist.price} />}
+
+        <section className="az-card space-y-4">
+          <h2 className="text-lg text-amber-100">О программе и услугах</h2>
+          <p className="whitespace-pre-wrap text-base">
+            {specialist.description || 'Специалист еще не добавил подробное описание своих услуг.'}
+          </p>
+        </section>
 
           {/* Пакеты и объявления специалиста */}
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+          <section className="pt-5 space-y-5">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-lg text-amber-100">
                 Пакеты и предложения
               </h2>
               <span className="text-[11px] text-zinc-500 font-mono">{services.length}</span>
@@ -398,16 +388,16 @@ export default function SpecialistClient({
                 Дополнительные пакеты услуг пока не добавлены — вы можете отправить индивидуальный запрос на нужную дату.
               </p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {services.map((srv) => (
                   <div
                     key={srv.id}
-                    className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                    className="az-card flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="text-base font-medium text-amber-100">{srv.title}</h3>
-                        <span className="text-sm font-bold text-emerald-400 font-mono whitespace-nowrap">
+                        <span className="az-price whitespace-nowrap">
                           {srv.price_label || 'По запросу'}
                         </span>
                       </div>
@@ -426,25 +416,26 @@ export default function SpecialistClient({
                     <button
                       type="button"
                       onClick={() => openOrderModal(srv.id)}
-                      className="w-full py-2.5 bg-zinc-900 hover:bg-amber-500 text-amber-400 hover:text-zinc-950 border border-amber-500/30 text-xs font-bold uppercase tracking-wider rounded-xl transition"
+                      className="az-btn w-full"
                     >
-                      Выбрать пакет →
+                      <Icon name="check" />
+                      Выбрать пакет
                     </button>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
           {/* Портфолио */}
           {portfolioList.length > 0 && (
-            <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">Фотогалерея с мероприятий</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="az-card space-y-4">
+              <h2 className="text-lg text-amber-100">Фотогалерея с мероприятий</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {portfolioList.map((img: string, idx: number) => (
                   <div
                     key={`${img}-${idx}`}
-                    className="rounded-2xl overflow-hidden border border-zinc-800 aspect-[4/5] bg-zinc-950"
+                    className="rounded-xl overflow-hidden aspect-[4/5] bg-zinc-950"
                   >
                     <OptimizedPhoto width={640} height={800} sizes="(max-width: 640px) 50vw, 320px"
                       src={img}
@@ -459,31 +450,31 @@ export default function SpecialistClient({
           )}
 
           {/* Отзывы */}
-          <div className="border-t border-zinc-800/80 pt-8 space-y-4">
-            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+          <div className="az-card space-y-4">
+            <h2 className="text-lg text-amber-100">
               Отзывы клиентов ({reviews.length})
               {verifiedCount > 0 && (
-                <span className="ml-2 normal-case tracking-normal text-emerald-400">· ✓ {verifiedCount} проверенных заказов</span>
+                <span className="ml-2 normal-case tracking-normal text-emerald-400">· <Icon name="check" className="az-ii" /> {verifiedCount} проверенных заказов</span>
               )}
             </h2>
             {reviews.length === 0 ? (
               <p className="text-xs text-zinc-500">Отзывов пока нет.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-zinc-800">
                 {reviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-1.5"
+                    className="py-4 first:pt-0 last:pb-0 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-zinc-200">
                         {rev.author_name}
                         {rev.request_id && verified.has(rev.request_id) && (
                           <span
-                            className="ml-2 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[10px] text-emerald-300 font-normal"
+                            className="az-tag is-ok ml-2"
                             title="Клиент подтвердил, что праздник состоялся"
                           >
-                            ✓ Проверенный заказ
+                            <Icon name="check" /> Проверенный заказ
                           </span>
                         )}
                       </span>
@@ -501,19 +492,14 @@ export default function SpecialistClient({
             )}
           </div>
 
-          <div className="border-t border-zinc-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-zinc-500 tracking-wider uppercase">
-              🔒 Заявки и согласование условий через платформу AZUKITA
-            </span>
-            <button
-              type="button"
-              onClick={() => openOrderModal('')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-full transition shadow-lg shadow-amber-500/20"
-            >
-              Запросить дату / Написать
-            </button>
-          </div>
-        </div>
+          <p className="flex items-center gap-2 px-0.5 text-xs text-zinc-400">
+            <Icon name="lock" />
+            Заявки и согласование условий через платформу AZUKITA
+          </p>
+          <button type="button" onClick={() => openOrderModal('')} className="az-btn is-pri az-stick">
+            <Icon name="send" />
+            Запросить дату / Написать
+          </button>
       </div>
 
       {showAuthPrompt && (
@@ -523,9 +509,10 @@ export default function SpecialistClient({
               <button
                 type="button"
                 onClick={() => setShowAuthPrompt(false)}
-                className="text-zinc-500 hover:text-zinc-300 text-sm"
+                aria-label="Закрыть"
+                className="az-btn !w-11 !p-0 !rounded-full"
               >
-                ✕
+                <Icon name="x" />
               </button>
             </div>
             <h3 className="text-lg font-light text-amber-100">Войдите, чтобы оставить заявку</h3>
@@ -555,9 +542,10 @@ export default function SpecialistClient({
                   setIsModalOpen(false)
                   setSuccess(false)
                 }}
-                className="text-zinc-500 hover:text-zinc-300 text-sm"
+                aria-label="Закрыть"
+                className="az-btn !w-11 !p-0 !rounded-full"
               >
-                ✕
+                <Icon name="x" />
               </button>
             </div>
 
@@ -684,7 +672,7 @@ export default function SpecialistClient({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-lg"
+                  className="az-btn is-pri w-full"
                 >
                   {submitting ? 'Отправка...' : 'Отправить запрос'}
                 </button>

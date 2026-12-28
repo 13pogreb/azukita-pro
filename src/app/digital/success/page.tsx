@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { deliveryForSession } from '@/lib/server/digital'
 import { BUSINESS } from '@/lib/business'
+import Icon from '@/components/ui/Icon'
 
 type Props = { searchParams: Promise<{ session_id?: string }> }
 
@@ -36,7 +37,7 @@ async function Delivery({ searchParams }: Props) {
   return (
     <main className={shell}>
       <div className={card}>
-        <div className="text-4xl">✅</div>
+        <div className="text-4xl"><Icon name="check" className="az-ii" /></div>
         <h1 className="text-2xl font-light text-amber-100">Спасибо за покупку!</h1>
         <p className="text-zinc-300">«{delivery.title}»</p>
         {delivery.materialUrl ? (

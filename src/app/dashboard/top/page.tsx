@@ -14,6 +14,7 @@ import {
   whatsappLink,
 } from '@/lib/membership'
 import { Benefit, Card, CardTitle, ClubPage, Loading, StatsPanel, useRequireUser } from '@/components/club/ui'
+import Icon from '@/components/ui/Icon'
 
 export default function TopPage() {
   const { loading, user } = useRequireUser()
@@ -42,13 +43,13 @@ export default function TopPage() {
         <CardTitle>Мой статус</CardTitle>
         {pro ? (
           <p className="text-sm text-zinc-200 leading-relaxed">
-            👑 Вы участник AZUKITA PRO, поэтому Топ у вас включён бесплатно, пока вы в клубе (до{' '}
+            <Icon name="crown" className="az-ii" /> Вы участник AZUKITA PRO, поэтому Топ у вас включён бесплатно, пока вы в клубе (до{' '}
             <b className="text-amber-200">{formatDate(m?.pro_until)}</b>).
           </p>
         ) : paid ? (
           <div className="space-y-2">
             <p className="text-sm text-zinc-200">
-              ⭐ Топ включён до <b className="text-amber-200">{formatDate(m?.top_until)}</b>
+              <Icon name="task" className="az-ii" /> Топ включён до <b className="text-amber-200">{formatDate(m?.top_until)}</b>
               <span className="text-zinc-400"> · осталось {left} дн.</span>
             </p>
             {left <= 7 && (

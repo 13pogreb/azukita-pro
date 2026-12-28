@@ -10,6 +10,7 @@ import { btnPrimary, cardCls, sectionTitle } from '@/components/planner/ui'
 import { getSupabase, useCurrentUser } from '@/lib/useCurrentUser'
 import { REF_COOKIE, REF_COOKIE_DAYS, isUuid } from '@/lib/referrals'
 import { formatRoomDate, roomError } from '@/lib/eventRooms'
+import Icon from '@/components/ui/Icon'
 
 type Invite = { title: string; event_date: string | null; city: string | null; owner_id: string; owner_name: string | null; has_client: boolean }
 
@@ -80,9 +81,9 @@ function JoinRoomContent({ params }: { params: Promise<{ token: string }> }) {
               Если что-то пойдёт не так, вся история сохранена.
             </p>
             <ul className="text-sm text-zinc-400 space-y-1.5">
-              <li>✓ Договорённости, которые подтверждают обе стороны</li>
-              <li>✓ Сколько дней осталось и что сделать дальше</li>
-              <li>✓ Бесплатно, регистрация за минуту</li>
+              <li><Icon name="check" className="az-ii" /> Договорённости, которые подтверждают обе стороны</li>
+              <li><Icon name="check" className="az-ii" /> Сколько дней осталось и что сделать дальше</li>
+              <li><Icon name="check" className="az-ii" /> Бесплатно, регистрация за минуту</li>
             </ul>
             {error && <p className="text-sm text-red-400">{error}</p>}
             {user ? (

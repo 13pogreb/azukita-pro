@@ -18,7 +18,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   if(!r)return {title:'Ресторан не найден',robots:{index:false,follow:false}}
   return {title:hideRestaurantContacts(r.name)+' — ресторан в '+r.city+' | AZUKITA PRO',description:truncate(hideRestaurantContacts(r.description||r.name+' · '+r.cuisine+' · '+r.city)),alternates:{canonical:SITE_URL+'/restaurant/'+slug},openGraph:{title:hideRestaurantContacts(r.name),description:truncate(hideRestaurantContacts(r.description)),images:r.cover_url?[r.cover_url]:[]}}
 }
-export default function Page({params}:Props){return <Suspense fallback={<main className="p-8">Загрузка ресторана…</main>}><RestaurantPage params={params}/></Suspense>}
+export default function Page({params}:Props){return <Suspense fallback={<main data-plain className="p-8">Загрузка ресторана…</main>}><RestaurantPage params={params}/></Suspense>}
 async function RestaurantPage({params}:Props){
   await connection()
   const {slug}=await params
@@ -28,7 +28,7 @@ async function RestaurantPage({params}:Props){
   const name=hideRestaurantContacts(r.name),description=hideRestaurantContacts(r.description),cuisine=hideRestaurantContacts(r.cuisine),address=hideRestaurantContacts(r.address)
   const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.lat!=null&&r.lng!=null?r.lat+','+r.lng:address+', '+r.city)
   const schema={'@context':'https://schema.org','@type':'Restaurant',name,url:SITE_URL+'/restaurant/'+slug,description,image:[r.cover_url,...r.photos].filter(Boolean),servesCuisine:cuisine,address:{'@type':'PostalAddress',streetAddress:address,addressLocality:r.city,addressRegion:r.province,addressCountry:'ES'},...(r.lat!=null?{geo:{'@type':'GeoCoordinates',latitude:r.lat,longitude:r.lng}}:{}),...(r.rating?{aggregateRating:{'@type':'AggregateRating',ratingValue:r.rating.value,reviewCount:r.rating.count}}:{})}
-  return <main className="bg-white text-zinc-900 pb-28">
+  return <main data-plain className="bg-white text-zinc-900 pb-28">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>
     <header className="relative min-h-[100svh] flex items-end bg-zinc-900 text-white overflow-hidden">
       {r.cover_url&&<img src={r.cover_url} alt={name} fetchPriority="high" className="absolute inset-0 w-full h-full object-cover"/>}

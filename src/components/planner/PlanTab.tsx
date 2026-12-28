@@ -19,6 +19,7 @@ import type { PlannerCtx } from './types'
 import { Bar, Check, btnAmber, btnGhost, cardCls, inputCls, sectionTitle } from './ui'
 
 import { HIDDEN_SPECIALIST_CATEGORIES } from '@/lib/categories'
+import Icon from '@/components/ui/Icon'
 
 const LINK_LABELS: Record<string, string> = {
   '/digital': 'Конкурсы и игры в AZUKITA Digital →',
@@ -134,7 +135,7 @@ export default function PlanTab({ ctx }: { ctx: PlannerCtx }) {
               {isOpen && (
                 <div className="px-3 md:px-6 pb-5">
                   {visible.length === 0 ? (
-                    <p className="text-sm text-zinc-500 px-2 py-3">Все задачи этапа выполнены 🎉</p>
+                    <p className="text-sm text-zinc-500 px-2 py-3">Все задачи этапа выполнены <Icon name="spark" className="az-ii" /></p>
                   ) : (
                     <ul className="divide-y divide-zinc-800/70">
                       {visible.map((t) => (
@@ -224,7 +225,7 @@ function TaskRow({ ctx, task, short }: { ctx: PlannerCtx; task: PlannerTask; sho
                   })}
                   className={btnAmber}
                 >
-                  ⚡ Быстрый тендер
+                  <Icon name="bolt" className="az-ii" /> Быстрый тендер
                 </Link>
               </>
             ) : null}

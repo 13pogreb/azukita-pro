@@ -5,6 +5,7 @@ import { PLANNER_CITIES, getOccasion } from '@/lib/planner/templates'
 import { rescheduleTasks, type PlannerProject } from '@/lib/planner/core'
 import type { PlannerCtx } from './types'
 import { btnGhost, btnPrimary, inputCls, labelCls } from './ui'
+import Icon from '@/components/ui/Icon'
 
 // Настройки праздника: имена, дата, город, гости, бюджет. При смене даты сроки задач пересчитываются.
 export default function ProjectSettings({
@@ -86,7 +87,7 @@ export default function ProjectSettings({
             {occ.emoji} О празднике
           </h2>
           <button type="button" onClick={onClose} aria-label="Закрыть" className="w-9 h-9 rounded-full text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900">
-            ✕
+            <Icon name="x" className="az-ii" />
           </button>
         </div>
 

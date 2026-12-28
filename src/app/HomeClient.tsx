@@ -9,7 +9,8 @@ import PromoScroll from '@/components/PromoScroll'
 import Footer from '@/components/Footer'
 import TurnkeySection from '@/components/TurnkeySection'
 import WeddingVideo from '@/components/WeddingVideo'
-import { COURSES_LABEL, DIGITAL_LABEL } from '@/components/nav/links'
+import Icon from '@/components/ui/Icon'
+import SpecialistTile from '@/components/catalog/SpecialistTile'
 import { ALL_CATEGORY_SEO, SPECIALIST_CATEGORIES, CATEGORY_GROUPS, POPULAR_CATEGORIES, formatPublicCategories, getAzukitaProfileId, parseCategories, stripHiddenCategories } from '@/lib/categories'
 import { CashbackBadge, CashbackBanner } from '@/components/Loyalty'
 import StatusBadges from '@/components/StatusBadges'
@@ -59,13 +60,6 @@ export default function HomeClient({
 }) {
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
   const [azukitaProfile, setAzukitaProfile] = useState<SpecialistCard | null>(initialAzukitaProfile)
-  // Кнопки разделов
-  const sectionButtons = [
-    { href: '#catalog', label: '👥 Каталог' },
-    { href: '/tenders', label: '⚡ Тендеры' },
-    { href: '/digital', label: `🎲 ${DIGITAL_LABEL}` },
-    { href: '/courses', label: `🎓 ${COURSES_LABEL}` },
-  ]
   const [loading, setLoading] = useState(!initialSpecialists)
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -240,52 +234,19 @@ export default function HomeClient({
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
-      <div className="p-6 md:p-16 space-y-12 max-w-6xl mx-auto w-full">
-        {/* Шапка сайта: название и «by МОЇ ЛЮДИ» сверху, под ними кнопки разделов */}
-        <div className="relative overflow-hidden rounded-3xl border border-zinc-800 min-h-[420px] md:min-h-[480px] px-5 py-6 md:px-12 md:py-10 flex flex-col justify-between gap-10">
+      <div className="px-6 pt-3.5 pb-12 md:pt-7 space-y-8 max-w-6xl mx-auto w-full">
+        {/* Главный экран: видео, заголовок и вход в кабинет. Разделы сайта — в меню слева и внизу */}
+        <div className="relative overflow-hidden rounded-3xl min-h-[460px] p-[22px] md:min-h-[440px] md:p-6 flex flex-col justify-between gap-6">
           <WeddingVideo />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-black/55 to-black/35" />
-          <div className="relative flex items-start justify-between gap-4">
-            <div>
-              <div className="text-[26px] sm:text-4xl md:text-5xl font-light tracking-wide text-amber-100 leading-none whitespace-nowrap">
-                AZUKITA PRO
-              </div>
-              <h1 className="text-[10px] md:text-xs text-zinc-300/80 uppercase tracking-widest mt-2 font-normal">
-                Ивент-агентство и специалисты на Коста-Бланке
-              </h1>
-            </div>
-            <span className="shrink-0 pt-1.5 md:pt-2 text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] sm:tracking-[0.3em] text-amber-200/80 text-right whitespace-nowrap">
-              by МОЇ ЛЮДИ
-            </span>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25" />
+          <span className="relative self-end text-[13px] text-[#fef3c6] whitespace-nowrap">by МОЇ ЛЮДИ</span>
+          <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <h1 className="max-w-[18em] text-[#fef3c6]">Ивент-агентство и специалисты на Коста-Бланке</h1>
+            <Link href="/dashboard" className="az-btn is-pri self-end shrink-0">
+              <Icon name="user" />
+              Личный кабинет
+            </Link>
           </div>
-          <nav aria-label="Разделы сайта" className="relative grid grid-cols-2 md:flex md:flex-wrap md:justify-center gap-2.5 md:gap-3">
-            {sectionButtons.map((b, i) => (
-              <Link
-                key={b.href}
-                href={b.href}
-                className={`${i === sectionButtons.length - 1 && sectionButtons.length % 2 ? 'col-span-2 ' : ''}flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-zinc-950/80 backdrop-blur-sm border border-amber-500/40 hover:border-amber-400 hover:bg-zinc-900 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-amber-100 font-bold transition shadow-lg`}
-              >
-                {b.label}
-              </Link>
-            ))}
-            <div className="col-span-2 grid grid-cols-2 gap-2.5 md:flex md:gap-3">
-              <Link
-                href="/planner"
-                className="planner-glow relative flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-white font-bold bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 hover:brightness-110 transition"
-              >
-                🎉 Планер праздника
-                <span className="absolute -top-2 -right-1 md:-right-2 px-2 py-0.5 rounded-full bg-emerald-400 text-zinc-950 text-[9px] font-bold tracking-wider shadow">
-                  бесплатно
-                </span>
-              </Link>
-              <Link
-                href="/dashboard"
-                className="flex items-center justify-center text-center px-3 md:px-7 py-3.5 md:py-3 bg-amber-500 hover:bg-amber-400 rounded-full text-[11px] md:text-xs uppercase tracking-wider text-zinc-950 font-bold transition shadow-lg shadow-amber-500/20"
-              >
-                Личный кабинет
-              </Link>
-            </div>
-          </nav>
         </div>
 
         {/* Кэшбэк у специалистов */}
@@ -317,7 +278,7 @@ export default function HomeClient({
           <div className="relative">
             <svg aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input type="search" aria-label="Поиск специалистов" placeholder="Имя, категория, описание..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-12 pr-12 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60"/>
-            {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 text-zinc-400">✕</button>}
+            {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 text-zinc-400"><Icon name="x" className="az-ii" /></button>}
           </div>
           <div className="space-y-3">
             <div className="text-xs text-zinc-400">Кого вы ищете?</div>
@@ -343,14 +304,13 @@ export default function HomeClient({
           <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
             <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={onlyTop} onChange={e=>setOnlyTop(e.target.checked)} className="w-4 h-4 accent-amber-500"/> Топ и PRO</label>
             {Object.keys(cashback).length > 0 && <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={onlyCashback} onChange={e=>setOnlyCashback(e.target.checked)} className="w-4 h-4 accent-amber-500"/> С кэшбэком</label>}
-            <span className="ml-auto text-amber-300">Найдено: {filteredSpecialists.length}</span>
           </div>
         </div>
 
         {/* Каталог специалистов */}
         <div className="space-y-6">
           <div className="flex items-center justify-between px-2">
-            <h2 className="text-sm uppercase tracking-[0.2em] text-zinc-400 font-medium">
+            <h2 className="text-lg text-amber-100">
               Каталог специалистов
             </h2>
             <span className="text-xs text-zinc-500 uppercase tracking-widest">
@@ -363,7 +323,8 @@ export default function HomeClient({
               Загрузка каталога специалистов...
             </div>
           ) : filteredSpecialists.length === 0 ? (
-            <div className="text-center py-20 bg-zinc-900/40 border border-zinc-800 rounded-3xl space-y-3">
+            <div className="az-card az-empty">
+              <Icon name="search" />
               <p className="text-zinc-400 text-sm uppercase tracking-wider">Ничего не найдено</p>
               <p className="text-xs text-zinc-600">
                 Попробуйте изменить параметры фильтра или очистить поиск.
@@ -384,92 +345,17 @@ export default function HomeClient({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredSpecialists.map((spec) => {
-                const membership = memberships[spec.id]
-                const isTop = isTopMember(membership)
-                const pro = isPro(membership)
-
-                return (
-                  <div
-                    key={spec.id}
-                    className={`bg-zinc-900/60 border rounded-3xl p-6 backdrop-blur-sm transition duration-300 flex flex-col justify-between space-y-6 relative overflow-hidden ${
-                      isTop
-                        ? 'border-amber-500/80 shadow-xl shadow-amber-500/10 bg-gradient-to-b from-amber-500/5 via-zinc-900/60 to-zinc-900/60'
-                        : 'border-zinc-800/80 hover:border-zinc-700'
-                    }`}
-                  >
-                    {isTop && (
-                      <div
-                        className={`absolute top-0 right-0 font-bold text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-lg z-10 ${
-                          pro
-                            ? 'bg-gradient-to-l from-amber-300 via-yellow-200 to-amber-400 text-zinc-950'
-                            : 'bg-gradient-to-l from-amber-500 to-amber-400 text-zinc-950'
-                        }`}
-                      >
-                        {pro ? '👑 AZUKITA PRO' : '⭐ ТОП ПРОФИЛЬ'}
-                      </div>
-                    )}
-
-                    <div className={`space-y-4 ${isTop ? 'pt-4' : ''}`}>
-                      <div className="flex items-start gap-4">
-                        {spec.avatar_url ? (
-                          <OptimizedPhoto width={128} height={128} sizes="64px"
-                            src={spec.avatar_url}
-                            loading="lazy" decoding="async"
-                            alt={spec.full_name || 'Специалист'}
-                            className={`w-16 h-16 rounded-full object-cover shadow-md shrink-0 ${
-                              isTop ? 'border-2 border-amber-400' : 'border border-zinc-700'
-                            }`}
-                          />
-                        ) : (
-                          <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-500 border border-zinc-700 shrink-0">
-                            Нет фото
-                          </div>
-                        )}
-
-                        <div className="flex flex-col items-start min-w-0 flex-1">
-                          <span className="inline-block text-[9px] uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20 mb-1.5">
-                            {spec.category || 'Специалист'}
-                          </span>
-
-                          <h3 className="text-lg font-medium text-zinc-100 leading-tight break-words w-full">
-                            {spec.full_name}
-                          </h3>
-
-                          <div className="mt-2">
-                            <StatusBadges membership={membership} />
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-zinc-400 line-clamp-3 font-light leading-relaxed">
-                        {spec.description || 'Описание программы и услуг пока не добавлено.'}
-                      </p>
-                    </div>
-
-                    <div className="border-t border-zinc-800/80 pt-4 flex items-center justify-between gap-2">
-                      <div className="flex flex-col items-start gap-1.5 min-w-0">
-                        <span className="text-sm font-bold text-emerald-400 font-mono truncate max-w-full">
-                          {spec.price || 'Цена по запросу'}
-                        </span>
-                        {cashback[spec.id] != null && <CashbackBadge percent={cashback[spec.id]} />}
-                      </div>
-
-                      <Link
-                        href={`/specialist/${spec.id}`}
-                        className={`px-5 py-2.5 text-xs uppercase tracking-widest rounded-full transition font-medium shadow-md shrink-0 whitespace-nowrap ${
-                          isTop
-                            ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold'
-                            : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'
-                        }`}
-                      >
-                        Подробнее →
-                      </Link>
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="az-tiles">
+              {filteredSpecialists.map((spec) => (
+                <SpecialistTile
+                  key={spec.id}
+                  spec={spec}
+                  category={spec.category || 'Специалист'}
+                  isTop={isTopMember(memberships[spec.id])}
+                  isPro={isPro(memberships[spec.id])}
+                  cashback={cashback[spec.id]}
+                />
+              ))}
             </div>
           )}
         </div>
@@ -478,7 +364,7 @@ export default function HomeClient({
           <section aria-labelledby="recommended-title" className="space-y-4">
             <div className="flex items-center justify-between px-2">
               <h2 id="recommended-title" className="text-sm uppercase tracking-[0.2em] text-amber-300 font-medium">
-                ⭐ Рекомендуем
+                <Icon name="task" className="az-ii" /> Рекомендуем
               </h2>
               <Link href="/pro" className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-amber-300 transition">
                 Что такое AZUKITA PRO →
