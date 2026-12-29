@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
 import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/events'
 import { AGENCY_PATHS, HOME_PATH, INTL_LANGS, LEGAL_PATHS, WEDDING_PATHS, categoryPaths, hreflang, profilePaths, type LangPaths } from '@/lib/intl/core'
+import { INTL_CITIES, cityPaths } from '@/lib/intl/cities'
 import { getFilledCategories, getIntlCards } from '@/lib/server/intlData'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
 import { getPublicPkProducts, getSitemapSpecialists } from '@/lib/server/publicData'
@@ -30,6 +31,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: `${SITE_URL}${HOME_PATH[lang]}`, changeFrequency: 'daily' as const, priority: 0.95, alternates: languages(HOME_PATH) },
       { url: `${SITE_URL}${AGENCY_PATHS[lang]}`, changeFrequency: 'monthly' as const, priority: 0.9, alternates: languages(AGENCY_PATHS) },
       { url: `${SITE_URL}${WEDDING_PATHS[lang]}`, changeFrequency: 'monthly' as const, priority: 0.9 },
+      // Города: у них только испанская и английская версии
+      ...INTL_CITIES.map((c) => {
+        const p = cityPaths(c.slug)
+        return {
+          url: `${SITE_URL}${p[lang]}`,
+          changeFrequency: 'monthly' as const,
+          priority: 0.85,
+          alternates: { languages: { es: `${SITE_URL}${p.es}`, en: `${SITE_URL}${p.en}`, 'x-default': `${SITE_URL}${p.en}` } },
+        }
+      }),
       ...filled.flatMap((value) => {
         const paths = categoryPaths(value)
         return paths ? [{ url: `${SITE_URL}${paths[lang]}`, changeFrequency: 'weekly' as const, priority: 0.8, alternates: languages(paths) }] : []

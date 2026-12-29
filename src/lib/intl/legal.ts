@@ -156,24 +156,25 @@ export const LEGAL: Record<IntlLang, Record<LegalKey, LegalText>> = {
       title: 'Política de privacidad',
       label: 'Privacidad',
       description: 'Qué datos recoge AZUKITA PRO, para qué y cómo puedes gestionarlos.',
-      updated: '10/12/2026',
+      updated: '29/12/2026',
       sections: [
         { title: 'Responsable de los datos', text: [`${seller}. Email: ${mail}.`] },
         {
           title: 'Qué datos recibimos',
           text: [
             '- Al registrarte: nombre, email, teléfono y los datos del perfil que introduces tú.',
+            '- Al enviar una solicitud para tu evento: nombre, teléfono, WhatsApp o email, tipo de evento, fecha y ciudad, si las indicas, y el profesional por el que preguntas. No hace falta registrarse. Si has iniciado sesión, la solicitud se vincula a tu cuenta.',
             '- Al comprar: el email y el país del pagador, que nos facilita Stripe. Los datos de la tarjeta los trata únicamente Stripe; nosotros no los vemos.',
             '- Estadísticas de visitas (Google Analytics) mediante cookies, solo si has pulsado «Aceptar» en el aviso de cookies. Si cambias de opinión, borra los datos del sitio web en tu navegador y el aviso volverá a aparecer.',
           ],
         },
         {
           title: 'Para qué',
-          text: ['Para tramitar el pedido y darte el enlace de descarga, llevar la contabilidad de ventas e impuestos, responder a tus preguntas y mejorar el sitio web. Los datos de las compras se conservan durante el tiempo que exige la legislación fiscal española.'],
+          text: ['Para responder a tu solicitud y preparar una propuesta, tramitar el pedido y darte el enlace de descarga, llevar la contabilidad de ventas e impuestos, responder a tus preguntas y mejorar el sitio web. Los datos de las compras se conservan durante el tiempo que exige la legislación fiscal española.'],
         },
         {
           title: 'A quién los comunicamos',
-          text: ['Stripe (pagos), Supabase (almacenamiento de los datos del sitio web, UE), Vercel (alojamiento) y Google (estadísticas). No vendemos tus datos.'],
+          text: ['Stripe (pagos), Supabase (almacenamiento de los datos del sitio web, UE), Vercel (alojamiento), Google (estadísticas) y Telegram (aviso que recibimos cuando llega una solicitud). No vendemos tus datos.'],
         },
         {
           title: 'Tus derechos',
@@ -305,24 +306,25 @@ export const LEGAL: Record<IntlLang, Record<LegalKey, LegalText>> = {
       title: 'Privacy policy',
       label: 'Privacy',
       description: 'What data AZUKITA PRO collects, why, and how you can manage it.',
-      updated: '10 December 2026',
+      updated: '29 December 2026',
       sections: [
         { title: 'Who is responsible for your data', text: [`${seller}. Email: ${mail}.`] },
         {
           title: 'What data we receive',
           text: [
             '- When you sign up: your name, email, phone number and the profile details you enter yourself.',
+            '- When you send an event enquiry: your name, phone number, WhatsApp or email, the type of event, the date and city if you give them, and the professional you are asking about. You do not need to sign up. If you are signed in, the enquiry is linked to your account.',
             '- When you buy: the payer’s email and country, provided by Stripe. Card details are processed only by Stripe; we do not see them.',
             '- Visitor statistics (Google Analytics) through cookies, only if you pressed “Accept” in the cookie notice. If you change your mind, clear the site data in your browser and the notice will appear again.',
           ],
         },
         {
           title: 'Why we need it',
-          text: ['To fulfil your order and give you the download link, keep sales and tax records, answer your questions and improve the website. Purchase data is kept for as long as Spanish tax law requires.'],
+          text: ['To reply to your enquiry and prepare a proposal, fulfil your order and give you the download link, keep sales and tax records, answer your questions and improve the website. Purchase data is kept for as long as Spanish tax law requires.'],
         },
         {
           title: 'Who we share it with',
-          text: ['Stripe (payments), Supabase (website data storage, EU), Vercel (hosting) and Google (statistics). We do not sell your data.'],
+          text: ['Stripe (payments), Supabase (website data storage, EU), Vercel (hosting), Google (statistics) and Telegram (the alert we get when an enquiry arrives). We do not sell your data.'],
         },
         {
           title: 'Your rights',
