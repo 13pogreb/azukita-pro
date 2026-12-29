@@ -46,6 +46,7 @@ export default function PlannerPage() {
   const [projects, setProjects] = useState<PlannerProject[]>([])
   const [projectId, setProjectId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [guestStarted, setGuestStarted] = useState(false)
   const [tab, setTab] = useState<PlannerTab>('home')
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -301,7 +302,11 @@ export default function PlannerPage() {
         </header>
 
         {!userId ? (
-          <Landing />
+          guestStarted ? (
+            <Onboarding supabase={supabase} userId={null} onCreated={onCreated} onError={fail} error={error} />
+          ) : (
+            <Landing onStart={() => setGuestStarted(true)} />
+          )
         ) : loading ? (
           <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-20">Загрузка...</div>
         ) : error && !project && !creating ? (
@@ -365,7 +370,7 @@ export default function PlannerPage() {
   )
 }
 
-function Landing() {
+function Landing({ onStart }: { onStart: () => void }) {
   return (
     <section className="space-y-8">
       <div className={`${cardCls} p-8 md:p-12 bg-gradient-to-br from-amber-500/10 via-zinc-900/40 to-zinc-900/40 border-amber-500/20`}>
@@ -376,12 +381,13 @@ function Landing() {
           Ответьте на 6 вопросов, и планер составит персональный план с задачами по датам, поможет разложить бюджет и собрать
           команду специалистов. Это бесплатно.
         </p>
-        <Link
-          href={`/auth?next=${encodeURIComponent('/planner')}`}
+        <button
+          type="button"
+          onClick={onStart}
           className="inline-block mt-8 px-8 py-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
         >
           Начать планировать
-        </Link>
+        </button>
       </div>
       <div className="grid md:grid-cols-3 gap-4">
         {[

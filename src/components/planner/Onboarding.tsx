@@ -1,10 +1,14 @@
 'use client'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { clearGuestDraft, readGuestDraft, saveGuestDraft } from '@/lib/guestDraft'
 import { OCCASIONS, PLANNER_CITIES, getOccasion, type OccasionId } from '@/lib/planner/templates'
 import { autoDone, buildSchedule, isoToday, type PlannerProject } from '@/lib/planner/core'
 import { btnPrimary, cardCls, inputCls, labelCls } from './ui'
+
+const DRAFT_KEY = 'azukita_planner_draft'
+type Draft = { occasion: OccasionId; custom: string; title: string; date: string; dateNote: string; city: string; guests: string; budget: string }
 
 // Анкета из 6 вопросов. После неё сайт сам собирает план, статьи бюджета и роли команды.
 export default function Onboarding({
@@ -15,7 +19,7 @@ export default function Onboarding({
   error,
 }: {
   supabase: SupabaseClient
-  userId: string
+  userId: string | null // null — гость: заполняет анкету, вход попросим в конце
   onCreated: (p: PlannerProject) => void
   onError: (e: { message?: string } | null) => void
   error: string
@@ -31,6 +35,26 @@ export default function Onboarding({
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const [restored, setRestored] = useState(false)
+
+  // Гость заполнил анкету, вошёл и вернулся: возвращаем его ответы
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const d = readGuestDraft<Draft>(DRAFT_KEY)
+      if (!d) return
+      if (d.occasion && OCCASIONS.some((o) => o.id === d.occasion)) setOccasion(d.occasion)
+      setCustom(d.custom || '')
+      setTitle(d.title || '')
+      setDate(d.date && d.date >= isoToday() ? d.date : '')
+      setDateNote(d.dateNote || '')
+      setCity(d.city || '')
+      setGuests(d.guests || '')
+      setBudget(d.budget || '')
+      setRestored(true)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [])
+
   const occ = getOccasion(occasion)
 
   const submit = async (e: React.FormEvent) => {
@@ -43,6 +67,13 @@ export default function Onboarding({
       return setFormError('Проверьте число гостей')
     const budgetNum = budget ? Number(budget.replace(',', '.').replace(/\s/g, '')) : null
     if (budgetNum !== null && (!Number.isFinite(budgetNum) || budgetNum < 0)) return setFormError('Проверьте бюджет')
+
+    if (!userId) {
+      saveGuestDraft(DRAFT_KEY, { occasion, custom, title, date, dateNote, city, guests, budget } satisfies Draft)
+      setSaving(true)
+      window.location.href = `/auth?mode=signup&role=client&next=${encodeURIComponent('/planner')}`
+      return
+    }
 
     setSaving(true)
     const today = isoToday()
@@ -96,6 +127,7 @@ export default function Onboarding({
       onError(e2)
       return
     }
+    clearGuestDraft(DRAFT_KEY)
     onCreated(project)
   }
 
@@ -104,6 +136,9 @@ export default function Onboarding({
       <div>
         <h2 className="text-2xl font-light text-amber-100">Расскажите о празднике</h2>
         <p className="text-sm text-zinc-500 mt-2">6 коротких вопросов. Всё можно поменять потом.</p>
+        {restored && userId && (
+          <p className="text-sm text-emerald-300 mt-3">Мы сохранили ваши ответы. Осталось нажать «Составить мой план».</p>
+        )}
       </div>
 
       <div>
@@ -177,8 +212,13 @@ export default function Onboarding({
       {(formError || error) && <div className="text-sm text-red-400">{formError || error}</div>}
 
       <button type="submit" disabled={saving} className={`${btnPrimary} w-full py-4`}>
-        {saving ? 'Составляем план...' : 'Составить мой план'}
+        {saving ? 'Секунду...' : 'Составить мой план'}
       </button>
+      {!userId && (
+        <p className="text-xs text-zinc-500 text-center">
+          Дальше попросим войти или зарегистрироваться, чтобы сохранить план. Ответы не потеряются.
+        </p>
+      )}
     </form>
   )
 }

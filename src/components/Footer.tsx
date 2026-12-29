@@ -22,8 +22,8 @@ const FOOTER_LINKS: { title: string; links: { href: string; label: string }[] }[
       { href: '/specialists/dj', label: 'DJ' },
       { href: '/specialists/fotograf', label: 'Фотографы' },
       { href: '/specialists/videograf', label: 'Видеографы' },
-      { href: '/specialists/dekorator', label: 'Декораторы' },
-      { href: '/specialists/ploshchadka', label: 'Площадки' },
+      { href: '/specialists/florist', label: 'Флористы' },
+      { href: '/specialists/vizazhist', label: 'Визажисты' },
     ],
   },
   {

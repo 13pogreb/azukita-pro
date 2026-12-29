@@ -1,7 +1,7 @@
 'use client'
 
 import { createBrowserClient } from '@/lib/supabaseBrowser'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import OptimizedPhoto from '@/components/OptimizedPhoto'
 import { PROVINCES, type Geography } from '@/lib/geography'
@@ -61,6 +61,19 @@ export default function HomeClient({
   const [specialists, setSpecialists] = useState<SpecialistCard[]>(initialSpecialists ?? [])
   const [azukitaProfile, setAzukitaProfile] = useState<SpecialistCard | null>(initialAzukitaProfile)
   const [loading, setLoading] = useState(!initialSpecialists)
+
+  // Показываем только категории, где есть специалисты. Появится первая анкета — категория вернётся сама.
+  // Пока список не загрузился, показываем все.
+  const filled = useMemo(() => {
+    const all = SPECIALIST_CATEGORIES.map((c) => c.value)
+    if (specialists.length === 0) return all
+    const used = new Set(specialists.flatMap((s) => parseCategories(s.category)))
+    return all.filter((v) => used.has(v))
+  }, [specialists])
+  const popular = useMemo(
+    () => [...POPULAR_CATEGORIES.filter((v) => filled.includes(v)), ...filled.filter((v) => !POPULAR_CATEGORIES.includes(v))].slice(0, POPULAR_CATEGORIES.length),
+    [filled]
+  )
 
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('Все')
@@ -283,13 +296,13 @@ export default function HomeClient({
           <div className="space-y-3">
             <div className="text-xs text-zinc-400">Кого вы ищете?</div>
             <div className="flex flex-wrap gap-2">
-              {['Все', ...POPULAR_CATEGORIES, ...(activeCategory !== 'Все' && !POPULAR_CATEGORIES.includes(activeCategory) ? [activeCategory] : [])].map(category => (
+              {['Все', ...popular, ...(activeCategory !== 'Все' && !popular.includes(activeCategory) ? [activeCategory] : [])].map(category => (
                 <button key={category} type="button" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className={`rounded-lg border px-3 py-2 text-xs transition ${activeCategory === category ? 'bg-amber-500 text-zinc-950 border-amber-500 font-semibold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-amber-500/50'}`}>{category}</button>
               ))}
-              <button type="button" onClick={() => setShowCategories(v => !v)} aria-expanded={showCategories} aria-controls="catalog-categories" className="rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-medium text-amber-300">{showCategories ? 'Свернуть категории ↑' : 'Все категории (' + SPECIALIST_CATEGORIES.length + ') ↓'}</button>
+              {filled.length > popular.length && <button type="button" onClick={() => setShowCategories(v => !v)} aria-expanded={showCategories} aria-controls="catalog-categories" className="rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-medium text-amber-300">{showCategories ? 'Свернуть категории ↑' : 'Все категории (' + filled.length + ') ↓'}</button>}
             </div>
             {showCategories && <div id="catalog-categories" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 border border-zinc-800 rounded-xl p-3">
-              {CATEGORY_GROUPS.map(group => <section key={group.label} className="space-y-2">
+              {CATEGORY_GROUPS.map(g => ({ label: g.label, values: g.values.filter(v => filled.includes(v)) })).filter(g => g.values.length > 0).map(group => <section key={group.label} className="space-y-2">
                 <h3 className="text-xs font-semibold text-amber-200">{group.label}</h3>
                 <div className="flex flex-wrap gap-1.5">{group.values.map(category => <button type="button" key={category} aria-pressed={activeCategory === category} onClick={() => { setActiveCategory(category); setShowCategories(false) }} className={`rounded-md px-2.5 py-2 text-xs border ${activeCategory === category ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-amber-500/50'}`}>{category}</button>)}</div>
               </section>)}
@@ -395,7 +408,7 @@ export default function HomeClient({
 
         {/* Категории специалистов: компактный блок. Все ссылки остаются в HTML (важно для поиска),
             лишние просто скрыты до нажатия «Все категории» */}
-        <CategoriesBlock />
+        <CategoriesBlock filled={filled} />
 
       </div>
 
@@ -405,16 +418,17 @@ export default function HomeClient({
 }
 const CATEGORIES_VISIBLE = 10
 
-function CategoriesBlock() {
+function CategoriesBlock({ filled }: { filled: string[] }) {
   const [open, setOpen] = useState(false)
-  const hiddenCount = Math.max(0, ALL_CATEGORY_SEO.length - CATEGORIES_VISIBLE)
+  const categories = ALL_CATEGORY_SEO.filter((c) => filled.includes(c.value))
+  const hiddenCount = Math.max(0, categories.length - CATEGORIES_VISIBLE)
   return (
     <section aria-labelledby="categories-seo-title" className="space-y-3">
       <h2 id="categories-seo-title" className="text-sm uppercase tracking-widest text-zinc-500">
         Специалисты по категориям
       </h2>
       <div className="flex flex-wrap gap-2">
-        {ALL_CATEGORY_SEO.map((cat, i) => (
+        {categories.map((cat, i) => (
           <Link
             key={cat.slug}
             href={`/specialists/${cat.slug}`}

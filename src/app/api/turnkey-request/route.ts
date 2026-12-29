@@ -61,7 +61,13 @@ export async function POST(request: NextRequest) {
   const clientName = cleanText(body.client_name, 120)
   const contact = cleanText(body.contact, 120)
 
-  if (!eventType || !city || !clientName || contact.length < 5) {
+  // Заявка конкретному специалисту от гостя без регистрации: приходит агентству с именем специалиста
+  const rawSpecialist = cleanText(body.specialist_id, 40)
+  const specialistId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rawSpecialist) ? rawSpecialist : null
+  const comment = cleanText(body.message, 1500)
+  const budget = cleanText(body.budget, 80)
+
+  if ((!eventType && !specialistId) || !city || !clientName || contact.length < 5) {
     return Response.json(
       { error: 'Заполните тип праздника, город, ваше имя и телефон или WhatsApp.' },
       { status: 400 }
@@ -97,7 +103,25 @@ export async function POST(request: NextRequest) {
   }
 
   const db = adminDb()
-  const message = `[Под ключ] Тип праздника: ${eventType}`
+  let specialistName = ''
+  if (specialistId) {
+    // Имя берём из базы, а не из формы, и только у одобренных анкет
+    const { data: target } = await db
+      .from('profiles')
+      .select('full_name')
+      .eq('id', specialistId)
+      .eq('moderation_status', 'approved')
+      .maybeSingle()
+    if (!target) {
+      return Response.json({ error: 'Специалист не найден. Обновите страницу или напишите нам в WhatsApp.' }, { status: 404 })
+    }
+    specialistName = target.full_name?.trim() || 'Специалист'
+  }
+
+  const kind = specialistId ? `Заявка специалисту: ${specialistName}` : 'Под ключ'
+  const message = specialistId
+    ? `[${kind}]${comment ? ` ${comment}` : ''}`
+    : `[Под ключ] Тип праздника: ${eventType}`
 
   const { data: inserted, error } = await db
     .from('requests')
@@ -109,6 +133,7 @@ export async function POST(request: NextRequest) {
         client_phone: contact,
         event_date: eventDate,
         city,
+        ...(budget ? { budget } : {}),
         message,
         status: 'new',
       },
@@ -131,7 +156,7 @@ export async function POST(request: NextRequest) {
     .upsert(
       {
         request_id: inserted.id,
-        admin_note: `Под ключ · ${clientName}: ${contact}`,
+        admin_note: `${kind} · ${clientName}: ${contact}`,
         updated_at: new Date(now).toISOString(),
       },
       { onConflict: 'request_id' }
@@ -149,7 +174,7 @@ export async function POST(request: NextRequest) {
       if (link?.chat_id) {
         await telegramApi('sendMessage', {
           chat_id: link.chat_id,
-          text: `🔑 Новая заявка «Под ключ» на AZUKITA PRO!\n\nПраздник: ${eventType}\nГород: ${city}${eventDate ? `\nДата: ${eventDate}` : ''}\nИмя: ${clientName}\nКонтакт: ${contact}`,
+          text: `${specialistId ? `🔑 Новая заявка без регистрации на AZUKITA PRO!\n\nСпециалист: ${specialistName}` : `🔑 Новая заявка «Под ключ» на AZUKITA PRO!\n\nПраздник: ${eventType}`}\nГород: ${city}${eventDate ? `\nДата: ${eventDate}` : ''}${budget ? `\nБюджет: ${budget}` : ''}\nИмя: ${clientName}\nКонтакт: ${contact}${comment ? `\nПожелания: ${comment}` : ''}`,
           reply_markup: {
             inline_keyboard: [[{ text: 'Открыть CRM', url: `${request.nextUrl.origin}/admin/crm` }]],
           },
