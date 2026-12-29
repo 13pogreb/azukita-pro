@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { SOCIALS } from '@/components/Footer'
 import { INTL_CATEGORIES } from '@/lib/intl/categories'
+import { INTL_CITIES, cityPaths } from '@/lib/intl/cities'
 import { AGENCY_PATHS, HOME_PATH, WEDDING_PATHS, categoryPaths, type IntlLang } from '@/lib/intl/core'
 import { UI } from '@/lib/intl/ui'
 import { getFilledCategories } from '@/lib/server/intlData'
@@ -36,12 +37,20 @@ async function IntlFooter({ lang }: { lang: IntlLang }) {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
           <div>
             <p className={heading}>{t.agency}</p>
             <ul className="space-y-2">
               <li><Link href={AGENCY_PATHS[lang]} className={link}>{t.planning}</Link></li>
               <li><Link href={WEDDING_PATHS[lang]} className={link}>{t.weddings}</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className={heading}>{t.cities}</p>
+            <ul className="space-y-2">
+              {INTL_CITIES.map((c) => (
+                <li key={c.slug}><Link href={cityPaths(c.slug)[lang]} className={link}>{c.name}</Link></li>
+              ))}
             </ul>
           </div>
           <div>

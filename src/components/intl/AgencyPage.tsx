@@ -1,6 +1,7 @@
 // Страница агентства («Организация праздников под ключ») на испанском и английском
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
+import { INTL_CITIES, cityPaths } from '@/lib/intl/cities'
 import { AGENCY_PATHS, HOME_PATH, type IntlLang } from '@/lib/intl/core'
 import { UI } from '@/lib/intl/ui'
 import { SITE_REGION_CITIES_ES } from '@/lib/region'
@@ -214,6 +215,15 @@ export default function IntlAgencyPage({ lang }: { lang: IntlLang }) {
         <section aria-labelledby="cities-title" className="space-y-4">
           <h2 id="cities-title" className="text-xl md:text-2xl font-light text-amber-100">{t.whereTitle}</h2>
           <p className="text-sm text-zinc-300 leading-relaxed max-w-3xl">{t.where}</p>
+          <ul className="flex flex-wrap gap-2">
+            {INTL_CITIES.map((c) => (
+              <li key={c.slug}>
+                <Link href={cityPaths(c.slug)[lang]} hrefLang={lang} className="inline-block rounded-full border border-zinc-700 px-4 py-2 text-sm text-zinc-200 hover:border-amber-400 hover:text-amber-300 transition">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <Enquiry lang={lang} title={t.formTitle} text={t.formText} />
