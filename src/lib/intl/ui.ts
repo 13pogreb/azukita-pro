@@ -45,7 +45,6 @@ const es = {
     pros: 'Profesionales',
     all: 'Todos los profesionales',
     legal: 'Información legal',
-    legalLinks: [['/info/contacts', 'Aviso legal'], ['/info/terms', 'Condiciones de venta'], ['/info/refund', 'Devoluciones'], ['/info/privacy', 'Privacidad']],
   },
   home_: {
     title: 'Organización de bodas y eventos en Alicante | AZUKITA',
@@ -150,7 +149,6 @@ const en: typeof es = {
     pros: 'Professionals',
     all: 'All professionals',
     legal: 'Legal information',
-    legalLinks: [['/info/contacts', 'Legal notice'], ['/info/terms', 'Terms of sale'], ['/info/refund', 'Refunds'], ['/info/privacy', 'Privacy']],
   },
   home_: {
     title: 'Wedding & Event Planners on the Costa Blanca | AZUKITA',

@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 import { VAT_RATE } from '@/lib/digitalShop'
 
 export const metadata: Metadata = {
   title: 'Доставка и оплата цифровых товаров',
   description: 'Как оплатить и получить цифровые товары AZUKITA Digital: оплата картой через Stripe, мгновенная доставка ссылкой, доставка 0 €.',
-  alternates: { canonical: '/info/delivery' },
+  alternates: { canonical: '/info/delivery', languages: hreflang(LEGAL_PATHS.delivery) },
 }
 
 export default function DeliveryPage() {

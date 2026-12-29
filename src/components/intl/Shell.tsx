@@ -3,7 +3,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { SOCIALS } from '@/components/Footer'
 import { INTL_CATEGORIES } from '@/lib/intl/categories'
-import { AGENCY_PATHS, HOME_PATH, WEDDING_PATHS, categoryPaths, type IntlLang } from '@/lib/intl/core'
+import { AGENCY_PATHS, HOME_PATH, LEGAL_KEYS, LEGAL_PATHS, WEDDING_PATHS, categoryPaths, type IntlLang } from '@/lib/intl/core'
+import { LEGAL } from '@/lib/intl/legal'
 import { UI } from '@/lib/intl/ui'
 import { getFilledCategories } from '@/lib/server/intlData'
 import QuoteForm from './QuoteForm'
@@ -59,9 +60,8 @@ async function IntlFooter({ lang }: { lang: IntlLang }) {
           <div>
             <p className={heading}>{t.legal}</p>
             <ul className="space-y-2">
-              {/* Правовые страницы пока только на русском */}
-              {t.legalLinks.map(([href, label]) => (
-                <li key={href}><Link href={href} hrefLang="ru" className={link}>{label} (RU)</Link></li>
+              {LEGAL_KEYS.map((k) => (
+                <li key={k}><Link href={LEGAL_PATHS[k][lang]} className={link}>{LEGAL[lang][k].label}</Link></li>
               ))}
             </ul>
           </div>

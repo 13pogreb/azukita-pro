@@ -14,6 +14,16 @@ export const AGENCY_PATHS: Record<SiteLang, string> = {
   en: '/en/event-planning',
 }
 export const WEDDING_PATHS: Record<SiteLang, string> = { ru: '/wedding', es: '/wedding/es', en: '/wedding/en' }
+export type LegalKey = 'contacts' | 'terms' | 'delivery' | 'refund' | 'privacy'
+export const LEGAL_PATHS: Record<LegalKey, Record<SiteLang, string>> = {
+  contacts: { ru: '/info/contacts', es: '/es/legal/aviso-legal', en: '/en/legal/legal-notice' },
+  terms: { ru: '/info/terms', es: '/es/legal/condiciones-de-venta', en: '/en/legal/terms-of-sale' },
+  delivery: { ru: '/info/delivery', es: '/es/legal/pago-y-entrega', en: '/en/legal/payment-and-delivery' },
+  refund: { ru: '/info/refund', es: '/es/legal/devoluciones', en: '/en/legal/refunds' },
+  privacy: { ru: '/info/privacy', es: '/es/legal/privacidad', en: '/en/legal/privacy' },
+}
+export const LEGAL_KEYS = Object.keys(LEGAL_PATHS) as LegalKey[]
+export const legalKeyBySlug = (lang: IntlLang, slug: string) => LEGAL_KEYS.find((k) => LEGAL_PATHS[k][lang].endsWith(`/${slug}`))
 const CATEGORY_BASE: Record<IntlLang, string> = { es: '/es/profesionales', en: '/en/professionals' }
 const PROFILE_BASE: Record<SiteLang, string> = { ru: '/specialist', es: '/es/profesional', en: '/en/professional' }
 
@@ -49,7 +59,7 @@ export function langOfPath(pathname: string): SiteLang {
 /** Та же страница на других языках. Если перевода нет, ведём на главную нужного языка. */
 export function samePageInLangs(pathname: string): LangPaths {
   const path = pathname.replace(/\/$/, '') || '/'
-  const all: LangPaths[] = [HOME_PATH, AGENCY_PATHS, WEDDING_PATHS]
+  const all: LangPaths[] = [HOME_PATH, AGENCY_PATHS, WEDDING_PATHS, ...Object.values(LEGAL_PATHS)]
   const fixed = all.find((p) => Object.values(p).includes(path))
   if (fixed) return fixed
   const profile = path.match(/^\/(?:specialist|es\/profesional|en\/professional)\/([^/]+)$/)

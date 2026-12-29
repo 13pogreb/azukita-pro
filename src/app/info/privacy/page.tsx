@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 
 export const metadata: Metadata = {
   title: 'Политика конфиденциальности',
   description: 'Какие данные собирает AZUKITA PRO, зачем и как ими управлять.',
-  alternates: { canonical: '/info/privacy' },
+  alternates: { canonical: '/info/privacy', languages: hreflang(LEGAL_PATHS.privacy) },
 }
 
 export default function PrivacyPage() {
