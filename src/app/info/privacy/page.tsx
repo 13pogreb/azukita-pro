@@ -1,18 +1,19 @@
 import type { Metadata } from 'next'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 
 export const metadata: Metadata = {
   title: 'Политика конфиденциальности',
   description: 'Какие данные собирает AZUKITA PRO, зачем и как ими управлять.',
-  alternates: { canonical: '/info/privacy' },
+  alternates: { canonical: '/info/privacy', languages: hreflang(LEGAL_PATHS.privacy) },
 }
 
 export default function PrivacyPage() {
   return (
     <InfoPage
       title="Конфиденциальность"
-      updated="10.12.2026"
+      updated="29.12.2026"
       sections={[
         {
           title: 'Кто отвечает за данные',
@@ -30,6 +31,7 @@ export default function PrivacyPage() {
           body: (
             <ul className="list-disc pl-5 space-y-1">
               <li>При регистрации: имя, email, телефон и данные анкеты, которые вы вводите сами.</li>
+              <li>Когда вы отправляете заявку на праздник: имя, телефон, WhatsApp или email, тип праздника, дату и город, если вы их указали, и специалиста, о котором спрашиваете. Регистрация для этого не нужна. Если вы вошли в аккаунт, заявка привязывается к нему.</li>
               <li>При покупке: email и страну плательщика от Stripe. Данные карты обрабатывает только Stripe, мы их не видим.</li>
               <li>Статистика посещений (Google Analytics) по cookie, только если вы нажали «Принять» на плашке о cookie. Передумали — очистите данные сайта в браузере, и плашка появится снова.</li>
             </ul>
@@ -39,7 +41,7 @@ export default function PrivacyPage() {
           title: 'Зачем',
           body: (
             <p>
-              Чтобы выполнить заказ и выдать ссылку на скачивание, вести учёт продаж и налогов, отвечать на ваши вопросы и
+              Чтобы ответить на вашу заявку и подготовить предложение, выполнить заказ и выдать ссылку на скачивание, вести учёт продаж и налогов, отвечать на ваши вопросы и
               улучшать сайт. Данные о покупках хранятся столько, сколько требует налоговое законодательство Испании.
             </p>
           ),
@@ -48,7 +50,7 @@ export default function PrivacyPage() {
           title: 'Кому передаём',
           body: (
             <p>
-              Stripe (оплата), Supabase (хранение данных сайта, ЕС), Vercel (хостинг), Google (статистика). Мы не продаём ваши
+              Stripe (оплата), Supabase (хранение данных сайта, ЕС), Vercel (хостинг), Google (статистика), Telegram (уведомление нам о новой заявке). Мы не продаём ваши
               данные.
             </p>
           ),

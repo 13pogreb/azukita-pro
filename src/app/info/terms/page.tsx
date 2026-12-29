@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 import { VAT_RATE } from '@/lib/digitalShop'
 
 export const metadata: Metadata = {
   title: 'Условия продажи цифровых товаров',
   description: 'Условия покупки и лицензия на использование цифровых товаров AZUKITA Digital.',
-  alternates: { canonical: '/info/terms' },
+  alternates: { canonical: '/info/terms', languages: hreflang(LEGAL_PATHS.terms) },
 }
 
 export default function TermsPage() {

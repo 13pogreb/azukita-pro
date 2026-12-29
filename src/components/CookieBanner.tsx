@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { langOfPath } from '@/lib/intl/core'
+import { LEGAL_PATHS, langOfPath } from '@/lib/intl/core'
 import { UI } from '@/lib/intl/ui'
 import { CONSENT_EVENT, readConsent, saveConsent } from '@/lib/cookieConsent'
 
@@ -35,7 +35,7 @@ export default function CookieBanner() {
     <div className="az-above-nav fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4 text-xs text-zinc-300 shadow-2xl backdrop-blur sm:inset-x-auto sm:right-4">
       <p className="leading-relaxed">
         {t.text}{' '}
-        <Link href="/info/privacy" className="text-amber-300 underline underline-offset-4">
+        <Link href={LEGAL_PATHS.privacy[lang]} className="text-amber-300 underline underline-offset-4">
           {t.more}
         </Link>
       </p>

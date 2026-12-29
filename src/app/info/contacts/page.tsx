@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 
 export const metadata: Metadata = {
   title: 'Правовая информация (Aviso legal)',
   description: 'Владелец сайта AZUKITA PRO, реквизиты продавца AZUKITA Digital, контакты и правила использования сайта.',
-  alternates: { canonical: '/info/contacts' },
+  alternates: { canonical: '/info/contacts', languages: hreflang(LEGAL_PATHS.contacts) },
 }
 
 function Row({ label, value, href }: { label: string; value: string; href?: string }) {

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FAN_HTML, LOCATIONS_HTML } from './blocks'
 import { initFan, initLocations } from './effects'
-import { HOME_PATH } from '@/lib/intl/core'
+import { HOME_PATH, LEGAL_PATHS } from '@/lib/intl/core'
 import { DICT, WEDDING_LANGS, localizeHtml, type WeddingDict, type WeddingLang } from './i18n'
 
 const A = '/wedding-assets'
@@ -469,6 +469,14 @@ function RequestForm({ t, lang }: { t: WeddingDict; lang: WeddingLang }) {
         </a>
         <p className="mt-[30px] text-[12px] sm:text-[14px] min-[1201px]:text-[15px] leading-[1.55]">
           {t.form.consent}
+          {(lang === 'es' || lang === 'en') && (
+            <>
+              {' '}
+              <Link href={LEGAL_PATHS.privacy[lang]} className="underline underline-offset-4">
+                {lang === 'es' ? 'Leer la política de privacidad' : 'Read the privacy policy'}
+              </Link>
+            </>
+          )}
         </p>
       </div>
     </section>

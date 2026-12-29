@@ -4,7 +4,7 @@
 // В начале типа праздника стоит [ES] или [EN], чтобы было видно, на каком языке отвечать.
 import Link from 'next/link'
 import { useState } from 'react'
-import type { IntlLang } from '@/lib/intl/core'
+import { LEGAL_PATHS, type IntlLang } from '@/lib/intl/core'
 import { UI } from '@/lib/intl/ui'
 
 const input = 'w-full px-4 py-3'
@@ -109,7 +109,7 @@ export default function QuoteForm({ lang, professional }: { lang: IntlLang; prof
       </div>
       <p className="sm:col-span-2 text-xs text-zinc-500">
         {t.consent}{' '}
-        <Link href="/info/privacy" className="underline underline-offset-4">
+        <Link href={LEGAL_PATHS.privacy[lang]} className="underline underline-offset-4">
           {t.privacy}
         </Link>
         .

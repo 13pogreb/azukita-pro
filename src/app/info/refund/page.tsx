@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import InfoPage from '@/components/InfoPage'
 import { BUSINESS } from '@/lib/business'
+import { LEGAL_PATHS, hreflang } from '@/lib/intl/core'
 
 export const metadata: Metadata = {
   title: 'Политика возврата цифровых товаров',
   description: 'Когда можно вернуть деньги за цифровой товар AZUKITA Digital и как это сделать.',
-  alternates: { canonical: '/info/refund' },
+  alternates: { canonical: '/info/refund', languages: hreflang(LEGAL_PATHS.refund) },
 }
 
 export default function RefundPage() {

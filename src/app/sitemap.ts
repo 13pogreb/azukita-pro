@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { ALL_CATEGORY_SEO } from '@/lib/categories'
 import { EVENT_CATEGORIES, EVENT_CITIES, eventPath, isSeoRegion } from '@/lib/events'
-import { AGENCY_PATHS, HOME_PATH, INTL_LANGS, WEDDING_PATHS, categoryPaths, hreflang, profilePaths, type LangPaths } from '@/lib/intl/core'
+import { AGENCY_PATHS, HOME_PATH, INTL_LANGS, LEGAL_PATHS, WEDDING_PATHS, categoryPaths, hreflang, profilePaths, type LangPaths } from '@/lib/intl/core'
 import { INTL_CITIES, cityPaths } from '@/lib/intl/cities'
 import { getFilledCategories, getIntlCards } from '@/lib/server/intlData'
 import { getSitemapEvents } from '@/lib/server/events/publicEvents'
@@ -63,7 +63,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/wedding/ua`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/pro`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/rules`, changeFrequency: 'monthly', priority: 0.5 },
-    ...['contacts', 'delivery', 'refund', 'terms', 'privacy'].map((p) => ({ url: `${SITE_URL}/info/${p}`, changeFrequency: 'yearly' as const, priority: 0.3 })),
+    ...Object.values(LEGAL_PATHS).flatMap((p) =>
+      Object.values(p).map((path) => ({ url: `${SITE_URL}${path}`, changeFrequency: 'yearly' as const, priority: 0.3, alternates: languages(p) }))
+    ),
     ...ALL_CATEGORY_SEO.map((c) => ({
       url: `${SITE_URL}/specialists/${c.slug}`,
       changeFrequency: 'weekly' as const,
