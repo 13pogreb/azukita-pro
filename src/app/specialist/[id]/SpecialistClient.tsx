@@ -81,6 +81,7 @@ export default function SpecialistClient({
   const [budget, setBudget] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [message, setMessage] = useState('')
+  const [website, setWebsite] = useState('') // ловушка для спам-ботов
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
 
@@ -192,8 +193,9 @@ export default function SpecialistClient({
 
   const openOrderModal = (serviceId = '') => {
     trackProfileEvent(supabase, id, 'contact')
-    // Оставлять заявки могут только зарегистрированные пользователи.
-    if (!currentUserId) {
+    // Гость заполняет ту же форму, но заявка приходит агентству. Приглашённых по личной ссылке
+    // просим войти: так они закрепляются за своим специалистом.
+    if (!currentUserId && invited) {
       setShowAuthPrompt(true)
       return
     }
@@ -204,7 +206,7 @@ export default function SpecialistClient({
 
   const handleSendRequest = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!currentUserId) {
+    if (!currentUserId && invited) {
       setIsModalOpen(false)
       setShowAuthPrompt(true)
       return
@@ -216,6 +218,28 @@ export default function SpecialistClient({
       const servicePrefix = chosenService
         ? `[Услуга: ${chosenService.title}${chosenService.price_label ? ` (${chosenService.price_label})` : ''}] `
         : ''
+
+      if (!currentUserId) {
+        const res = await fetch('/api/turnkey-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            specialist_id: id,
+            client_name: clientName,
+            contact: clientPhone,
+            city: city.trim() || 'Не указан',
+            budget,
+            event_date: eventDate,
+            message: `${servicePrefix}${message.trim()}`.trim(),
+            website,
+          }),
+        })
+        const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+        if (!res.ok || !json?.ok) throw new Error(json?.error || 'Попробуйте ещё раз или напишите нам в WhatsApp')
+        setSuccess(true)
+        toast('Заявка отправлена')
+        return
+      }
 
       const { error: insertError } = await supabase
         .from('requests')
@@ -553,7 +577,9 @@ export default function SpecialistClient({
               <div className="text-center py-8 space-y-4">
                 <div className="text-emerald-400 text-lg font-medium">Заявка успешно отправлена!</div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Специалист получит запрос и сможет согласовать детали и стоимость в личном кабинете.
+                  {currentUserId
+                    ? 'Специалист получит запрос и сможет согласовать детали и стоимость в личном кабинете.'
+                    : `Мы уточним у специалиста (${specialist.full_name || 'AZUKITA'}), свободна ли дата, и напишем вам по указанному телефону или в WhatsApp.`}
                 </p>
                 <button
                   type="button"
@@ -568,6 +594,25 @@ export default function SpecialistClient({
               </div>
             ) : (
               <form onSubmit={handleSendRequest} className="space-y-4">
+                {!currentUserId && (
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Регистрация не нужна: оставьте контакты, и мы вам напишем. Уже есть аккаунт?{' '}
+                    <Link href={`/auth?next=${encodeURIComponent(`/specialist/${id}`)}`} className="text-amber-300 underline underline-offset-4">
+                      Войдите
+                    </Link>
+                    , чтобы общаться со специалистом в чате.
+                  </p>
+                )}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 {services.length > 0 && (
                   <div>
                     <label className="block text-[10px] uppercase tracking-widest text-zinc-500 mb-1">

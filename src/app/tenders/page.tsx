@@ -25,6 +25,10 @@ import {
   type TenderBid,
 } from '@/lib/tenders'
 import Icon from '@/components/ui/Icon'
+import { clearGuestDraft, readGuestDraft, saveGuestDraft } from '@/lib/guestDraft'
+
+const DRAFT_KEY = 'azukita_tender_draft'
+type Draft = { categories: string[]; eventDate: string; location: string; description: string; budgets: Record<string, string>; clientName: string; clientPhone: string }
 
 type Tab = 'feed' | 'bids' | 'mine'
 
@@ -136,6 +140,8 @@ export default function TendersPage() {
 
   // Поля из планера праздника: /tenders?category=Фотограф&date=2027-02-12&location=Alicante&budget=2500&desc=...
   const [prefilled, setPrefilled] = useState(false)
+  // Гость заполнил форму, вошёл и вернулся: возвращаем заполненное
+  const [restored, setRestored] = useState(false)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     const cat = q.get('category')
@@ -174,11 +180,22 @@ export default function TendersPage() {
         .maybeSingle()
       const meRow: Me = (profile as Me) || { id: user.id, role: 'client', full_name: null, category: null, moderation_status: null }
       setMe(meRow)
-      setClientName(meRow.full_name || '')
+      let phone = ''
       try {
-        setClientPhone(window.localStorage.getItem('azukita_tender_phone') || '')
+        phone = window.localStorage.getItem('azukita_tender_phone') || ''
       } catch {
         // localStorage может быть недоступен
+      }
+      const draft = readGuestDraft<Draft>(DRAFT_KEY)
+      setClientName(draft?.clientName || meRow.full_name || '')
+      setClientPhone(draft?.clientPhone || phone)
+      if (draft) {
+        setCategories((draft.categories || []).filter((v) => SPECIALIST_CATEGORIES.some((c) => c.value === v)))
+        setEventDate(draft.eventDate && draft.eventDate >= todayIso() ? draft.eventDate : '')
+        setLocation(draft.location || '')
+        setDescription(draft.description || '')
+        setBudgets(draft.budgets || {})
+        setRestored(true)
       }
       const specialist = meRow.role === 'specialist'
       const q = new URLSearchParams(window.location.search)
@@ -267,6 +284,13 @@ export default function TendersPage() {
     if (!clientName.trim()) return setFormError('Укажите ваше имя')
     if (clientPhone.replace(/\D/g, '').length < 6) return setFormError('Укажите телефон для связи')
 
+    if (!me) {
+      saveGuestDraft(DRAFT_KEY, { categories, eventDate, location, description, budgets, clientName, clientPhone } satisfies Draft)
+      setSaving(true)
+      window.location.href = `/auth?mode=signup&role=client&next=${encodeURIComponent('/tenders')}`
+      return
+    }
+
     setSaving(true)
     try {
       window.localStorage.setItem('azukita_tender_phone', clientPhone.trim())
@@ -305,6 +329,7 @@ export default function TendersPage() {
     }
 
     if (!failure) {
+      clearGuestDraft(DRAFT_KEY)
       if (created.length === 1) router.push(`/tenders/${created[0]}?created=1`)
       // Полная перезагрузка, чтобы список «Мои тендеры» подтянул все новые тендеры
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -317,6 +342,7 @@ export default function TendersPage() {
       return
     }
     // Часть тендеров создана: показываем их в списке, в форме оставляем остальные категории
+    clearGuestDraft(DRAFT_KEY)
     setCategories((prev) => prev.slice(created.length))
     setFormError(`Опубликовано тендеров: ${created.length}. Остальные не получилось: ${failure}`)
     if (me) {
@@ -348,176 +374,16 @@ export default function TendersPage() {
     </button>
   )
 
-  return (
-    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
-      <div className="px-4 py-6 md:p-16 space-y-10 max-w-5xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
-          <div className="text-center md:text-left">
-            <h1 className="text-4xl font-light tracking-wide text-amber-100"><Icon name="bolt" className="az-ii" /> Быстрый тендер</h1>
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
-              Ваш бюджет — предложения от свободных специалистов
-            </p>
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-4">
-          {[
-            ['1', 'Опишите событие', 'Кто нужен, дата, город и ваш бюджет. Это займёт минуту.'],
-            ['2', 'Получите предложения', 'Свободные специалисты присылают свою цену и пару слов о себе.'],
-            ['3', 'Выберите лучшее', 'Сравните предложения вслепую и выберите одно — откроется чат с исполнителем.'],
-          ].map(([n, title, text]) => (
-            <div key={n} className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-6">
-              <div className="w-8 h-8 rounded-full bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm mb-4">
-                {n}
-              </div>
-              <div className="text-zinc-100 mb-1">{title}</div>
-              <p className="text-sm text-zinc-500 leading-relaxed">{text}</p>
-            </div>
-          ))}
-        </div>
-
-        {!me ? (
-          <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-8 text-center space-y-5">
-            <p className="text-zinc-300">Чтобы запустить тендер или откликнуться на него, войдите на сайт.</p>
-            <Link
-              href={`/auth?next=${encodeURIComponent('/tenders')}`}
-              className="inline-block px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
-            >
-              Войти или зарегистрироваться
-            </Link>
-          </div>
-        ) : loading ? (
-          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-16">Загрузка...</div>
-        ) : error ? (
-          <div className="rounded-3xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-300">{error}</div>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-2 justify-center md:justify-start">
-              {tabBtn('mine', 'Создать тендер / Мои тендеры', mine.length)}
-              {isSpecialist && tabBtn('feed', 'Лента тендеров', feed.length)}
-              {isSpecialist && tabBtn('bids', 'Мои отклики', myBids.length)}
-            </div>
-
-            {tab === 'feed' && isSpecialist && (
-              <section className="space-y-5">
-                {me.moderation_status !== 'approved' && (
-                  <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-200">
-                    Откликаться на тендеры можно после того, как администратор одобрит вашу анкету.
-                  </div>
-                )}
-                {myCategories.length === 0 && (
-                  <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-200">
-                    Выберите свои категории в{' '}
-                    <Link href="/dashboard" className="underline">
-                      личном кабинете
-                    </Link>
-                    , чтобы видеть тендеры.
-                  </div>
-                )}
-                {myCategories.length > 1 && (
-                  <div className="flex flex-wrap gap-2">
-                    {['Все', ...myCategories].map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setFeedCategory(c)}
-                        className={`px-4 py-2 text-[10px] uppercase tracking-widest rounded-full border transition ${
-                          feedCategory === c
-                            ? 'bg-amber-500/15 text-amber-200 border-amber-500/50'
-                            : 'bg-zinc-950 text-zinc-500 border-zinc-800 hover:text-amber-100'
-                        }`}
-                      >
-                        {c === 'Все' ? 'Все мои категории' : categoryLabel(c)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {visibleFeed.length === 0 ? (
-                  <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-10 text-center text-sm text-zinc-500">
-                    Сейчас открытых тендеров в ваших категориях нет. Мы пришлём уведомление в Telegram, когда появится
-                    новый.
-                  </div>
-                ) : (
-                  <div className="grid gap-4">
-                    {visibleFeed.map((t) => (
-                      <TenderCard
-                        key={t.id}
-                        tender={t}
-                        extra={
-                          bidByTender[t.id] ? (
-                            <span className="text-emerald-300">Ваш отклик: {formatEuro(bidByTender[t.id].price)}</span>
-                          ) : (
-                            <span className="text-amber-300">Откликнуться →</span>
-                          )
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {tab === 'bids' && isSpecialist && (
-              <section className="grid gap-4">
-                {myBids.length === 0 ? (
-                  <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-10 text-center text-sm text-zinc-500">
-                    Вы ещё не откликались на тендеры.
-                  </div>
-                ) : (
-                  myBids.map((b) =>
-                    b.tender ? (
-                      <TenderCard
-                        key={b.id}
-                        tender={b.tender}
-                        extra={
-                          <span
-                            className={
-                              b.status === 'won'
-                                ? 'text-emerald-300'
-                                : b.status === 'rejected'
-                                  ? 'text-zinc-500'
-                                  : 'text-amber-300'
-                            }
-                          >
-                            Ваша цена {formatEuro(b.price)} ·{' '}
-                            {b.status === 'won'
-                              ? 'вас выбрали 🏆'
-                              : b.status === 'rejected'
-                                ? 'выбрано другое предложение'
-                                : 'ждёт решения клиента'}
-                          </span>
-                        }
-                      />
-                    ) : null
-                  )
-                )}
-              </section>
-            )}
-
-            {tab === 'mine' && (
-              <section className="space-y-6">
-                {justCreated > 1 && (
-                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-5 py-4 text-sm text-emerald-200">
-                    <Icon name="check" className="az-ii" /> Опубликовано тендеров: {justCreated}. Специалисты каждого направления уже получили уведомление. Предложения
-                    появятся в карточках ниже.
-                  </div>
-                )}
-                {!showForm ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(true)}
-                    className="w-full md:w-auto px-8 py-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
-                  >
-                    + Запустить новый тендер
-                  </button>
-                ) : (
+  // Одна и та же форма для гостя и для клиента в кабинете
+  // Функция, а не готовый блок: внутри читается сегодняшняя дата, при сборке страницы это запрещено
+  const renderTenderForm = () => (
                   <form
                     onSubmit={handleCreate}
                     className="rounded-3xl border border-amber-500/20 bg-zinc-900/50 p-6 md:p-8 space-y-6"
                   >
                     {prefilled && (
                       <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">
-                        <Icon name="spark" className="az-ii" /> Поля заполнены из вашего планера праздника. Проверьте и допишите детали.
+                        <Icon name="spark" className="az-ii" /> Мы уже заполнили часть полей. Проверьте и допишите детали.
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-4">
@@ -649,6 +515,14 @@ export default function TendersPage() {
                       </label>
                     )}
 
+                    {restored && me && (
+                      <p className="text-sm text-emerald-300">Мы сохранили то, что вы заполнили. Проверьте и запустите тендер.</p>
+                    )}
+                    {!me && (
+                      <p className="text-xs text-zinc-500">
+                        Дальше попросим войти или зарегистрироваться, чтобы вы получили предложения. Заполненное не потеряется.
+                      </p>
+                    )}
                     {formError && <div className="text-sm text-red-400">{formError}</div>}
 
                     <button
@@ -663,6 +537,172 @@ export default function TendersPage() {
                           : 'Запустить тендер'}
                     </button>
                   </form>
+  )
+
+  return (
+    <main className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex flex-col justify-between">
+      <div className="px-4 py-6 md:p-16 space-y-10 max-w-5xl mx-auto w-full">
+        <div className="flex flex-col md:flex-row items-center justify-between border-b border-zinc-800 pb-8 gap-6">
+          <div className="text-center md:text-left">
+            <h1 className="text-4xl font-light tracking-wide text-amber-100"><Icon name="bolt" className="az-ii" /> Быстрый тендер</h1>
+            <p className="text-xs text-zinc-500 uppercase tracking-widest mt-1">
+              Ваш бюджет — предложения от свободных специалистов
+            </p>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-4">
+          {[
+            ['1', 'Опишите событие', 'Кто нужен, дата, город и ваш бюджет. Это займёт минуту.'],
+            ['2', 'Получите предложения', 'Свободные специалисты присылают свою цену и пару слов о себе.'],
+            ['3', 'Выберите лучшее', 'Сравните предложения вслепую и выберите одно — откроется чат с исполнителем.'],
+          ].map(([n, title, text]) => (
+            <div key={n} className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-6">
+              <div className="w-8 h-8 rounded-full bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm mb-4">
+                {n}
+              </div>
+              <div className="text-zinc-100 mb-1">{title}</div>
+              <p className="text-sm text-zinc-500 leading-relaxed">{text}</p>
+            </div>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="text-center text-xs uppercase tracking-widest text-zinc-500 py-16">Загрузка...</div>
+        ) : !me ? (
+          <div className="space-y-4">
+            {renderTenderForm()}
+            <p className="text-center text-sm text-zinc-400">
+              Уже есть аккаунт или вы специалист?{' '}
+              <Link href={`/auth?next=${encodeURIComponent('/tenders')}`} className="text-amber-300 underline underline-offset-4">
+                Войти
+              </Link>
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-3xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-300">{error}</div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+              {tabBtn('mine', 'Создать тендер / Мои тендеры', mine.length)}
+              {isSpecialist && tabBtn('feed', 'Лента тендеров', feed.length)}
+              {isSpecialist && tabBtn('bids', 'Мои отклики', myBids.length)}
+            </div>
+
+            {tab === 'feed' && isSpecialist && (
+              <section className="space-y-5">
+                {me.moderation_status !== 'approved' && (
+                  <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-200">
+                    Откликаться на тендеры можно после того, как администратор одобрит вашу анкету.
+                  </div>
+                )}
+                {myCategories.length === 0 && (
+                  <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-200">
+                    Выберите свои категории в{' '}
+                    <Link href="/dashboard" className="underline">
+                      личном кабинете
+                    </Link>
+                    , чтобы видеть тендеры.
+                  </div>
+                )}
+                {myCategories.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    {['Все', ...myCategories].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setFeedCategory(c)}
+                        className={`px-4 py-2 text-[10px] uppercase tracking-widest rounded-full border transition ${
+                          feedCategory === c
+                            ? 'bg-amber-500/15 text-amber-200 border-amber-500/50'
+                            : 'bg-zinc-950 text-zinc-500 border-zinc-800 hover:text-amber-100'
+                        }`}
+                      >
+                        {c === 'Все' ? 'Все мои категории' : categoryLabel(c)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {visibleFeed.length === 0 ? (
+                  <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-10 text-center text-sm text-zinc-500">
+                    Сейчас открытых тендеров в ваших категориях нет. Мы пришлём уведомление в Telegram, когда появится
+                    новый.
+                  </div>
+                ) : (
+                  <div className="grid gap-4">
+                    {visibleFeed.map((t) => (
+                      <TenderCard
+                        key={t.id}
+                        tender={t}
+                        extra={
+                          bidByTender[t.id] ? (
+                            <span className="text-emerald-300">Ваш отклик: {formatEuro(bidByTender[t.id].price)}</span>
+                          ) : (
+                            <span className="text-amber-300">Откликнуться →</span>
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {tab === 'bids' && isSpecialist && (
+              <section className="grid gap-4">
+                {myBids.length === 0 ? (
+                  <div className="rounded-3xl border border-zinc-800/80 bg-zinc-900/40 p-10 text-center text-sm text-zinc-500">
+                    Вы ещё не откликались на тендеры.
+                  </div>
+                ) : (
+                  myBids.map((b) =>
+                    b.tender ? (
+                      <TenderCard
+                        key={b.id}
+                        tender={b.tender}
+                        extra={
+                          <span
+                            className={
+                              b.status === 'won'
+                                ? 'text-emerald-300'
+                                : b.status === 'rejected'
+                                  ? 'text-zinc-500'
+                                  : 'text-amber-300'
+                            }
+                          >
+                            Ваша цена {formatEuro(b.price)} ·{' '}
+                            {b.status === 'won'
+                              ? 'вас выбрали 🏆'
+                              : b.status === 'rejected'
+                                ? 'выбрано другое предложение'
+                                : 'ждёт решения клиента'}
+                          </span>
+                        }
+                      />
+                    ) : null
+                  )
+                )}
+              </section>
+            )}
+
+            {tab === 'mine' && (
+              <section className="space-y-6">
+                {justCreated > 1 && (
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-5 py-4 text-sm text-emerald-200">
+                    <Icon name="check" className="az-ii" /> Опубликовано тендеров: {justCreated}. Специалисты каждого направления уже получили уведомление. Предложения
+                    появятся в карточках ниже.
+                  </div>
+                )}
+                {!showForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowForm(true)}
+                    className="w-full md:w-auto px-8 py-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-full text-xs uppercase tracking-wider transition"
+                  >
+                    + Запустить новый тендер
+                  </button>
+                ) : (
+                  renderTenderForm()
                 )}
 
                 {mine.length > 0 && (

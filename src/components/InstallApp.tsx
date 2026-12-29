@@ -19,7 +19,7 @@ const DISMISS_KEY = 'azukita-install-dismissed'
 const DISMISS_DAYS = 30
 const SHOW_DELAY_MS = 4000
 // На этих страницах человек занят делом, плашка помешает
-const HIDDEN_ON = ['/auth', '/pay', '/admin', '/es', '/en', '/wedding/es', '/wedding/en']
+const HIDDEN_ON = ['/auth', '/pay', '/admin', '/tenders', '/planner', '/specialist/', '/events/new', '/restaurant/join', '/es', '/en', '/wedding/es', '/wedding/en']
 
 function isStandalone() {
   return (
@@ -106,11 +106,12 @@ export default function InstallApp() {
     else dismiss()
   }
 
+  // z-40: окна с формами (z-50) всегда открываются поверх плашки
   return (
     <div
       role="dialog"
       aria-label="Установить приложение AZUKITA"
-      className="az-above-nav fixed inset-x-3 bottom-3 z-50 md:hidden rounded-2xl border border-amber-500/30 bg-zinc-900/95 backdrop-blur p-4 shadow-2xl"
+      className="az-above-nav fixed inset-x-3 bottom-3 z-40 md:hidden rounded-2xl border border-amber-500/30 bg-zinc-900/95 backdrop-blur p-4 shadow-2xl"
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="flex items-start gap-3">
